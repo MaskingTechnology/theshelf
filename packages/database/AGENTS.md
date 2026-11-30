@@ -9,7 +9,7 @@ Guidance for agents working in the **database** concern. Read the root [AGENTS.m
 | `core` | `@theshelf/database` | `Database` facade, `Driver` interface, query/sort types and constants, result classes, errors, in-memory driver |
 | `drivers/mongodb` | `@theshelf/database-driver-mongodb` | MongoDB driver built on the official `mongodb` client |
 
-The core peers on `@theshelf/logging` and has `sanitize-html` as a runtime dependency. The MongoDB driver peers on the core and has `mongodb` as its only runtime dependency. `@theshelf/logging-driver-database` consumes this core (it writes logs via `createRecord`), so interface changes ripple there too.
+The core peers on `@theshelf/logging` and has `sanitize-html` as a runtime dependency. The MongoDB driver peers on the core and has `mongodb` as its only runtime dependency.
 
 Only the core has tests. They run against the in-memory driver. Unlike most packages, the core's `review` script also runs the tests.
 

@@ -71,7 +71,7 @@ In case multiple messages are given, they will be concatenated with a space betw
 
 ## Drivers
 
-There are three drivers included in this package. Other drivers are available in separate packages.
+There are three drivers included in this package.
 
 ### Void
 

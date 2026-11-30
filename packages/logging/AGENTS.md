@@ -7,11 +7,10 @@ Guidance for agents working in the **logging** concern. Read the root [AGENTS.md
 | Path | Published as | Purpose |
 |---|---|---|
 | `core` | `@theshelf/logging` | `Logger` facade (default export), `Driver` interface, `Log` type, `LogLevels`, `LogError`, console/memory/void drivers |
-| `drivers/database` | `@theshelf/logging-driver-database` | Writes logs as records through a `@theshelf/database` instance |
 
-The core has no dependencies at all and is the first workspace in the root `package.json`, because other packages build against it. The database driver peers on the core and on `@theshelf/database` (which itself peers on logging) and has no runtime dependencies.
+The core has no dependencies at all and is the first workspace in the root `package.json`, because other packages build against it.
 
-Only the core has tests. They run against the in-memory driver.
+There are no separate driver packages; all drivers live in the core. The core has tests, which run against the in-memory driver.
 
 ## The Logger is a shared contract
 
@@ -37,9 +36,6 @@ So treat the `Logger` class signature (constructor, `for`, the level methods, va
 - `drivers/Console.ts` (`ConsoleDriver`): prints `[timestamp][LEVEL][source] message` using `console.debug`/`info`/`warn`, and `console.error` for both `ERROR` and `FATAL`. It is the only file allowed to use `console` (rule disabled at the top).
 - `drivers/Memory.ts` (`MemoryDriver`): keeps `Log` objects in an array exposed by the `logs` getter (the live array, not a copy). `clear()` is an extra, non-interface operation used by the tests.
 - `drivers/Void.ts` (`VoidDriver`): discards everything.
-- `drivers/database/src/DatabaseDriver.ts` (`DatabaseDriver`): constructor is `(database, recordType, backup?)`. If `database.connected` is `false` it logs to the optional backup driver (or drops the log). Otherwise it calls `createRecord(recordType, log)`; it does not connect the database itself.
-  - The `try`/`catch` around the database write returns the promise without awaiting it, so a failing `createRecord` is **not** caught and the backup is not used; the rejection reaches the caller.
-  - Do not pass a logger that uses this driver to the same `Database` instance: `Database.createRecord` logs a debug message itself, which would recurse endlessly.
 
 ## Tests (`core/test`)
 
@@ -51,9 +47,6 @@ So treat the `Logger` class signature (constructor, `for`, the level methods, va
 ```bash
 npm run review -w packages/logging/core
 npm run test -w packages/logging/core
-npm run review -w packages/logging/drivers/database
 ```
 
-Build the core (and `database/core`) before the database driver, since it type-checks against their `dist/`. The root `npm run review` handles this order.
-
-When the API changes, update `core/README.md` or `drivers/database/README.md`, and check the other packages that use `Logger`. The concern-level `README.md` lists the packages.
+When the API changes, update `core/README.md`, and check the other packages that use `Logger`. The concern-level `README.md` lists the packages.

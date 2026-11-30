@@ -23,7 +23,7 @@ await cacheStore.connect();
 | `events` | Publish/subscribe event broker | `kafka` |
 | `files` | File storage | `s3` |
 | `http` | Outgoing HTTP requests | none |
-| `logging` | Application logging (console, memory, void in core) | `database` |
+| `logging` | Application logging (console, memory, void in core) | none |
 | `notification` | Push notifications | `webpush` |
 | `validation` | Data validation | `zod` |
 | `connection` | Monitors and restores connections of any connectable package (no drivers) | none |
