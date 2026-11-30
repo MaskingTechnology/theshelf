@@ -6,4 +6,4 @@ The validation packages provide a universal driver system for working with valid
 ## Packages
 
 * **[Core](./core/README.md)** - definition of the validation operations
-* **[Zod driver](./drivers/s3/README.md)** - driver for [Zod](https://zod.dev)
+* **[Zod driver](./drivers/zod/README.md)** - driver for [Zod](https://zod.dev)
