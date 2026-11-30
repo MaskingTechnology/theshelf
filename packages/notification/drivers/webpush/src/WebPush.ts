@@ -1,6 +1,6 @@
 
 import type { PushSubscription } from 'web-push';
-import webpush from 'web-push';
+import { sendNotification, setVapidDetails } from 'web-push';
 
 import { NotConnected, SubscriptionNotFound } from '@theshelf/notification';
 import type { Driver } from '@theshelf/notification';
@@ -43,7 +43,7 @@ export default class WebPush implements Driver
 
         this.#subscriptions = new Map();
 
-        webpush.setVapidDetails(this.#configuration.subject, this.#configuration.publicKey, this.#configuration.privateKey);
+        setVapidDetails(this.#configuration.subject, this.#configuration.publicKey, this.#configuration.privateKey);
     }
 
     async disconnect(): Promise<void>
@@ -76,7 +76,7 @@ export default class WebPush implements Driver
         {
             const subscription = this.#getSubscription(recipientId);
 
-            await webpush.sendNotification(subscription, JSON.stringify({ title, body }));
+            await sendNotification(subscription, JSON.stringify({ title, body }));
         }
         catch (error)
         {

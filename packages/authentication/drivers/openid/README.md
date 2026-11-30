@@ -30,10 +30,13 @@ type OpenIDConfiguration = {
     issuer: string; // URL to the provider
     clientId: string; // provided by the provider
     clientSecret: string; // provided by the provider
-    redirectPath: string; // e.g. "https://application.com/login"
+    redirectPath: string; // e.g. "/login", resolved against the origin
     signingSecret: string; // a high entropy string for hmac
+    responseType?: 'code'; // defaults to 'code'
     responseMode?: 'query' | 'form_post'; // defaults to 'form_post'
-    allowInsecureRequests: boolean; // only set to false in development
-    ttl?: number;
+    allowInsecureRequests: boolean; // only set to true in development
+    ttl?: number; // lifetime of a pending login in milliseconds, defaults to 3600000 (1 hour)
 };
 ```
+
+A login must be completed by the same process that created the login URL, because the pending login secrets are kept in memory.

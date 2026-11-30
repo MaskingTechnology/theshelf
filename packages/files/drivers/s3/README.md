@@ -33,3 +33,7 @@ type S3Configuration = {
 ```
 
 The exact configuration of the `clientConfig` depends on your S3-compatible storage provider. See the AWS SDK documentation for details.
+
+## Connecting
+
+On `connect`, the driver lists the buckets and creates the configured bucket if it doesn't exist yet. The credentials therefore need permission to list buckets (`s3:ListAllMyBuckets`) and to create buckets (`s3:CreateBucket`), next to the object permissions for reading, writing and deleting files.

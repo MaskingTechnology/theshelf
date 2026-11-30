@@ -330,12 +330,23 @@ export default class MongoDB implements Driver
     {
         const value = expression[operator];
 
+        if (typeof value !== 'string')
+        {
+            return value;
+        }
+
         switch (operator)
         {
-            case QueryOperators.STARTS_WITH: return '^' + value;
-            case QueryOperators.ENDS_WITH: return value + '$';
+            case QueryOperators.CONTAINS: return this.#escapeRegex(value);
+            case QueryOperators.STARTS_WITH: return '^' + this.#escapeRegex(value);
+            case QueryOperators.ENDS_WITH: return this.#escapeRegex(value) + '$';
         }
 
         return value;
+    }
+
+    #escapeRegex(value: string): string
+    {
+        return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     }
 }
