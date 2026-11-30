@@ -39,7 +39,7 @@ The drivers do not behave identically. Do not let tests written against the memo
 | `id` mapping | Stored as `id` | Mapped to `_id` in queries, sorts, update data and results |
 | Update count | Matched records (re-setting the same value counts) | `modifiedCount` (unchanged documents count as 0) |
 | `EQUALS` / `NOT_EQUALS` | Loose `==` / `!=` | Strict `$eq` / `$ne` |
-| `CONTAINS` / `STARTS_WITH` / `ENDS_WITH` | Literal string match; throws `TypeError` if the field is missing or not a string | `$regex`, value **not escaped** (regex metacharacters are interpreted) |
+| `CONTAINS` / `STARTS_WITH` / `ENDS_WITH` | Literal string match; throws `TypeError` if the field is missing or not a string | `$regex` with the value escaped, so it matches literally. Case-sensitive. A missing or non-string field does not match |
 | Non-JSON values (`Date`, ...) in queries | Compared against `JSON.stringify(value)`, so they do not match | Native BSON comparison |
 | Unknown sort direction | Treated as descending | Treated as ascending |
 | `fields` projection | Picks fields; missing ones become `undefined` | Same, done client-side after fetching full documents |
