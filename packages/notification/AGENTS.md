@@ -39,7 +39,7 @@ Both drivers keep subscriptions **in process memory only**. Nothing is persisted
 
 Web Push driver details (`drivers/webpush/src/WebPush.ts`, exported as `WebPushDriver`):
 
-- `connect` creates the map and then calls `webpush.setVapidDetails`, which validates the keys and subject. That setting is module-global in `web-push`, so several driver instances with different VAPID configurations overwrite each other; the last `connect` wins. Passing `vapidDetails` per `sendNotification` call would avoid this.
+- `connect` creates the map and then calls `setVapidDetails`, which validates the keys and subject. That setting is module-global in `web-push`, so several driver instances with different VAPID configurations overwrite each other; the last `connect` wins. Passing `vapidDetails` per `sendNotification` call would avoid this.
 - Only status `410` removes a subscription. Other failures (including `404`) leave it in place and are rethrown as the library's `WebPushError`.
 - `web-push` v4 only has named exports, while `@types/web-push` v3 makes TypeScript accept a default import. Use named imports (`import { sendNotification, setVapidDetails } from 'web-push'`); a default import compiles but fails when the module is loaded.
 
