@@ -30,6 +30,6 @@ type KafkaConfiguration = {
     readonly brokers: string[]; // e.g. my-kafka-cluster.local:9092
     readonly groupId: string; // e.g. prod.domain.social
     readonly clientId: string; // e.g. prod.domain.social.creator
-    readonly autocreateTopics: boolean; // allow topics to be created automatically (e.g. in a dev setup)
+    readonly autocreateTopics?: boolean; // allow topics to be created automatically (e.g. in a dev setup), default: false
 };
 ```

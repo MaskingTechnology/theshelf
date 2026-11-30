@@ -20,7 +20,7 @@ Only the core has tests. They run against the in-memory driver. The core's `revi
   - `connect`/`disconnect` are no-ops when already in the target state.
   - `subscribe`, `unsubscribe` and `sendNotification` throw `NotConnected` without a connection.
   - `subscriptions` returns a shallow copy of the driver's map. It does not check the connection itself; both drivers throw `NotConnected` from their getter.
-  - The third argument is called `message` in the interface and facade but `body` in both drivers and in the sent payload.
+  - The third argument of `sendNotification` is called `body` everywhere: interface, facade, both drivers and the sent payload (`{ title, body }`).
 - `errors/`: everything extends `NotificationError`. Drivers throw `NotConnected` and `SubscriptionNotFound` from the core rather than defining their own.
 - `drivers/Memory.ts`: exported as `MemoryDriver`, intended for tests. It ignores the `subscription` argument and stores the sent notifications (`{ title, body }[]`) per recipient instead. `clear()` is an extra, non-interface operation used by the test fixtures.
 

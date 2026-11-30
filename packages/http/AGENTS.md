@@ -41,7 +41,7 @@ Mapped driver details:
 
 - Mappings are keyed on `METHOD url` with the URL matched as an exact string: no normalization of query string order, trailing slashes or host casing.
 - `getMapping` (and therefore every request) returns a `clone()` of the stored `Response`, so the same mapping can be read repeatedly. Do not read the body of a `Response` before passing it to `setMapping`, or cloning it fails.
-- Extra operations: `setMapping`, `getMapping`, `removeMapping` and `clear`. The README calls the last one `clearMappings`; the code is `clear`.
+- Extra operations: `setMapping`, `getMapping`, `removeMapping` and `clear`.
 
 ## Logging rule
 

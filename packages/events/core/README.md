@@ -1,7 +1,7 @@
 
 # Event Broker core | The Shelf
 
-This package contains the publication / subscription model. It uses a interchangeable driver system for performing the actual operations. An in-memory driver is included.
+This package contains the publication / subscription model. It uses an interchangeable driver system for performing the actual operations. An in-memory driver is included.
 
 ## Installation
 
@@ -34,7 +34,7 @@ await eventBroker.connect();
 await eventBroker.disconnect();
 
 // Subscribe to an event
-const subscription: Subscription = { topic: 'post', name: 'updated', handler: (postId: string) => { ... } };
+const subscription: Subscription = { topic: 'post', name: 'updated', handler: async (data: { postId: string }) => { ... } };
 await eventBroker.subscribe(subscription);
 
 // Publish an event
@@ -53,7 +53,7 @@ The publication has the following structure.
 type Publication<T> = {
     topic: string;
     name: string;
-    data?: T
+    data: T;
 }
 ```
 
@@ -67,7 +67,7 @@ type Subscription<T> = {
 }
 ```
 
-Where the event handler performs an operation on the data of the publication.
+Where the event handler performs an operation on the data of the publication. Handlers must return a Promise, so make them `async`.
 
 ```ts
 type EventHandler<T> = (data: T) => Promise<void>;

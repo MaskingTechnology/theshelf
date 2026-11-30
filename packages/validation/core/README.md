@@ -1,7 +1,7 @@
 
 # Validation core | The Shelf
 
-This package contains the definition of the validation operations. It uses a interchangeable driver system for performing the actual operations.
+This package contains the definition of the validation operations. It uses an interchangeable driver system for performing the actual operations.
 
 ## Installation
 
@@ -30,12 +30,12 @@ import { ValidationSchema, ValidationResult } from '@theshelf/validation';
 type Person = {
     name: string,
     nickname?: string,
-    age: string
+    age: number
 }
 
 const data = {
     name: 'John Doe',
-    age: '42'
+    age: 42
 };
 
 const schema: ValidationSchema<Person> = {
@@ -74,14 +74,14 @@ The following types are supported:
 * **ARRAY**
   * `minLength?: number`
   * `maxLength?: number`
-  * `validations?: Partial<Validation>`
+  * the item type, as a type key directly on the constraints (for example `ARRAY: { maxLength: 10, STRING: { maxLength: 20 } }`)
 * **BOOLEAN**
   * (no additional properties)
 * **DATE**
   * (no additional properties)
 * **DATE_STRING**
   * (no additional properties)
-* **DATETIME_STRING**
+* **DATE_TIME_STRING**
   * (no additional properties)
 * **TIME_STRING**
   * (no additional properties)
@@ -93,6 +93,8 @@ The following types are supported:
   * (no additional properties)
 * **URL_STRING**
   * `protocols?: string[]`
+* **ENUM**
+  * `values?: string[]`
 
 ## Validation result
 

@@ -16,7 +16,7 @@ Only the core has tests. They run against the in-memory driver. The core's `revi
 ## Core (`core/src`)
 
 - `definitions/interfaces.ts`: the `Driver` interface. `connect` receives an `ErrorHandler`. Changing the interface is a breaking change, so update the Kafka driver in the same change.
-- `definitions/types.ts`: `Event` (`topic` + `name`), `Publication<T>` (`data` is **required**, despite the README showing `data?`) and `Subscription<T>` (`handler` must return a `Promise`). A topic groups events; the name selects the handlers within it.
+- `definitions/types.ts`: `Event` (`topic` + `name`), `Publication<T>` (`data` is **required**) and `Subscription<T>` (`handler` must return a `Promise`). A topic groups events; the name selects the handlers within it.
 - `EventBroker.ts`: delegates to the driver with the usual try/log/rethrow shape through an optional `Logger`.
   - `connect`/`disconnect` are no-ops when already in the target state.
   - `publish`, `subscribe` and `unsubscribe` throw `NotConnected` without a connection.
@@ -48,7 +48,7 @@ Kafka driver details (`drivers/kafka/src`):
 - `Kafka.ts` (exported as `KafkaDriver`) lazily creates one `Consumer` per topic on first `subscribe` and closes it when its last handler is unsubscribed. The map stores the creation promise before it resolves, so concurrent subscribes share one consumer, but a failed creation stays cached as a rejected promise.
 - `Producer.ts`: idempotent producer; the message key is the event `name`, so all events with the same name land on the same partition.
 - `Consumer.ts`: `autocommit: true`, offsets committed regardless of handler failure. Only handler errors reach the `ErrorHandler`; a stream error rejects the internal listener promise unhandled.
-- `autocreateTopics` is optional and defaults to `false` (the README lists it as required).
+- `autocreateTopics` is optional and defaults to `false`.
 
 ## Logging rule
 

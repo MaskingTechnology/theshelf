@@ -1,7 +1,7 @@
 
 # Logging core | The Shelf
 
-This package contains the definition of the logging operations. It uses a interchangeable driver system for performing the actual operations. A console, in-memory and void driver is included.
+This package contains the definition of the logging operations. It uses an interchangeable driver system for performing the actual operations. A console, in-memory and void driver is included.
 
 ## Installation
 
@@ -17,10 +17,12 @@ The basic set up looks like this.
 import Logger, { MemoryDriver } from '@theshelf/logging';
 
 const driver = new MemoryDriver();
-const logger = new Logger(driver);
+const logger = new Logger(driver, 'MyApp'); // the source is optional, default: 'Unknown'
 
 // Perform operations with the logger instance
 ```
+
+Each log entry carries the `source` of the logger that created it.
 
 ## Configuration
 
@@ -55,7 +57,16 @@ await logger.info(message1, message2, ...);
 
 // Logging multiple types of values (works for all levels)
 await logger.info('string', new Error('Oops...'), 42, [ 'a', 3.14 ], { name: 'John Doe', age: null });
+
+// Create a child logger with a nested source ('MyApp.Database')
+// The child uses the same driver and copies the current log level
+const databaseLogger: Logger = logger.for('Database');
+
+// Pass a prepared log entry straight to the driver (bypasses the log level)
+await logger.log({ timestamp: new Date().toISOString(), level: LogLevels.INFO, source: 'MyApp', message: 'Started' });
 ```
+
+**Note** that `fatal` is always logged, regardless of the log level.
 
 ## Value interpretation
 
@@ -79,9 +90,12 @@ Dummy driver that doesn't log anything (suited for testing). It doesn't have any
 
 ### Memory
 
-In-memory logging (suited for testing). It doesn't have any configuration options, but has an additional operation.
+In-memory logging (suited for testing). It doesn't have any configuration options, but has some additional operations.
 
 ```ts
+// Access the logged entries
+const logs: Log[] = driver.logs;
+
 // Clear the memory
 driver.clear();
 ```

@@ -27,7 +27,7 @@ Validation is **synchronous** and stateless: there is no `connect`/`disconnect`,
 - `Validator.ts`: delegates to the driver and wraps the call with debug/error logging through an optional `Logger`. It logs the **schema, never the data**; keep it that way, since validated input is often user data.
 - `ValidationResult.ts`: `invalid` plus a `Map<field, message>`; the map is empty when valid.
 - `errors/`: `ValidationError` (base) and `UnknownValidator`. Both are exported but nothing in this concern throws them.
-- `index.ts`: exports the constraint types one by one. Add new types there too (`URLStringConstraints` is currently missing).
+- `index.ts`: exports the constraint types one by one. Add new types there too.
 
 Adding a field type touches: `FieldTypes`, a `*Constraints` type, `ValidationTypes`, the `index.ts` exports, a validator registered in the Zod driver's constructor, a test, and `core/README.md`.
 
