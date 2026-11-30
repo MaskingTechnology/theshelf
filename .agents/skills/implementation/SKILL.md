@@ -62,7 +62,15 @@ Both must pass. `review` is what CI runs. If a failure is unrelated to the chang
 - Concern `AGENTS.md`: update when the structure, behaviour or rules it describes change. Remove lines that describe a bug you fixed as current behaviour.
 - Root `AGENTS.md` and `README.md`: update when a package or concern is added, removed or renamed.
 
-## 8. Commit
+## 8. Review
+
+Run the [review-code](../review-code/SKILL.md) skill on the change. Do not run it yourself: hand it to a separate agent (a subagent), so the review runs in a clean context and is not anchored on your own reasoning.
+
+- Give the agent only what it needs to start: the issue number, the current branch, and the instruction to follow `.agents/skills/review-code/SKILL.md`. Do not pass your own explanation of the change or your conclusions.
+- When the findings come back, check each against the code. Fix the real ones, and note the ones you reject with the reason.
+- After fixing, repeat steps 6 and 7. Run another review if the fixes were substantial.
+
+## 9. Commit
 
 Only commit when the user asks for it. Never push or open a pull request; the user does that.
 
@@ -72,11 +80,12 @@ Only commit when the user asks for it. Never push or open a pull request; the us
   - a bullet per change
   - `Bumped version (Y/N): N`
 
-## 9. Report
+## 10. Report
 
 Finish with a short summary for the user:
 
 - what changed, per package;
 - how it was verified, and what was not verified (for example drivers not tested against a real service);
+- the review findings, which were fixed, and which were rejected and why;
 - breaking changes and anything that belongs in the release notes;
 - unrelated problems found along the way.
