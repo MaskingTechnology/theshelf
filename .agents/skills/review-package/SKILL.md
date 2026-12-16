@@ -5,7 +5,7 @@ description: Review a whole concern of The Shelf as it is now (`packages/<concer
 
 # Reviewing a package
 
-Review **everything** in one concern: the core and all its drivers. The result is a work list, `packages/<concern>/REVIEW_RESULTS.md`, that a developer or agent can work through one finding at a time. To review only the changes on a branch, use the [review-code](../review-code/SKILL.md) skill.
+Review **everything** in one concern: the core and all its drivers. The result is a work list, `packages/<concern>/REVIEW_RESULTS.md`, that a developer or agent can work through one finding at a time. To review only the changes on a branch, use the [review-code](../review-code/SKILL.md) skill. To resolve the findings afterwards, use the [fix-findings](../fix-findings/SKILL.md) skill.
 
 If the request names a single core or driver, report findings for that package only. Still read the rest of the concern, since drivers are judged against the core and each other.
 
@@ -22,6 +22,7 @@ If the request names a single core or driver, report findings for that package o
 ## Ground rules
 
 - **Change only the report.** Source, tests and configuration stay as they are. Temporary verification specs are allowed, and deleted again (see [Verifying findings](#verifying-findings)).
+- **The report is temporary.** Git ignores `REVIEW_RESULTS.md`, and it only lives as long as the review. Never commit it, and never refer to it or its finding IDs from code, tests, documentation or commit messages. What has to last goes to `AGENTS.md` (see [Closing the review](#closing-the-review)).
 - **Evidence over opinion.** Every finding has a location with line numbers and was checked in the code.
 - **Concrete scenarios.** Describe the input or state and the wrong outcome ("`set('a', 1, 1500)` expires after 2 s in Redis"), not a vague risk.
 - **One problem per finding.** When the same mistake repeats, write one finding that lists the locations.
@@ -129,7 +130,7 @@ Write `packages/<concern>/REVIEW_RESULTS.md` in the [Report format](#report-form
    ```
 
 2. Open the locations of the `BUG`, `SEC` and `ARC` findings once more, and check that the line numbers point at the code described.
-3. Check that the temporary specs are gone and that `REVIEW_RESULTS.md` is your only change in `git status`.
+3. Check that the temporary specs are gone and that `git status` shows no changes of yours. The report itself does not show up there.
 
 Finish by telling the user where the report is, the number of findings per severity, and the most important ones in two or three lines. Also mention every **Critical** or **High** item under `Out of scope`.
 
@@ -183,6 +184,8 @@ Use these sections in this order, and write `No findings.` under an empty one. R
 - Confirm the intended behaviour with the maintainer before starting on a **Needs decision** finding.
 - Follow the root [AGENTS.md](../../AGENTS.md), [CODING_STANDARDS.md](../../CODING_STANDARDS.md) and this concern's [AGENTS.md](./AGENTS.md), including the steps before finishing a change.
 - When done, tick the finding here and in the summary, and fill in its **Resolution** (for example the commit, or "won't fix: reason").
+- This document is temporary and not in git. Do not refer to it or its finding IDs from code, tests, documentation or commit messages.
+- When all findings are ticked, make sure that every important **Decision** and "won't fix" reason is in [AGENTS.md](./AGENTS.md), written so that it makes sense without this document.
 
 **Verification:** Verified = reproduced · Confirmed = fully traced, not run · Suspected = likely, the finding says what would confirm it · — = not applicable.
 
@@ -218,6 +221,8 @@ Use these sections in this order, and write `No findings.` under an empty one. R
 
 **Suggested fix:** <How to fix it. With Needs decision, the options and your recommendation.>
 
+**Decision:** <Only once the maintainer has decided: what they chose.>
+
 **Depends on:** <IDs to do first.>
 
 **Done when:** <Verifiable criteria, including the test to add or change.>
@@ -251,6 +256,7 @@ Use these sections in this order, and write `No findings.` under an empty one. R
 - Sort the summary by severity, then in the order of the areas above.
 - Locations are relative to `packages/<concern>`, for example `core/src/CacheStore.ts:12`.
 - **Evidence** may be left out of `STD`, `TST`, `DOC` and `IMP` findings, and **Depends on** when there is nothing to depend on.
+- Leave **Decision** out of new findings. It is added when the maintainer decides on a **Needs decision** finding, and takes precedence over **Suggested fix**.
 - A missing test for a reported bug belongs in that bug's **Done when**, not in a `TST` finding.
 
 ## Re-reviewing
@@ -258,7 +264,19 @@ Use these sections in this order, and write `No findings.` under an empty one. R
 When `REVIEW_RESULTS.md` already exists, keep every finding and its ID:
 
 - Fixed in the code: tick it, and fill in an empty **Resolution** with `fixed (found during re-review on <date>)`.
-- Not fixed: untick it if needed, and update its location.
+- Not fixed: untick it if needed, unless its **Resolution** is `won't fix`, and update its location.
 - No longer applicable: tick it, with **Resolution** `obsolete: <reason>`.
+- Decided: keep its **Decision** as written, and do not report a settled choice again as a new finding, including findings resolved as `won't fix`.
 
 Add new findings with the next free number in their area. Then update the header, baseline, summary and totals.
+
+## Closing the review
+
+The review ends when every finding is ticked. Before that, the decisions exist only in the report, so move the important ones to the concern's `AGENTS.md`, or to the root `AGENTS.md` when they apply to every concern. This is the one step that changes more than the report, so do it only when the user asks to close the review, or as part of resolving the findings.
+
+1. Go through every **Decision** and every `won't fix` resolution. Keep those that someone needs to know later: a deliberate choice that looks like a mistake, a limitation that was accepted, or an alternative that was rejected for a reason that is not obvious.
+2. Leave out what the code, tests or a `README.md` already make clear.
+3. Write each as a fact about the current behaviour with its reason, in the section of the package it concerns. Do not mention the review or finding IDs.
+4. Check that `AGENTS.md` does not already say it, or still say the opposite.
+
+A later review treats these as deliberate choices, also when the report no longer exists.

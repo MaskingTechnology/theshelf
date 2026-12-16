@@ -51,10 +51,9 @@ Run, for each affected package (`-w <path>`), or from the root when the change s
 
 ```bash
 npm run review
-npm run test
 ```
 
-Both must pass. `review` is what CI runs. If a failure is unrelated to the change, report it rather than working around it.
+It must pass. `review` is what CI runs. If a failure is unrelated to the change, report it rather than working around it.
 
 ## 7. Update documentation
 
