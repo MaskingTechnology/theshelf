@@ -1,7 +1,7 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
-import { LoginFailed, NotConnected, RefreshFailed } from '@theshelf/authentication';
+import { LoginExpired, LoginFailed, NotConnected, RefreshFailed } from '@theshelf/authentication';
 
 import { DRIVERS, identityServer, VALUES } from './fixtures/index.js';
 
@@ -182,7 +182,7 @@ describe('OpenID', () =>
 
             const promise = driver.login(VALUES.ORIGIN, data);
 
-            await expect(promise).rejects.toStrictEqual(new LoginFailed('Missing secret'));
+            await expect(promise).rejects.toStrictEqual(new LoginExpired());
         });
 
         it('should NOT accept the same login twice', async () =>
@@ -193,7 +193,7 @@ describe('OpenID', () =>
 
             const promise = driver.login(VALUES.ORIGIN, data);
 
-            await expect(promise).rejects.toStrictEqual(new LoginFailed('Missing secret'));
+            await expect(promise).rejects.toStrictEqual(new LoginExpired());
         });
 
         it('should NOT accept a login beyond the configured TTL', async () =>
@@ -203,7 +203,17 @@ describe('OpenID', () =>
 
             const promise = driver.login(VALUES.ORIGIN, data);
 
-            await expect(promise).rejects.toStrictEqual(new LoginFailed('Missing secret'));
+            await expect(promise).rejects.toStrictEqual(new LoginExpired());
+        });
+
+        it('should report an expired login as a failed login', async () =>
+        {
+            const driver = await DRIVERS.connected({ ttl: VALUES.TTLS.EXPIRED });
+            const data = identityServer.authorize(await driver.getLoginUrl(VALUES.ORIGIN));
+
+            const promise = driver.login(VALUES.ORIGIN, data);
+
+            await expect(promise).rejects.toBeInstanceOf(LoginFailed);
         });
 
         it('should NOT accept an ID token with another nonce', async () =>

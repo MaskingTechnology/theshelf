@@ -14,7 +14,7 @@ export const VALUES =
     TOKEN_LIFETIME: 300,
 
     // In milliseconds
-    TTLS: { EXPIRED: -1, POSITIVE: 1_000 },
+    TTLS: { EXPIRED: -1 },
 
     USER_INFO:
     {
@@ -37,9 +37,5 @@ export const VALUES =
 
     REQUESTER: { id: 'requester-id' },
 
-    UNKNOWN_NONCE: 'unknown-nonce',
-
-    KEYS: { FIRST: 'key1', UNKNOWN: 'unknown' },
-
-    SECRET: { codeVerifier: 'verifier', nonce: 'nonce' }
+    UNKNOWN_NONCE: 'unknown-nonce'
 };

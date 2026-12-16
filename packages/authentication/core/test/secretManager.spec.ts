@@ -1,7 +1,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import SecretManager from '../src/SecretManager.js';
+import { SecretManager } from '../src/index.js';
 
 import { VALUES } from './fixtures/index.js';
 

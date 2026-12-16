@@ -32,5 +32,11 @@ export const VALUES =
     LOGIN_URL: 'https://idp.example.com/login',
     LOGIN_DATA: { code: 'secret-code', state: 'secret-state' },
     SESSIONS: { FIRST: SESSION, REFRESHED: REFRESHED_SESSION },
-    SECRET_PATTERN: /secret-/
+    SECRET_PATTERN: /secret-/,
+
+    KEYS: { FIRST: 'key1', UNKNOWN: 'unknown' },
+    SECRET: { codeVerifier: 'verifier', nonce: 'nonce' },
+
+    // In milliseconds
+    TTLS: { POSITIVE: 1_000 }
 };

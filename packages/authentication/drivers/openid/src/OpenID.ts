@@ -5,9 +5,7 @@ import type { Configuration, DiscoveryRequestOptions, IDToken, TokenEndpointResp
 import { allowInsecureRequests, authorizationCodeGrant, buildAuthorizationUrlWithPAR, calculatePKCECodeChallenge, discovery, fetchUserInfo, randomNonce, randomPKCECodeVerifier, refreshTokenGrant, tokenRevocation } from 'openid-client';
 
 import type { Driver, Identity, Session } from '@theshelf/authentication';
-import { LoginFailed, NotConnected, RefreshFailed, generateId } from '@theshelf/authentication';
-
-import SecretManager from './SecretManager.js';
+import { LoginExpired, LoginFailed, NotConnected, RefreshFailed, SecretManager, generateId } from '@theshelf/authentication';
 
 type ResponseType = 'code';
 type ResponseMode = 'query' | 'form_post';
@@ -24,6 +22,11 @@ type OpenIDConfiguration = {
     ttl?: number;
 };
 
+type Secret = {
+    codeVerifier: string;
+    nonce: string;
+};
+
 const CODE_CHALLENGE_METHOD = 'S256';
 const DEFAULT_RESPONSE_TYPE = 'code';
 const DEFAULT_RESPONSE_MODE: ResponseMode = 'form_post';
@@ -35,7 +38,7 @@ const MILLISECONDS_PER_SECOND = 1_000;
 export default class OpenID implements Driver
 {
     readonly #configuration: OpenIDConfiguration;
-    readonly #secretManager: SecretManager;
+    readonly #secretManager: SecretManager<Secret>;
     
     #clientConfiguration?: Configuration;
 
@@ -100,7 +103,7 @@ export default class OpenID implements Driver
 
         const clientConfiguration = this.#getClientConfiguration();
         const redirectTo = await buildAuthorizationUrlWithPAR(clientConfiguration, parameters);
-        const secret = { codeVerifier, nonce };
+        const secret: Secret = { codeVerifier, nonce };
         
         this.#secretManager.set(state, secret);
 
@@ -122,7 +125,7 @@ export default class OpenID implements Driver
 
         if (secret === undefined)
         {
-            throw new LoginFailed('Missing secret');
+            throw new LoginExpired();
         }
 
         const tokens = await authorizationCodeGrant(clientConfiguration, url, {

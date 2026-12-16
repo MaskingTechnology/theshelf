@@ -39,4 +39,4 @@ type OpenIDConfiguration = {
 };
 ```
 
-A login must be completed by the same process that created the login URL, because the pending login secrets are kept in memory.
+A login must be completed by the same process that created the login URL, because the pending login secrets are kept in memory. When the secrets are gone (the `ttl` has passed, the process restarted, or the login was already handled), `login` throws `LoginExpired`.

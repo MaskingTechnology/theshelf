@@ -1,20 +1,15 @@
 
-type Secret = {
-    codeVerifier: string;
-    nonce: string;
-}
-
-type Entry = {
-    secret: Secret;
+type Entry<T> = {
+    secret: T;
     expiresAt: number;
 };
 
 const DEFAULT_TTL = 3_600_000;
 const CLEANUP_INTERVAL = 60_000;
 
-export default class SecretManager
+export default class SecretManager<T>
 {
-    readonly #cache = new Map<string, Entry>();
+    readonly #cache = new Map<string, Entry<T>>();
     readonly #TTL: number;
 
     #cleanupInterval?: NodeJS.Timeout;
@@ -24,9 +19,9 @@ export default class SecretManager
         this.#TTL = ttl;
     }
 
-    set(key: string, secret: Secret): void
+    set(key: string, secret: T): void
     {
-        const entry: Entry =
+        const entry: Entry<T> =
         {
             secret,
             expiresAt: Date.now() + this.#TTL
@@ -35,7 +30,7 @@ export default class SecretManager
         this.#cache.set(key, entry);
     }
 
-    get(key: string): Secret | undefined
+    get(key: string): T | undefined
     {
         const entry = this.#cache.get(key);
 
