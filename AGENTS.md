@@ -5,6 +5,7 @@
 This file covers what applies to every package. Before changing a package, also read:
 
 - `packages/<concern>/AGENTS.md`: behaviour, driver differences and gotchas of that concern.
+- `packages/<concern>/ARCHITECTURE.md`, if it exists: how the concern is built and why.
 - The package's `README.md`: its public API and configuration.
 
 ## Concerns
@@ -82,4 +83,5 @@ Read [CODING_STANDARDS.md](CODING_STANDARDS.md) before writing or reviewing code
 2. Update the documentation that the change touches:
    - Package `README.md`: public API or configuration.
    - Concern `AGENTS.md`: behaviour, driver differences or gotchas, including removing a gotcha you fixed.
+   - Concern `ARCHITECTURE.md`, if it exists: structure, model, flows or design decisions.
    - Root `AGENTS.md` and `README.md`, and the concern's `README.md`: packages added, removed or renamed.
