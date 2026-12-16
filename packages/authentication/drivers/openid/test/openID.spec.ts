@@ -1,0 +1,277 @@
+
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+
+import { LoginFailed, NotConnected, RefreshFailed } from '@theshelf/authentication';
+
+import { DRIVERS, identityServer, VALUES } from './fixtures/index.js';
+
+beforeAll(async () =>
+{
+    await identityServer.start();
+});
+
+afterAll(async () =>
+{
+    await identityServer.stop();
+});
+
+beforeEach(() =>
+{
+    identityServer.reset();
+});
+
+describe('OpenID', () =>
+{
+    describe('connection', () =>
+    {
+        it('should connect and disconnect', async () =>
+        {
+            const driver = DRIVERS.disconnected();
+
+            expect(driver.connected).toBe(false);
+
+            await driver.connect();
+
+            expect(driver.connected).toBe(true);
+
+            await driver.disconnect();
+
+            expect(driver.connected).toBe(false);
+        });
+
+        it('should NOT connect to an insecure issuer by default', async () =>
+        {
+            const driver = DRIVERS.disconnected({ allowInsecureRequests: false });
+
+            const promise = driver.connect();
+
+            await expect(promise).rejects.toThrow('only requests to HTTPS are allowed');
+            expect(driver.connected).toBe(false);
+        });
+
+        it('should NOT perform operations without a connection', async () =>
+        {
+            const [driver, session] = await DRIVERS.loggedIn();
+            await driver.disconnect();
+
+            const error = new NotConnected('OpenID client not connected');
+
+            await expect(driver.getLoginUrl(VALUES.ORIGIN)).rejects.toStrictEqual(error);
+            await expect(driver.login(VALUES.ORIGIN, {})).rejects.toStrictEqual(error);
+            await expect(driver.refresh(session)).rejects.toStrictEqual(error);
+            await expect(driver.logout(session)).rejects.toStrictEqual(error);
+        });
+    });
+
+    describe('.getLoginUrl(origin)', () =>
+    {
+        it('should push the login request to the identity provider', async () =>
+        {
+            const driver = await DRIVERS.connected();
+
+            const loginUrl = await driver.getLoginUrl(VALUES.ORIGIN);
+            const request = identityServer.getLoginRequest(loginUrl);
+
+            expect(loginUrl.startsWith(`${identityServer.issuer}/authorize?`)).toBe(true);
+            expect(request).toMatchObject({
+                redirect_uri: VALUES.REDIRECT_URL,
+                scope: VALUES.SCOPE,
+                response_type: 'code',
+                response_mode: 'form_post',
+                code_challenge_method: 'S256'
+            });
+        });
+
+        it('should use the configured response mode', async () =>
+        {
+            const driver = await DRIVERS.connected({ responseMode: 'query' });
+
+            const loginUrl = await driver.getLoginUrl(VALUES.ORIGIN);
+            const request = identityServer.getLoginRequest(loginUrl);
+
+            expect(request.response_mode).toBe('query');
+        });
+
+        it('should use unique secrets per login', async () =>
+        {
+            const driver = await DRIVERS.connected();
+
+            const first = identityServer.getLoginRequest(await driver.getLoginUrl(VALUES.ORIGIN));
+            const second = identityServer.getLoginRequest(await driver.getLoginUrl(VALUES.ORIGIN));
+
+            expect(first.state).not.toBe(second.state);
+            expect(first.nonce).not.toBe(second.nonce);
+            expect(first.code_challenge).not.toBe(second.code_challenge);
+        });
+    });
+
+    describe('.login(origin, data)', () =>
+    {
+        it('should create a session', async () =>
+        {
+            const before = Date.now();
+
+            const [, session] = await DRIVERS.loggedIn();
+
+            expect(session).toEqual({
+                id: expect.any(String),
+                identity: VALUES.IDENTITY,
+                accessToken: expect.any(String),
+                refreshToken: expect.any(String),
+                expires: expect.any(Date)
+            });
+
+            // The expiration has a precision of seconds
+
+            const lifetime = session.expires.getTime() - before;
+
+            expect(lifetime).toBeGreaterThan((VALUES.TOKEN_LIFETIME - 1) * 1_000);
+            expect(lifetime).toBeLessThan((VALUES.TOKEN_LIFETIME + 60) * 1_000);
+        });
+
+        it('should create a session without a refresh token when not provided', async () =>
+        {
+            identityServer.withholdRefreshTokens();
+
+            const [, session] = await DRIVERS.loggedIn();
+
+            expect(session.refreshToken).toBeUndefined();
+        });
+
+        it('should NOT accept a missing or malformed state', async () =>
+        {
+            const driver = await DRIVERS.connected();
+            const { code } = identityServer.authorize(await driver.getLoginUrl(VALUES.ORIGIN));
+
+            const missing = driver.login(VALUES.ORIGIN, { code });
+            const malformed = driver.login(VALUES.ORIGIN, { code, state: 'malformed' });
+
+            await Promise.all([
+                expect(missing).rejects.toStrictEqual(new LoginFailed('Invalid state')),
+                expect(malformed).rejects.toStrictEqual(new LoginFailed('Invalid state'))
+            ]);
+        });
+
+        it('should NOT accept a state with another signature', async () =>
+        {
+            const driver = await DRIVERS.connected();
+            const otherDriver = await DRIVERS.connected({ signingSecret: VALUES.SIGNING_SECRETS.OTHER });
+            const data = identityServer.authorize(await otherDriver.getLoginUrl(VALUES.ORIGIN));
+
+            const promise = driver.login(VALUES.ORIGIN, data);
+
+            await expect(promise).rejects.toStrictEqual(new LoginFailed('Invalid state'));
+        });
+
+        it('should NOT accept a state with a truncated signature', async () =>
+        {
+            const driver = await DRIVERS.connected();
+            const { code, state } = identityServer.authorize(await driver.getLoginUrl(VALUES.ORIGIN));
+            const [value] = state.split('.');
+
+            const promise = driver.login(VALUES.ORIGIN, { code, state: `${value}.` });
+
+            await expect(promise).rejects.toStrictEqual(new LoginFailed('Invalid state'));
+        });
+
+        it('should NOT accept a login of another process', async () =>
+        {
+            const driver = await DRIVERS.connected();
+            const otherDriver = await DRIVERS.connected();
+            const data = identityServer.authorize(await otherDriver.getLoginUrl(VALUES.ORIGIN));
+
+            const promise = driver.login(VALUES.ORIGIN, data);
+
+            await expect(promise).rejects.toStrictEqual(new LoginFailed('Missing secret'));
+        });
+
+        it('should NOT accept the same login twice', async () =>
+        {
+            const driver = await DRIVERS.connected();
+            const data = identityServer.authorize(await driver.getLoginUrl(VALUES.ORIGIN));
+            await driver.login(VALUES.ORIGIN, data);
+
+            const promise = driver.login(VALUES.ORIGIN, data);
+
+            await expect(promise).rejects.toStrictEqual(new LoginFailed('Missing secret'));
+        });
+
+        it('should NOT accept a login beyond the configured TTL', async () =>
+        {
+            const driver = await DRIVERS.connected({ ttl: VALUES.TTLS.EXPIRED });
+            const data = identityServer.authorize(await driver.getLoginUrl(VALUES.ORIGIN));
+
+            const promise = driver.login(VALUES.ORIGIN, data);
+
+            await expect(promise).rejects.toStrictEqual(new LoginFailed('Missing secret'));
+        });
+
+        it('should NOT accept an ID token with another nonce', async () =>
+        {
+            identityServer.overrideNonce(VALUES.UNKNOWN_NONCE);
+
+            const promise = DRIVERS.loggedIn();
+
+            await expect(promise).rejects.toThrow('unexpected JWT claim value encountered');
+        });
+    });
+
+    describe('.refresh(session)', () =>
+    {
+        it('should renew the tokens and keep the session data', async () =>
+        {
+            const [driver, session] = await DRIVERS.loggedIn();
+            const current = { ...session, requester: VALUES.REQUESTER };
+
+            const refreshed = await driver.refresh(current);
+
+            expect(refreshed.id).toBe(session.id);
+            expect(refreshed.requester).toEqual(VALUES.REQUESTER);
+            expect(refreshed.identity).toEqual(VALUES.IDENTITY);
+            expect(refreshed.accessToken).not.toBe(session.accessToken);
+            expect(refreshed.refreshToken).not.toBe(session.refreshToken);
+            expect(refreshed.expires.getTime()).toBeGreaterThanOrEqual(session.expires.getTime());
+        });
+
+        it('should NOT refresh a session without a refresh token', async () =>
+        {
+            const [driver, session] = await DRIVERS.loggedIn();
+
+            const promise = driver.refresh({ ...session, refreshToken: undefined });
+
+            await expect(promise).rejects.toStrictEqual(new RefreshFailed('Missing refresh token'));
+        });
+    });
+
+    describe('.logout(session)', () =>
+    {
+        it('should revoke the access and refresh token', async () =>
+        {
+            const [driver, session] = await DRIVERS.loggedIn();
+
+            await driver.logout(session);
+
+            expect(identityServer.revokedTokens).toHaveLength(2);
+            expect(identityServer.revokedTokens).toEqual(expect.arrayContaining([session.accessToken, session.refreshToken]));
+        });
+
+        it('should revoke only the access token without a refresh token', async () =>
+        {
+            const [driver, session] = await DRIVERS.loggedIn();
+
+            await driver.logout({ ...session, refreshToken: undefined });
+
+            expect(identityServer.revokedTokens).toEqual([session.accessToken]);
+        });
+
+        it('should ignore failed revocations', async () =>
+        {
+            const [driver, session] = await DRIVERS.loggedIn();
+            identityServer.rejectRevocations();
+
+            const promise = driver.logout(session);
+
+            await expect(promise).resolves.toBeUndefined();
+        });
+    });
+});

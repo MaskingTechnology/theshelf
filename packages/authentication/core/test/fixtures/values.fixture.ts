@@ -1,0 +1,36 @@
+
+import type { Identity, Session } from '../../src/index.js';
+
+const IDENTITY: Identity =
+{
+    name: 'John Doe',
+    nickname: 'johnny',
+    picture: 'https://idp.example.com/john.png',
+    email: 'john@example.com',
+    email_verified: true
+};
+
+const SESSION: Session =
+{
+    id: 'session-id',
+    identity: IDENTITY,
+    accessToken: 'secret-access-token',
+    refreshToken: 'secret-refresh-token',
+    expires: new Date('2030-01-01T00:00:00Z')
+};
+
+const REFRESHED_SESSION: Session =
+{
+    ...SESSION,
+    accessToken: 'secret-refreshed-access-token',
+    expires: new Date('2030-01-02T00:00:00Z')
+};
+
+export const VALUES =
+{
+    ORIGIN: 'https://application.example.com',
+    LOGIN_URL: 'https://idp.example.com/login',
+    LOGIN_DATA: { code: 'secret-code', state: 'secret-state' },
+    SESSIONS: { FIRST: SESSION, REFRESHED: REFRESHED_SESSION },
+    SECRET_PATTERN: /secret-/
+};

@@ -16,6 +16,11 @@ Specifics of the authentication concern. Shared conventions are in the root [AGE
 - `logout` ignores revocation failures (`Promise.allSettled`).
 - Errors from `openid-client` are rethrown as-is, so a failed login or refresh is not always a `LoginFailed` or `RefreshFailed`.
 
+## Tests
+
+- The core has no memory driver, so its tests run against `core/test/mocks/Driver.mock.ts`.
+- The OpenID driver tests run the real `openid-client` against a local HTTP server, `drivers/openid/test/mocks/IdentityServer.mock.ts`. It checks the client credentials, PKCE verifier and redirect URL, but it is not a certified provider: behaviour of a real IDP remains unverified.
+
 ## Security rules
 
 - Never log `login` data, tokens or secrets. `IdentityProvider` logs only the origin and the session id.

@@ -1,0 +1,93 @@
+
+import type { Driver, Session } from '../../src/index.js';
+
+type Call = {
+    name: string;
+    args: unknown[];
+};
+
+export class DriverMock implements Driver
+{
+    readonly #loginUrl: string;
+    readonly #session: Session;
+    readonly #refreshedSession: Session;
+
+    #calls: Call[] = [];
+    #connected = false;
+    #error?: Error;
+
+    constructor(loginUrl: string, session: Session, refreshedSession: Session)
+    {
+        this.#loginUrl = loginUrl;
+        this.#session = session;
+        this.#refreshedSession = refreshedSession;
+    }
+
+    get name(): string { return DriverMock.name; }
+
+    get connected(): boolean { return this.#connected; }
+
+    get calls(): Call[] { return this.#calls; }
+
+    async connect(): Promise<void>
+    {
+        this.#register('connect');
+
+        this.#connected = true;
+    }
+
+    async disconnect(): Promise<void>
+    {
+        this.#register('disconnect');
+
+        this.#connected = false;
+    }
+
+    async getLoginUrl(origin: string): Promise<string>
+    {
+        this.#register('getLoginUrl', origin);
+
+        return this.#loginUrl;
+    }
+
+    async login(origin: string, data: Record<string, unknown>): Promise<Session>
+    {
+        this.#register('login', origin, data);
+
+        return this.#session;
+    }
+
+    async refresh(session: Session): Promise<Session>
+    {
+        this.#register('refresh', session);
+
+        return this.#refreshedSession;
+    }
+
+    async logout(session: Session): Promise<void>
+    {
+        this.#register('logout', session);
+    }
+
+    fail(error: Error): void
+    {
+        this.#error = error;
+    }
+
+    reset(connected: boolean): void
+    {
+        this.#calls = [];
+        this.#connected = connected;
+        this.#error = undefined;
+    }
+
+    #register(name: string, ...args: unknown[]): void
+    {
+        this.#calls.push({ name, args });
+
+        if (this.#error !== undefined)
+        {
+            throw this.#error;
+        }
+    }
+}
