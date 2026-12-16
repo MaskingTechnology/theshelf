@@ -5,6 +5,8 @@ import { HttpMethods } from '../definitions/constants.js';
 import type { HttpMethod } from '../definitions/constants.js';
 import type { Driver } from '../definitions/interfaces.js';
 
+const STATUS_NOT_FOUND = 404;
+
 export default class Mapped implements Driver
 {
     readonly #mappings = new Map<string, Response>();
@@ -80,6 +82,6 @@ export default class Mapped implements Driver
 
     #createNotMappedResponse(): Response
     {
-        return new Response('Not mapped', { status: 404 });
+        return new Response('Not mapped', { status: STATUS_NOT_FOUND });
     }
 }

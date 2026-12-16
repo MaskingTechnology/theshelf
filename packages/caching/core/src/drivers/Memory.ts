@@ -29,7 +29,7 @@ export default class Memory implements Driver
         this.#defaultTTL = defaultTTL;
     }
 
-    get name(): string { return this.constructor.name; }
+    get name(): string { return Memory.name; }
 
     get connected(): boolean { return this.#connected; }
 
@@ -99,7 +99,7 @@ export default class Memory implements Driver
         this.#cache.clear();
     }
 
-    #startCleanup()
+    #startCleanup(): void
     {
         if (this.#cleanupInterval !== undefined) return;
 
@@ -107,7 +107,7 @@ export default class Memory implements Driver
         this.#cleanupInterval.unref();
     }
 
-    #stopCleanup()
+    #stopCleanup(): void
     {
         if (this.#cleanupInterval === undefined) return;
 
@@ -116,7 +116,7 @@ export default class Memory implements Driver
         this.#cleanupInterval = undefined;
     }
 
-    #cleanup()
+    #cleanup(): void
     {
         const now = Date.now();
 

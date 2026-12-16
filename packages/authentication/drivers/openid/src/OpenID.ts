@@ -29,6 +29,8 @@ const DEFAULT_RESPONSE_TYPE = 'code';
 const DEFAULT_RESPONSE_MODE: ResponseMode = 'form_post';
 const HMAC_ALGORITHM = 'sha512';
 const URL_ENCODING = 'base64url';
+const STATE_PAYLOAD_SIZE = 64;
+const MILLISECONDS_PER_SECOND = 1_000;
 
 export default class OpenID implements Driver
 {
@@ -134,7 +136,7 @@ export default class OpenID implements Driver
         const claims = this.#getClaims(tokens);
 
         const sub = claims.sub;
-        const expires = claims.exp * 1000;
+        const expires = claims.exp * MILLISECONDS_PER_SECOND;
 
         const userInfo = await fetchUserInfo(clientConfiguration, access_token, sub);
 
@@ -166,7 +168,7 @@ export default class OpenID implements Driver
         const tokens = await refreshTokenGrant(config, session.refreshToken);
 
         const claims = this.#getClaims(tokens);
-        const expires = claims.exp * 1000;
+        const expires = claims.exp * MILLISECONDS_PER_SECOND;
 
         return {
             id: session.id,
@@ -206,7 +208,7 @@ export default class OpenID implements Driver
     {
         const options: DiscoveryRequestOptions = {};
 
-        if (this.#configuration.allowInsecureRequests)
+        if (this.#configuration.allowInsecureRequests === true)
         {
             options.execute = [allowInsecureRequests];
         }
@@ -228,7 +230,7 @@ export default class OpenID implements Driver
 
     #createPayload(): string
     {
-        return crypto.randomBytes(64).toString('base64');
+        return crypto.randomBytes(STATE_PAYLOAD_SIZE).toString('base64');
     }
 
     #calculateState(data: string): string

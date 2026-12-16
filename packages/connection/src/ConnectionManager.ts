@@ -187,7 +187,7 @@ export default class ConnectionManager
     {
         this.#logger?.debug('Monitoring connection');
 
-        if (this.#connectable.connected)
+        if (this.#connectable.connected === true)
         {
             return;
         }

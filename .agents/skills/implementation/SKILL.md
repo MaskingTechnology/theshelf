@@ -33,7 +33,7 @@ For every package you will touch:
 ## 4. Implement
 
 - Keep the change scoped to the issue. Note unrelated problems you find and report them at the end instead of fixing them.
-- Follow the code conventions in the root `AGENTS.md`: strict ESM with `.js` import extensions, `import type`, Allman braces, semicolons, no `console`.
+- Follow [CODING_STANDARDS.md](../../../CODING_STANDARDS.md). ESLint checks only a small part of it.
 - Interface changes: update the core and every driver in the same change.
 - Dependencies: cross-package dependencies are peer dependencies. Do not add a runtime dependency without the user's agreement.
 - New package: add it to the root `package.json` workspaces (cores before drivers), give it a `README.md`, a `tsconfig.json` extending the root one, and the same version as the other packages.

@@ -91,9 +91,20 @@ export default class Zod implements Driver
     {
         let validation = z.string();
 
-        if (constraints.minLength !== undefined) validation = validation.min(constraints.minLength);
-        if (constraints.maxLength !== undefined) validation = validation.max(constraints.maxLength);
-        if (constraints.pattern !== undefined) validation = validation.regex(new RegExp(constraints.pattern));
+        if (constraints.minLength !== undefined)
+        {
+            validation = validation.min(constraints.minLength);
+        }
+
+        if (constraints.maxLength !== undefined)
+        {
+            validation = validation.max(constraints.maxLength);
+        }
+
+        if (constraints.pattern !== undefined)
+        {
+            validation = validation.regex(new RegExp(constraints.pattern));
+        }
 
         return this.#checkRequired(validation, required);
     }
@@ -102,8 +113,15 @@ export default class Zod implements Driver
     {
         let validation = z.number();
 
-        if (constraints.minValue !== undefined) validation = validation.min(constraints.minValue);
-        if (constraints.maxValue !== undefined) validation = validation.max(constraints.maxValue);
+        if (constraints.minValue !== undefined)
+        {
+            validation = validation.min(constraints.minValue);
+        }
+
+        if (constraints.maxValue !== undefined)
+        {
+            validation = validation.max(constraints.maxValue);
+        }
 
         return this.#checkRequired(validation, required);
     }
@@ -163,8 +181,15 @@ export default class Zod implements Driver
 
         let validation: z.ZodArray<z.ZodTypeAny> = z.array(itemValidator);
 
-        if (constraints.minLength !== undefined) validation = validation.min(constraints.minLength);
-        if (constraints.maxLength !== undefined) validation = validation.max(constraints.maxLength);
+        if (constraints.minLength !== undefined)
+        {
+            validation = validation.min(constraints.minLength);
+        }
+
+        if (constraints.maxLength !== undefined)
+        {
+            validation = validation.max(constraints.maxLength);
+        }
 
         return this.#checkRequired(validation, required);
     }

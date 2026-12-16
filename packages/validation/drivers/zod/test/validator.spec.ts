@@ -5,7 +5,7 @@ import type { ValidationSchema } from '@theshelf/validation';
 
 import { validator, VALIDATION_SCHEMES, VALUES } from './fixtures/index.js';
 
-describe('validator', () =>
+describe('Validator', () =>
 {
     describe('String values', () =>
     {

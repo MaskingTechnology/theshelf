@@ -271,6 +271,7 @@ describe('Database', () =>
         it('should limit the result', async () =>
         {
             const result = await database.searchRecords(RECORD_TYPES.PIZZAS, QUERIES.EMPTY, undefined, undefined, 2);
+
             expect(result.count).toBe(2);
             expect(result.records).toMatchObject(RESULTS.LIMITED_BY_NUMBER);
         });
@@ -278,6 +279,7 @@ describe('Database', () =>
         it('should give the result starting an offset', async () =>
         {
             const result = await database.searchRecords(RECORD_TYPES.PIZZAS, QUERIES.EMPTY, undefined, undefined, undefined, 2);
+
             expect(result.count).toBe(3);
             expect(result.records).toMatchObject(RESULTS.LIMITED_BY_OFFSET);
         });

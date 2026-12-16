@@ -16,7 +16,7 @@ export default class CacheStore
     {
         this.#driver = driver;
 
-        this.#logger = logger?.for(this.constructor.name)
+        this.#logger = logger?.for(CacheStore.name)
                               .for(this.#driver.name);
     }
 

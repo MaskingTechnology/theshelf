@@ -1,7 +1,7 @@
 
 import type Logger from '@theshelf/logging';
 
-import sanitize from './utilities/sanitize.js';
+import sanitize from './utils/sanitize.js';
 
 import type { Driver } from './definitions/interfaces.js';
 import type { RecordData, RecordField, RecordQuery, RecordSort, RecordType } from './definitions/types.js';

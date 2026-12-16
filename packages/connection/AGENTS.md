@@ -1,48 +1,29 @@
-# AGENTS.md
+# Connection
 
-Guidance for agents working in the **connection** package. Read the root [AGENTS.md](../../AGENTS.md) first; this file only adds what is specific to connection.
+Specifics of the connection package. Shared conventions are in the root [AGENTS.md](../../AGENTS.md).
 
-## Package
+This is a single package without a core/driver split: sources are in `src/`, tests in `test/`.
 
-Unlike the other concerns, this is a single package with no core/driver split: sources live directly in `src/` and tests in `test/`. It is published as `@theshelf/connection` and peers only on `@theshelf/logging`. It has no runtime dependencies.
+## Connectable
 
-Its `review` script runs build, lint **and** test.
+The facades satisfy the `Connectable` interface structurally, without importing it. Changing it affects `IdentityProvider`, `CacheStore`, `Database`, `EventBroker`, `FileStore` and `NotificationService`.
 
-## Source (`src`)
+## ConnectionManager
 
-- `definitions/interfaces.ts`: the `Connectable` interface, a `connected` getter plus `connect()`/`disconnect()` returning promises. `IdentityProvider`, `CacheStore`, `Database`, `EventBroker`, `FileStore` and `NotificationService` satisfy it structurally. `Http`, `Logger` and `Validator` do not. Changing this interface affects every one of those facades.
-- `definitions/constants.ts`: `States` (`DISCONNECTED`, `CONNECTING`, `CONNECTED`, `DISCONNECTING`) and the `State` type.
-- `ConnectionManager.ts`: the default export. Constructed as `new ConnectionManager({ name, connectable, monitoringTimeout? }, logger?)`. The logger is the optional **second argument**, not part of the configuration. It logs through `logger.for('ConnectionManager').for(name)`.
-- `index.ts`: exports `States`, the types and `ConnectionManager` as default.
+- `connect()` only acts in `DISCONNECTED`, `disconnect()` only in `CONNECTED`. Any other state logs a warning and returns; a call during one in progress gets the pending promise.
+- Connect failures are logged and **swallowed**, so startup never blocks. Monitoring starts even when the first attempt failed, and retries from there.
+- Disconnect failures are logged and rethrown. The state returns to `CONNECTED`, but monitoring is not restarted.
+- Monitoring is a self-rescheduling `setTimeout`, so checks never overlap. There is no backoff and no retry limit.
+- The manager trusts `connectable.connected` for health. Its own `state` is only corrected on a failed check.
 
-## Behaviour
+## Gotchas
 
-- `connect()` only acts in `DISCONNECTED`. A call during an in-flight connect gets the pending promise and a `Connect already in progress` warning; any other state logs `Connect in invalid state` and returns.
-- `disconnect()` only acts in `CONNECTED`. It stops monitoring first, then disconnects. Parallel calls get the pending promise, like `connect()`.
-- Connect failures are logged and **swallowed** (state back to `DISCONNECTED`), so startup never blocks. Monitoring starts after `connect()` even when the first attempt failed, and retries from there.
-- Disconnect failures are logged and rethrown, and the state returns to `CONNECTED`. Monitoring is not restarted.
-- Monitoring is a self-rescheduling `setTimeout` (default 3000 ms, `monitoringTimeout`), not `setInterval`, so checks never overlap. Each timer is `unref`'d. Each tick logs `Monitoring connection` at debug level, does nothing while `connectable.connected` is true or a connect is pending, and otherwise logs `Connection lost` and reconnects. There is no backoff and no retry limit.
-- The manager trusts `connectable.connected` for health; its own `state` is only corrected on a failed check. The facades' own `connect`/`disconnect` are no-ops when already in the target state.
+- A parallel `connect()` caller receives the connectable's raw promise, so it sees a rejection that the first caller does not.
+- After a failed connect, or during a reconnect, `disconnect()` is refused and monitoring keeps retrying in the background.
+- `disconnect()` while a monitoring tick is awaiting a reconnect does not stop monitoring: the tick reschedules itself.
+- `ConnectionManager.ts` and the logger fixture import from `logging/core/dist` by relative path instead of from `@theshelf/logging`.
 
-Gotchas when changing the state machine:
+## Tests
 
-- A parallel caller receives the connectable's raw promise, so it sees a connect rejection that the first caller does not.
-- `disconnect()` is refused unless `CONNECTED`. After a failed connect, or during a reconnect, it cannot stop monitoring, which then keeps retrying in the background.
-- `disconnect()` during a tick that is awaiting a reconnect clears the already-fired timer, but the tick then reschedules itself, so monitoring resumes.
-- `ConnectionManager.ts` imports the `Logger` type from `../../logging/core/dist/index.js` instead of `@theshelf/logging`.
-
-## Tests (`test`)
-
-- `mocks/Connectable.mock.ts`: `ConnectableMock(connectDelay, disconnectDelay)` with `fail()` (drops the connection and makes connect/disconnect throw), `restore()` and a `sleep(ms)` helper.
-- `fixtures/connectionManagers.fixture.ts`: `MANAGERS.forConnect`, `forDisconnect` (already connected) and `forMonitoring` (10 ms monitoring timeout).
-- `fixtures/logger.fixture.ts`: a `Logger` with a logging `MemoryDriver`, imported from `logging/core/dist`, so build the logging core first. The spec clears it before each test.
-- Assertions check exact log messages, log order and log counts. Adding or rewording a log line breaks them, and the monitoring test relies on real timers (`sleep(25)`, `sleep(42)`) against the 10 ms timeout and 30 ms connect delay.
-
-## Working here
-
-```bash
-npm run review -w packages/connection
-npm run test -w packages/connection
-```
-
-When the API or configuration changes, update `README.md`.
+- Assertions check exact log messages, order and counts. Adding or rewording a log line breaks them.
+- The monitoring test relies on real timers: sleeps of 25 and 42 ms against a 10 ms monitoring timeout and a 30 ms connect delay.

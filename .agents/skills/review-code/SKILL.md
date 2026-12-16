@@ -53,7 +53,7 @@ Work through each area. Only report what you can point to in the code.
 
 ### Conventions
 
-- Strict ESM with `.js` import extensions, `import type` for type-only imports, Allman braces, semicolons, no `console`.
+- New and changed code follows [CODING_STANDARDS.md](../../../CODING_STANDARDS.md). Leave out what ESLint already reports.
 - Cross-package dependencies are peer dependencies. Any new runtime dependency is justified.
 - A new package is in the root `package.json` workspaces (cores before drivers), with a `README.md` and a `tsconfig.json` extending the root one.
 - No version bumps.

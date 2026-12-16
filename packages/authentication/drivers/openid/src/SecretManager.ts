@@ -9,15 +9,17 @@ type Entry = {
     expiresAt: number;
 };
 
+const DEFAULT_TTL = 3_600_000;
 const CLEANUP_INTERVAL = 60_000;
 
 export default class SecretManager
 {
     readonly #cache = new Map<string, Entry>();
-    #cleanupInterval?: NodeJS.Timeout;
     readonly #TTL: number;
 
-    constructor(ttl = 3600_000)
+    #cleanupInterval?: NodeJS.Timeout;
+
+    constructor(ttl = DEFAULT_TTL)
     {
         this.#TTL = ttl;
     }
@@ -67,7 +69,7 @@ export default class SecretManager
         this.#cleanupInterval = undefined;
     }
 
-    #cleanup()
+    #cleanup(): void
     {
         const now = Date.now();
 

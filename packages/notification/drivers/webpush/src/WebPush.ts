@@ -11,6 +11,8 @@ type WebPushConfiguration = { // Vapid details
     privateKey: string;
 };
 
+const STATUS_GONE = 410;
+
 export default class WebPush implements Driver
 {
     readonly #configuration: WebPushConfiguration;
@@ -36,7 +38,7 @@ export default class WebPush implements Driver
 
     async connect(): Promise<void>
     {
-        if (this.connected)
+        if (this.connected === true)
         {
             return;
         }
@@ -80,7 +82,7 @@ export default class WebPush implements Driver
         }
         catch (error)
         {
-            if (error instanceof Error && 'statusCode' in error && error.statusCode === 410)
+            if (error instanceof Error && 'statusCode' in error && error.statusCode === STATUS_GONE)
             {
                 this.#subscriptions?.delete(recipientId);
             }

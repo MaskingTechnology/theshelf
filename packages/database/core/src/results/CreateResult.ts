@@ -1,5 +1,5 @@
 
-import { type RecordId } from "../definitions/types.js";
+import type { RecordId } from '../definitions/types.js';
 
 export default class CreateResult
 {
