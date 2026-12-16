@@ -12,7 +12,8 @@ Specifics of the authentication concern. Shared conventions are in the root [AGE
 - `connect` runs discovery. Login uses the authorization code flow with PKCE (S256), a nonce and pushed authorization requests (PAR). The scope is fixed to `openid profile email`.
 - `state` is a random payload plus an HMAC-SHA512 signature made with `signingSecret`.
 - `SecretManager.ts` keeps the PKCE verifier and nonce per `state` in memory, so the process that produced the login URL must also handle the login.
-- `refresh` keeps `id`, `requester` and `identity`, but not `key`. The refresh token is whatever the IDP returns, so it becomes `undefined` when the IDP does not send a new one.
+- `refresh` keeps `id`, `requester` and `identity`, but not `key`. The refresh token is replaced when the IDP sends a new one, and kept otherwise.
+- `refresh` takes `expires` from the ID token. An IDP may leave that out when refreshing; then the access token lifetime (`expires_in`) is used, and without that it throws `RefreshFailed`.
 - `logout` ignores revocation failures (`Promise.allSettled`).
 - Errors from `openid-client` are rethrown as-is, so a failed login or refresh is not always a `LoginFailed` or `RefreshFailed`.
 

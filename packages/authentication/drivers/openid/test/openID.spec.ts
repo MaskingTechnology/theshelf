@@ -233,6 +233,46 @@ describe('OpenID', () =>
             expect(refreshed.expires.getTime()).toBeGreaterThanOrEqual(session.expires.getTime());
         });
 
+        it('should keep the refresh token when no new one is provided', async () =>
+        {
+            const [driver, session] = await DRIVERS.loggedIn();
+            identityServer.withholdRefreshTokens();
+
+            const first = await driver.refresh(session);
+            const second = await driver.refresh(first);
+
+            expect(first.refreshToken).toBe(session.refreshToken);
+            expect(second.refreshToken).toBe(session.refreshToken);
+            expect(second.accessToken).not.toBe(first.accessToken);
+        });
+
+        it('should use the access token lifetime without an ID token', async () =>
+        {
+            const [driver, session] = await DRIVERS.loggedIn();
+            identityServer.withholdIdTokens();
+
+            const before = Date.now();
+            const refreshed = await driver.refresh(session);
+            const lifetime = refreshed.expires.getTime() - before;
+
+            // The expiration has a precision of seconds
+
+            expect(refreshed.accessToken).not.toBe(session.accessToken);
+            expect(lifetime).toBeGreaterThan((VALUES.TOKEN_LIFETIME - 2) * 1_000);
+            expect(lifetime).toBeLessThan((VALUES.TOKEN_LIFETIME + 60) * 1_000);
+        });
+
+        it('should NOT refresh a session without a known expiration', async () =>
+        {
+            const [driver, session] = await DRIVERS.loggedIn();
+            identityServer.withholdIdTokens();
+            identityServer.withholdExpiration();
+
+            const promise = driver.refresh(session);
+
+            await expect(promise).rejects.toStrictEqual(new RefreshFailed('Missing expiration'));
+        });
+
         it('should NOT refresh a session without a refresh token', async () =>
         {
             const [driver, session] = await DRIVERS.loggedIn();

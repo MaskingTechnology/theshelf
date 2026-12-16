@@ -167,16 +167,15 @@ export default class OpenID implements Driver
         const config = this.#getClientConfiguration();
         const tokens = await refreshTokenGrant(config, session.refreshToken);
 
-        const claims = this.#getClaims(tokens);
-        const expires = claims.exp * MILLISECONDS_PER_SECOND;
+        const expires = this.#getRefreshedExpiration(tokens);
 
         return {
             id: session.id,
             requester: session.requester,
             identity: session.identity,
             accessToken: tokens.access_token,
-            refreshToken: tokens.refresh_token,
-            expires: new Date(expires)
+            refreshToken: tokens.refresh_token ?? session.refreshToken,
+            expires
         };
     }
 
@@ -226,6 +225,27 @@ export default class OpenID implements Driver
         }
 
         return claims;
+    }
+
+    #getRefreshedExpiration(tokens: TokenEndpointResponse & TokenEndpointResponseHelpers): Date
+    {
+        // An IDP may leave out the ID token when refreshing
+
+        const claims = tokens.claims();
+
+        if (claims !== undefined)
+        {
+            return new Date(claims.exp * MILLISECONDS_PER_SECOND);
+        }
+
+        const expiresIn = tokens.expiresIn();
+
+        if (expiresIn === undefined)
+        {
+            throw new RefreshFailed('Missing expiration');
+        }
+
+        return new Date(Date.now() + expiresIn * MILLISECONDS_PER_SECOND);
     }
 
     #createPayload(): string

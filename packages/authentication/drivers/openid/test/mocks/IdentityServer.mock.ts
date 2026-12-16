@@ -37,6 +37,8 @@ export class IdentityServerMock
     #issuer = '';
     #nonce?: string;
     #issuesRefreshTokens = true;
+    #issuesIdTokens = true;
+    #issuesExpiration = true;
     #acceptsRevocations = true;
     #revokedTokens: string[] = [];
 
@@ -78,6 +80,8 @@ export class IdentityServerMock
 
         this.#nonce = undefined;
         this.#issuesRefreshTokens = true;
+        this.#issuesIdTokens = true;
+        this.#issuesExpiration = true;
         this.#acceptsRevocations = true;
         this.#revokedTokens = [];
     }
@@ -90,6 +94,16 @@ export class IdentityServerMock
     withholdRefreshTokens(): void
     {
         this.#issuesRefreshTokens = false;
+    }
+
+    withholdIdTokens(): void
+    {
+        this.#issuesIdTokens = false;
+    }
+
+    withholdExpiration(): void
+    {
+        this.#issuesExpiration = false;
     }
 
     rejectRevocations(): void
@@ -232,9 +246,16 @@ export class IdentityServerMock
     {
         const refreshToken = parameters.get('refresh_token') ?? '';
 
-        if (this.#refreshTokens.delete(refreshToken) === false)
+        if (this.#refreshTokens.has(refreshToken) === false)
         {
             return { status: 400, body: { error: 'invalid_grant' } };
+        }
+
+        // Without a replacement, the current refresh token stays valid
+
+        if (this.#issuesRefreshTokens === true)
+        {
+            this.#refreshTokens.delete(refreshToken);
         }
 
         return this.#issueTokens();
@@ -268,7 +289,8 @@ export class IdentityServerMock
         {
             access_token: accessToken,
             refresh_token: refreshToken,
-            id_token: this.#createIdToken(nonce),
+            id_token: this.#issuesIdTokens ? this.#createIdToken(nonce) : undefined,
+            expires_in: this.#issuesExpiration ? this.#tokenLifetime : undefined,
             token_type: 'bearer'
         };
 
