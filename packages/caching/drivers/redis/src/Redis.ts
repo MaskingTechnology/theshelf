@@ -8,9 +8,11 @@ export type RedisConfiguration = {
     readonly url: string;
 };
 
+const MILLISECONDS_PER_SECOND = 1_000;
+
 export default class Redis implements Driver
 {
-    #client: RedisClientType;
+    readonly #client: RedisClientType;
 
     constructor(configuration: RedisConfiguration)
     {
@@ -22,7 +24,7 @@ export default class Redis implements Driver
         this.#client = createClient(options);
     }
 
-    get name(): string { return this.constructor.name; }
+    get name(): string { return Redis.name; }
 
     get connected(): boolean { return this.#client.isReady; }
 
@@ -61,8 +63,8 @@ export default class Redis implements Driver
     {
         const key = item.key;
         const value = JSON.stringify(item);
-        const expires = item.ttl ? Math.max(1, Math.ceil(item.ttl / 1_000)) : undefined;
-        const options = expires ? { EX: expires } : undefined;
+        const expires = item.ttl !== undefined ? Math.max(1, Math.ceil(item.ttl / MILLISECONDS_PER_SECOND)) : undefined;
+        const options = expires !== undefined ? { EX: expires } : undefined;
 
         await this.#client.set(key, value, options);
     }

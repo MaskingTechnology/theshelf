@@ -1,6 +1,8 @@
 
-import { type MessageToProduce, jsonSerializer, Producer as KafkaProducer, stringSerializer } from '@platformatic/kafka';
-import { type Publication } from '@theshelf/events';
+import type { MessageToProduce } from '@platformatic/kafka';
+import { jsonSerializer, Producer as KafkaProducer, stringSerializer } from '@platformatic/kafka';
+
+import type { Publication } from '@theshelf/events';
 
 export type Options =
 {

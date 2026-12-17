@@ -1,7 +1,8 @@
 
 import Database, { MemoryDriver } from '../../src/index.js';
 
-import { type Pizza, RECORD_TYPES, RECORDS } from './records.fixture.js';
+import type { Pizza } from './records.fixture.js';
+import { RECORD_TYPES, RECORDS } from './records.fixture.js';
 
 const driver = new MemoryDriver();
 const database = new Database(driver);

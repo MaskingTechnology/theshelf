@@ -37,11 +37,11 @@ await database.disconnect();
 const result: CreateResult = await database.createRecord<T>('items', { name: 'Popcorn', quantity: 3 });
 
 // SELECT * FROM items WHERE id = ?
-// Throws `RecordNotFound` if not found
-const result: ReadResult<T> = await database.readRecord<T>('items', id);
+// result.record is undefined (and result.notFound is true) if no record matches
+const result: ReadResult<T> = await database.readRecord<T>('items', { id: { EQUALS: id } });
 
 // SELECT name FROM items WHERE id = ?
-const result: ReadResult<T> = await database.readRecord<T>('items', id, ['name']);
+const result: ReadResult<T> = await database.readRecord<T>('items', { id: { EQUALS: id } }, ['name']);
 
 // SELECT * FROM items
 const result: SearchResult<T> = await database.searchRecords<T>('items', {});
@@ -59,14 +59,26 @@ const query: RecordQuery<T> = { OR: [ { name: { STARTS_WITH: name } }, { name: {
 const sort: RecordSort<T> = { name: SortDirections.ASCENDING, quantity: SortDirections.DESCENDING };
 const result: SearchResult<T> = await database.searchRecords<T>('items', query, ['name'], sort, limit, offset);
 
-// UPDATE items SET name = ? WHERE id = ?
-// Throws `RecordNotFound` if not found
-const result: UpdateResult = await database.updateRecord<T>('items', item.id, { 'name': item.name });
+// UPDATE items SET name = ? WHERE id = ? (first matching record only)
+// result.noChanges is true if no record matches
+const result: UpdateResult = await database.updateRecord<T>('items', { id: { EQUALS: item.id } }, { name: item.name });
 
-// DELETE FROM items WHERE id = ?
-// Throws `RecordNotFound` if not found
-const result: DeleteResult = await database.deleteRecord<T>('items', item.id);
+// UPDATE items SET quantity = ? WHERE quantity < ? (all matching records)
+const result: UpdateResult = await database.updateRecords<T>('items', { quantity: { LESS_THAN: 1 } }, { quantity: 0 });
+
+// DELETE FROM items WHERE id = ? (first matching record only)
+// result.noChanges is true if no record matches
+const result: DeleteResult = await database.deleteRecord<T>('items', { id: { EQUALS: item.id } });
+
+// DELETE FROM items WHERE quantity = ? (all matching records)
+const result: DeleteResult = await database.deleteRecords<T>('items', { quantity: { EQUALS: 0 } });
 ```
+
+## Data sanitization
+
+`createRecord`, `updateRecord` and `updateRecords` sanitize the data before passing it to the driver. Every top-level string value has all HTML tags removed, and the characters `&`, `<` and `>` are HTML-encoded (`&amp;`, `&lt;`, `&gt;`). Nested objects and arrays are not sanitized.
+
+This means a stored value can differ from the value that was passed in. For example, `'Salt & pepper'` is stored as `'Salt &amp; pepper'`, so querying `{ name: { EQUALS: 'Salt & pepper' } }` won't find it.
 
 ## Results
 
@@ -115,7 +127,7 @@ const orQuery: RecordQuery<T> = { OR: [ query1, query2, ...]  }
 
 ## Sort options
 
-A basic query has the following structure.
+A sort has the following structure.
 
 ```ts
 const sort: RecordSort<T> = { fieldName1: DIRECTION, fieldName2: DIRECTION, ... };

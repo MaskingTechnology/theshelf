@@ -4,7 +4,7 @@
 Configurable TypeScript packages for common concerns that can be used "off the shelf".
 
 All packages provide a generic interface that supports multiple implementations.
-Implementations are configured via environment variables.
+Implementations are provided by drivers, which are passed to the package when it is created.
 
 **NOTE**: This project is derived from an internal project and is still in a very early stage.
 

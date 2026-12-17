@@ -80,5 +80,5 @@ const response: Response | undefined = driver.getMapping(method, url);
 driver.removeMapping(method, url);
 
 // Remove all mappings
-driver.clearMappings();
+driver.clear();
 ```

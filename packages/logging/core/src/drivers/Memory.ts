@@ -4,9 +4,9 @@ import type { Log } from '../definitions/types.js';
 
 export default class Memory implements Driver
 {
-    #logs: Log[] = [];
+    readonly #logs: Log[] = [];
 
-    get logs() { return this.#logs; }
+    get logs(): Log[] { return this.#logs; }
 
     async log(log: Log): Promise<void>
     {

@@ -19,23 +19,26 @@ npm install @theshelf/connection
 
 ## Configuration
 
-Create a `ConnectionManager` by providing a configuration object:
+Create a `ConnectionManager` by providing a configuration object and, optionally, a logger:
 
 ```ts
 const manager = new ConnectionManager({
     name: 'DATABASE', // Unique name for logging
     connectable, // Must implement Connectable interface (all TheShelf packages are compatible)
-    logger, // Must implement Logger interface
     monitoringTimeout: 3000 // Optional, default: 3000ms
-});
+}, logger); // Optional, must be a @theshelf/logging instance
 ```
 
 **Configuration Properties:**
 
 - `name` (string): Unique identifier for the connection (used in logs).
 - `connectable` (Connectable): The object to manage (must implement `connect()` and `disconnect()` methods, and a `connected` property).
-- `logger` (Logger): Logger instance for info, warn, error, and debug messages.
 - `monitoringTimeout` (number, optional): Interval in milliseconds for connection monitoring (default: 3000).
+
+**Constructor arguments:**
+
+- `configuration` (object): The configuration properties above.
+- `logger` (Logger, optional): Logger instance for info, warn, error, and debug messages. Without it, nothing is logged.
 
 ## API Reference
 
@@ -80,9 +83,8 @@ import { logger } from './your-logger-instance';
 const manager = new ConnectionManager({
     name: 'DATABASE',
     connectable: database, // a @theshelf/database instance
-    monitoringTimeout: 3000, // optional, default: 3000
-    logger // must be a @theshelf/logging instance
-});
+    monitoringTimeout: 3000 // optional, default: 3000
+}, logger); // optional, must be a @theshelf/logging instance
 
 // Connect and start monitoring
 await manager.connect();

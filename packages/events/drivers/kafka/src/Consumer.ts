@@ -1,5 +1,6 @@
 
-import { jsonDeserializer, Consumer as KafkaConsumer, type Message, type MessagesStream, stringDeserializer } from '@platformatic/kafka';
+import type { Message, MessagesStream } from '@platformatic/kafka';
+import { jsonDeserializer, Consumer as KafkaConsumer, stringDeserializer } from '@platformatic/kafka';
 
 import type { EventHandler, Event, ErrorHandler } from '@theshelf/events';
 
@@ -11,6 +12,9 @@ type Options =
     readonly clientId: string;
     readonly autocreateTopics: boolean;
 }
+
+const SESSION_TIMEOUT = 10_000;
+const HEARTBEAT_INTERVAL = 3_000;
 
 export default class Consumer
 {
@@ -50,8 +54,8 @@ export default class Consumer
         this.#stream = await this.#consumer.consume({
             autocommit: true,
             topics: [this.#topic],
-            sessionTimeout: 10000,
-            heartbeatInterval: 3000,
+            sessionTimeout: SESSION_TIMEOUT,
+            heartbeatInterval: HEARTBEAT_INTERVAL,
             mode: 'committed',
             fallbackMode: 'earliest'
         });
@@ -63,7 +67,7 @@ export default class Consumer
     {
         await this.#stream?.close();
 
-        if (this.#listenerPromise)
+        if (this.#listenerPromise !== undefined)
         {
             await this.#listenerPromise;
         }

@@ -22,7 +22,7 @@ export default class Logger
         this.#logLevel = level;
     }
 
-    get logLevel()
+    get logLevel(): LogLevel
     {
         return this.#logLevel;
     }
