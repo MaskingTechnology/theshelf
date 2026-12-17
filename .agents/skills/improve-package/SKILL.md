@@ -1,17 +1,18 @@
 ---
 name: improve-package
-description: Review a whole concern of The Shelf, fix what the review finds, and then write or update its architecture document, by chaining the review-package, fix-findings and write-architecture skills. Use when asked for a review and fixes in one go (for example "review and fix the caching package", "improve authentication"). For only a review use review-package, for an existing report use fix-findings, and for only the architecture document use write-architecture.
+description: Review a whole concern of The Shelf, fix what the review finds, and then write or update its architecture document and `AGENTS.md`, by chaining the review-package, fix-findings, write-architecture and write-agents skills. Use when asked for a review and fixes in one go (for example "review and fix the caching package", "improve authentication"). For only a review use review-package, for an existing report use fix-findings, for only the architecture document use write-architecture, and for only the `AGENTS.md` use write-agents.
 ---
 
 # Improving a package
 
-Chain three skills for one concern:
+Chain four skills for one concern:
 
 1. [review-package](../review-package/SKILL.md) writes the findings to `packages/<concern>/REVIEW_RESULTS.md`.
 2. [fix-findings](../fix-findings/SKILL.md) resolves them and closes the review.
 3. [write-architecture](../write-architecture/SKILL.md) writes or updates `packages/<concern>/ARCHITECTURE.md`, so that it describes the code after the fixes.
+4. [write-agents](../write-agents/SKILL.md) updates `packages/<concern>/AGENTS.md` to the code after the fixes, and trims what the architecture document now holds.
 
-The report is the only thing passed from the review to the fixes. The architecture document is based on the code, not on the report. This skill only adds the steps between them. The skills themselves decide how to review, fix and document, so follow them as written.
+The report is the only thing passed from the review to the fixes. The architecture document and `AGENTS.md` are based on the code, not on the report. This skill only adds the steps between them. The skills themselves decide how to review, fix and document, so follow them as written.
 
 ## 1. Check the starting point
 
@@ -50,9 +51,19 @@ If fix-findings stopped on a finding that it could not resolve, stop here as wel
 Follow write-architecture yourself, from start to finish, for the same concern. Do not hand it to a sub agent: it asks the user when the code does not explain a design.
 
 - Base the document on the code as it is now, after the fixes. The review report and its finding IDs stay out of it, as write-architecture already requires.
-- Report the problems it notices in the code or the other documents in the final report. Do not fix them now; a later run of this skill picks them up.
+- Report the problems it notices in the code in the final report. Do not fix them now; a later run of this skill picks them up. Pass the problems it notices in the concern's `AGENTS.md` on to step 6.
 - Starting this skill is the user's permission to commit locally, as in fix-findings. Commit the architecture document and the link in the concern's `AGENTS.md` together, as one commit, for example `#110: documented caching architecture`. Leave the commit out if the user does not want commits.
 
-## 6. Finish
+## 6. Update AGENTS.md
 
-Give the user one final report: the outcome of fix-findings' **Finish** step, followed by the report of write-architecture. Do not start another review afterwards; suggest one if the fixes were substantial.
+Follow write-agents yourself, from start to finish, for the concern's `AGENTS.md`. Do not hand it to a sub agent: it asks the user when the intent of a behaviour is unclear.
+
+- Run it after the architecture document, so that its line test can move structure, model and flows out of `AGENTS.md` into `ARCHITECTURE.md`. Keep the link to `ARCHITECTURE.md` that step 5 added.
+- Resolve the problems in `AGENTS.md` that write-architecture reported.
+- Keep the decisions that fix-findings added when closing the review, unless `ARCHITECTURE.md` now states them; then remove them from `AGENTS.md`.
+- Leave the root `AGENTS.md` alone. If the fixes changed a shared rule, report it, so the user can run write-agents for the root.
+- Commit the result as one commit, for example `#110: updated caching agent instructions`, under the same permission as step 5. Make no commit when nothing changed.
+
+## 7. Finish
+
+Give the user one final report: the outcome of fix-findings' **Finish** step, followed by the reports of write-architecture and write-agents. Do not start another review afterwards; suggest one if the fixes were substantial.
