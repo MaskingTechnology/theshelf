@@ -10,7 +10,7 @@ export default class ValidationResult
         this.#messages = messages;
     }
 
-    get invalid() { return this.#invalid; }
+    get invalid(): boolean { return this.#invalid; }
 
-    get messages() { return this.#messages; }
+    get messages(): Map<string, string> { return this.#messages; }
 }

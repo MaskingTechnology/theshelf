@@ -1,3 +1,3 @@
 
 export * from './logger.fixture.js';
-export * from './values.fixtures.js';
+export * from './values.fixture.js';

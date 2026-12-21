@@ -1,0 +1,92 @@
+
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { SecretManager } from '../src/index.js';
+
+import { VALUES } from './fixtures/index.js';
+
+beforeEach(() =>
+{
+    vi.useFakeTimers();
+});
+
+afterEach(() =>
+{
+    vi.useRealTimers();
+});
+
+describe('SecretManager', () =>
+{
+    describe('.get(key)', () =>
+    {
+        it('should give a secret only once', () =>
+        {
+            const secretManager = new SecretManager();
+            secretManager.set(VALUES.KEYS.FIRST, VALUES.SECRET);
+
+            const first = secretManager.get(VALUES.KEYS.FIRST);
+            const second = secretManager.get(VALUES.KEYS.FIRST);
+
+            expect(first).toEqual(VALUES.SECRET);
+            expect(second).toBeUndefined();
+        });
+
+        it('should NOT give a secret for an unknown key', () =>
+        {
+            const secretManager = new SecretManager();
+            secretManager.set(VALUES.KEYS.FIRST, VALUES.SECRET);
+
+            const secret = secretManager.get(VALUES.KEYS.UNKNOWN);
+
+            expect(secret).toBeUndefined();
+        });
+
+        it('should give a secret until its TTL has passed', () =>
+        {
+            const secretManager = new SecretManager(VALUES.TTLS.POSITIVE);
+            secretManager.set(VALUES.KEYS.FIRST, VALUES.SECRET);
+
+            vi.advanceTimersByTime(VALUES.TTLS.POSITIVE);
+
+            expect(secretManager.get(VALUES.KEYS.FIRST)).toEqual(VALUES.SECRET);
+        });
+
+        it('should NOT give a secret beyond its TTL', () =>
+        {
+            const secretManager = new SecretManager(VALUES.TTLS.POSITIVE);
+            secretManager.set(VALUES.KEYS.FIRST, VALUES.SECRET);
+
+            vi.advanceTimersByTime(VALUES.TTLS.POSITIVE + 1);
+
+            expect(secretManager.get(VALUES.KEYS.FIRST)).toBeUndefined();
+        });
+    });
+
+    describe('cleanup', () =>
+    {
+        it('should run a single timer until stopped', () =>
+        {
+            const secretManager = new SecretManager();
+
+            secretManager.start();
+            secretManager.start();
+
+            expect(vi.getTimerCount()).toBe(1);
+
+            secretManager.stop();
+
+            expect(vi.getTimerCount()).toBe(0);
+        });
+
+        it('should delete all secrets when stopped', () =>
+        {
+            const secretManager = new SecretManager();
+            secretManager.start();
+            secretManager.set(VALUES.KEYS.FIRST, VALUES.SECRET);
+
+            secretManager.stop();
+
+            expect(secretManager.get(VALUES.KEYS.FIRST)).toBeUndefined();
+        });
+    });
+});

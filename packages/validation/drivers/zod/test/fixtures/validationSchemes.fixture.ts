@@ -131,7 +131,7 @@ export const VALIDATION_SCHEMES: Record<string, ValidationSchema<unknown>> =
             message: VALUES.MESSAGES.INVALID_ENUM,
             required: true,
             ENUM: {
-                values: ["A", "B", "C"]
+                values: ['A', 'B', 'C']
             }
         }
     },

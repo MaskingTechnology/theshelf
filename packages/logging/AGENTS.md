@@ -1,0 +1,30 @@
+# Logging
+
+Specifics of the logging concern. Shared conventions are in the root [AGENTS.md](../../AGENTS.md).
+
+All drivers live in the core (`core/src/drivers`). The core has no dependencies, and comes first in the root `workspaces` because the other packages build against it.
+
+## The Logger is a shared contract
+
+Every other facade, and `ConnectionManager`, takes an optional `Logger` and calls its level methods with mixed arguments (strings, keys, `Error` objects), without awaiting them.
+
+- Treat the `Logger` class signature as public API of the whole monorepo. Changing it means updating and reviewing all those packages.
+- A driver whose `log` rejects causes unhandled rejections in the callers.
+
+## Logger (`core/src/Logger.ts`)
+
+- `for(source)` returns a new `Logger` with a nested source (`Unknown.CacheStore.Memory`) and a **copy** of the current log level. Set `logLevel` before passing a logger to facades; later changes do not reach existing children.
+- Filtering happens in `Logger`, not in drivers, and relies on the numeric order of `LogLevels`. Keep it ascending by severity. `fatal` and `log` are never filtered.
+- Drivers receive a `Log` with everything already formatted, including the timestamp.
+- Arrays are space-joined, not JSON. Other objects go through `JSON.stringify`, which throws on circular structures and nested `BigInt`, and turns a nested `Error` into `{}`.
+- `LogError` is exported but never thrown.
+
+## Drivers
+
+- Logging drivers have no `name` and no `connect`/`disconnect`.
+- `Console.ts` is the only file allowed to use `console`.
+- The memory driver's `logs` getter returns the live array, not a copy.
+
+## Tests
+
+The tests set `logger.logLevel` on one shared logger, so the level carries over from one test to the next.

@@ -247,7 +247,7 @@ export default class Memory implements Driver
         return statementCodes.join(' && ');
     }
 
-    #buildMultiStatementCode<T extends RecordData>(operator: string, statements: QuerySingleExpressionStatement<T>[])
+    #buildMultiStatementCode<T extends RecordData>(operator: string, statements: QuerySingleExpressionStatement<T>[]): string
     {
         const codeOperator = LOGICAL_OPERATORS[operator];
         const statementCodes = [];
@@ -264,7 +264,7 @@ export default class Memory implements Driver
         return `(${code})`;
     }
 
-    #buildExpressionCode<T extends RecordData>(key: string, expression: QueryExpression<T>)
+    #buildExpressionCode<T extends RecordData>(key: string, expression: QueryExpression<T>): string
     {
         const expressionCodes = [];
 

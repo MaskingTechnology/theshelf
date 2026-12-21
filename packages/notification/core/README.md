@@ -31,8 +31,16 @@ await notificationService.connect();
 // Close connection
 await notificationService.disconnect();
 
+// Check the connection state
+const connected: boolean = notificationService.connected;
+
+// Get a copy of all subscriptions, keyed by recipient id
+// The value type depends on the driver (a web push driver stores the PushSubscription)
+const subscriptions: Map<string, unknown> = notificationService.subscriptions;
+
 // Subscribe to receive notifications
-await notificationService.subscribe(recipientId);
+// The subscription is driver specific (for example a PushSubscription from the browser)
+await notificationService.subscribe(recipientId, subscription);
 
 // Unsubscribe from receiving notifications
 // Throws SubscriptionNotFound if subscription not found.

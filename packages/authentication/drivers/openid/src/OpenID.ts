@@ -5,9 +5,7 @@ import type { Configuration, DiscoveryRequestOptions, IDToken, TokenEndpointResp
 import { allowInsecureRequests, authorizationCodeGrant, buildAuthorizationUrlWithPAR, calculatePKCECodeChallenge, discovery, fetchUserInfo, randomNonce, randomPKCECodeVerifier, refreshTokenGrant, tokenRevocation } from 'openid-client';
 
 import type { Driver, Identity, Session } from '@theshelf/authentication';
-import { LoginFailed, NotConnected, RefreshFailed, generateId } from '@theshelf/authentication';
-
-import SecretManager from './SecretManager.js';
+import { LoginExpired, LoginFailed, NotConnected, RefreshFailed, SecretManager, generateId } from '@theshelf/authentication';
 
 type ResponseType = 'code';
 type ResponseMode = 'query' | 'form_post';
@@ -24,16 +22,23 @@ type OpenIDConfiguration = {
     ttl?: number;
 };
 
+type Secret = {
+    codeVerifier: string;
+    nonce: string;
+};
+
 const CODE_CHALLENGE_METHOD = 'S256';
 const DEFAULT_RESPONSE_TYPE = 'code';
 const DEFAULT_RESPONSE_MODE: ResponseMode = 'form_post';
 const HMAC_ALGORITHM = 'sha512';
 const URL_ENCODING = 'base64url';
+const STATE_PAYLOAD_SIZE = 64;
+const MILLISECONDS_PER_SECOND = 1_000;
 
 export default class OpenID implements Driver
 {
     readonly #configuration: OpenIDConfiguration;
-    readonly #secretManager: SecretManager;
+    readonly #secretManager: SecretManager<Secret>;
     
     #clientConfiguration?: Configuration;
 
@@ -98,7 +103,7 @@ export default class OpenID implements Driver
 
         const clientConfiguration = this.#getClientConfiguration();
         const redirectTo = await buildAuthorizationUrlWithPAR(clientConfiguration, parameters);
-        const secret = { codeVerifier, nonce };
+        const secret: Secret = { codeVerifier, nonce };
         
         this.#secretManager.set(state, secret);
 
@@ -120,7 +125,7 @@ export default class OpenID implements Driver
 
         if (secret === undefined)
         {
-            throw new LoginFailed('Missing secret');
+            throw new LoginExpired();
         }
 
         const tokens = await authorizationCodeGrant(clientConfiguration, url, {
@@ -134,7 +139,7 @@ export default class OpenID implements Driver
         const claims = this.#getClaims(tokens);
 
         const sub = claims.sub;
-        const expires = claims.exp * 1000;
+        const expires = claims.exp * MILLISECONDS_PER_SECOND;
 
         const userInfo = await fetchUserInfo(clientConfiguration, access_token, sub);
 
@@ -165,16 +170,15 @@ export default class OpenID implements Driver
         const config = this.#getClientConfiguration();
         const tokens = await refreshTokenGrant(config, session.refreshToken);
 
-        const claims = this.#getClaims(tokens);
-        const expires = claims.exp * 1000;
+        const expires = this.#getRefreshedExpiration(tokens);
 
         return {
             id: session.id,
             requester: session.requester,
             identity: session.identity,
             accessToken: tokens.access_token,
-            refreshToken: tokens.refresh_token,
-            expires: new Date(expires)
+            refreshToken: tokens.refresh_token ?? session.refreshToken,
+            expires
         };
     }
 
@@ -206,7 +210,7 @@ export default class OpenID implements Driver
     {
         const options: DiscoveryRequestOptions = {};
 
-        if (this.#configuration.allowInsecureRequests)
+        if (this.#configuration.allowInsecureRequests === true)
         {
             options.execute = [allowInsecureRequests];
         }
@@ -226,9 +230,30 @@ export default class OpenID implements Driver
         return claims;
     }
 
+    #getRefreshedExpiration(tokens: TokenEndpointResponse & TokenEndpointResponseHelpers): Date
+    {
+        // An IDP may leave out the ID token when refreshing
+
+        const claims = tokens.claims();
+
+        if (claims !== undefined)
+        {
+            return new Date(claims.exp * MILLISECONDS_PER_SECOND);
+        }
+
+        const expiresIn = tokens.expiresIn();
+
+        if (expiresIn === undefined)
+        {
+            throw new RefreshFailed('Missing expiration');
+        }
+
+        return new Date(Date.now() + expiresIn * MILLISECONDS_PER_SECOND);
+    }
+
     #createPayload(): string
     {
-        return crypto.randomBytes(64).toString('base64');
+        return crypto.randomBytes(STATE_PAYLOAD_SIZE).toString('base64');
     }
 
     #calculateState(data: string): string

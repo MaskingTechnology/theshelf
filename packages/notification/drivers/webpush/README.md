@@ -14,7 +14,8 @@ npm install @theshelf/notification @theshelf/notification-driver-webpush
 The basic set up looks like this.
 
 ```ts
-import NotificationService, { WebPushDriver } from '@theshelf/notification';
+import NotificationService from '@theshelf/notification';
+import { WebPushDriver } from '@theshelf/notification-driver-webpush';
 
 const driver = new WebPushDriver( /* Configuration */);
 const notificationService = new NotificationService(driver);

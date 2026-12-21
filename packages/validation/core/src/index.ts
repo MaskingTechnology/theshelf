@@ -15,6 +15,7 @@ export type {
     UUIDConstraints,
     EmailConstraints,
     URLConstraints,
+    URLStringConstraints,
     EnumConstraints,
     ValidationProperties,
     Validation,

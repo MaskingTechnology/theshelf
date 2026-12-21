@@ -1,7 +1,7 @@
 
 # File Store core | The Shelf
 
-This package contains the definition of the file operations. It uses a interchangeable driver system for performing the actual operations. An in-memory driver is included.
+This package contains the definition of the file operations. It uses an interchangeable driver system for performing the actual operations. An in-memory driver is included.
 
 ## Installation
 
@@ -35,8 +35,8 @@ await fileStore.disconnect();
 const exists: boolean = await fileStore.hasFile('path/to/file.txt');
 
 // Write a file to the storage
-const data: Buffer = Buffer.from('Something interesting');
-await fileStore.writeFile('path/to/file.txt', data);
+const content: Buffer = Buffer.from('Something interesting');
+await fileStore.writeFile('path/to/file.txt', content);
 
 // Read a file from storage
 // Throws FileNotFound if not found
@@ -53,9 +53,12 @@ There is one driver included in this package. Other drivers are available in sep
 
 ### Memory
 
-In-memory file store (suited for testing). It doesn't have any configuration options, but has an additional operation.
+In-memory file store (suited for testing). It doesn't have any configuration options, but has some additional operations.
 
 ```ts
+// Access the stored files, keyed by path (throws NotConnected when not connected)
+const files: Map<string, Buffer> = driver.files;
+
 // Clear the memory
 driver.clear();
 ```

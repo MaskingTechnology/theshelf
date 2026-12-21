@@ -106,7 +106,7 @@ export default class NotificationService
         }
     }
 
-    async sendNotification(recipientId: string, title: string, message: string): Promise<void>
+    async sendNotification(recipientId: string, title: string, body: string): Promise<void>
     {
         this.#logger?.debug('Sending notification to id', recipientId);
 
@@ -114,7 +114,7 @@ export default class NotificationService
         {
             this.#validateConnection();
 
-            return await this.#driver.sendNotification(recipientId, title, message);
+            return await this.#driver.sendNotification(recipientId, title, body);
         }
         catch (error)
         {

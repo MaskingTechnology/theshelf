@@ -10,7 +10,7 @@ type Notification = {
 
 export default class Memory implements Driver
 {
-    #subscriptions = new Map<string, Notification[]>();
+    readonly #subscriptions = new Map<string, Notification[]>();
 
     #connected = false;
 
