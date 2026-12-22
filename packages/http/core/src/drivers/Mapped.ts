@@ -4,6 +4,7 @@
 import { HttpMethods } from '../definitions/constants.js';
 import type { HttpMethod } from '../definitions/constants.js';
 import type { Driver } from '../definitions/interfaces.js';
+import type { RequestBody } from '../definitions/types.js';
 
 const STATUS_NOT_FOUND = 404;
 
@@ -40,19 +41,19 @@ export default class Mapped implements Driver
             ?? this.#createNotMappedResponse();
     }
 
-    async post(url: string, body: unknown, headers?: Record<string, string> | undefined): Promise<Response>
+    async post(url: string, body: RequestBody | undefined, headers?: Record<string, string> | undefined): Promise<Response>
     {
         return this.getMapping(HttpMethods.POST, url)
             ?? this.#createNotMappedResponse();
     }
 
-    async put(url: string, body: unknown, headers?: Record<string, string> | undefined): Promise<Response>
+    async put(url: string, body: RequestBody | undefined, headers?: Record<string, string> | undefined): Promise<Response>
     {
         return this.getMapping(HttpMethods.PUT, url)
             ?? this.#createNotMappedResponse();
     }
 
-    async patch(url: string, body: unknown, headers?: Record<string, string> | undefined): Promise<Response>
+    async patch(url: string, body: RequestBody | undefined, headers?: Record<string, string> | undefined): Promise<Response>
     {
         return this.getMapping(HttpMethods.PATCH, url)
             ?? this.#createNotMappedResponse();

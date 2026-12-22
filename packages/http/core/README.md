@@ -53,6 +53,22 @@ const headers: Record<string, string> = { };
 const response: Response = await http.head(url, headers);
 ```
 
+## Request body
+
+The `post`, `put` and `patch` operations accept any value as body. The following types are sent unchanged:
+
+* `string`, including strings that already contain JSON
+* `FormData`
+* `URLSearchParams`
+* `Blob`
+* `ArrayBuffer`
+* Typed arrays, including `Buffer`
+* `ReadableStream`
+
+All other values, like plain objects and arrays, are sent as JSON. No body is sent when the value is `undefined`.
+
+Do not pass a `Content-Type` header with `FormData`. It is set automatically, because it must contain the generated boundary.
+
 ## Response model
 
 The result of every request is a standard [ECMAScript Response](https://developer.mozilla.org/en-US/docs/Web/API/Response) object.

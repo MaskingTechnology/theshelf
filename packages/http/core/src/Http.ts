@@ -2,6 +2,7 @@
 import type Logger from '@theshelf/logging';
 
 import type { Driver } from './definitions/interfaces.js';
+import createRequestBody from './utils/createRequestBody.js';
 
 export default class Http
 {
@@ -39,7 +40,9 @@ export default class Http
 
         try
         {
-            return await this.#driver.post(url, body, headers);
+            const requestBody = createRequestBody(body);
+
+            return await this.#driver.post(url, requestBody, headers);
         }
         catch (error)
         {
@@ -55,7 +58,9 @@ export default class Http
 
         try
         {
-            return await this.#driver.put(url, body, headers);
+            const requestBody = createRequestBody(body);
+
+            return await this.#driver.put(url, requestBody, headers);
         }
         catch (error)
         {
@@ -71,7 +76,9 @@ export default class Http
 
         try
         {
-            return await this.#driver.patch(url, body, headers);
+            const requestBody = createRequestBody(body);
+
+            return await this.#driver.patch(url, requestBody, headers);
         }
         catch (error)
         {

@@ -1,6 +1,9 @@
 
 import { HttpMethods } from '../definitions/constants.js';
 import type { Driver } from '../definitions/interfaces.js';
+import type { RequestBody } from '../definitions/types.js';
+
+const STREAM_OPTIONS = { duplex: 'half' };
 
 export default class Fetch implements Driver
 {
@@ -11,19 +14,40 @@ export default class Fetch implements Driver
         return fetch(url, { method: HttpMethods.GET, headers });
     }
 
-    post(url: string, body: unknown, headers?: Record<string, string> | undefined): Promise<Response>
+    post(url: string, body: RequestBody | undefined, headers?: Record<string, string> | undefined): Promise<Response>
     {
-        return fetch(url, { method: HttpMethods.POST, headers, body: JSON.stringify(body) });
+        const options = {
+            method: HttpMethods.POST,
+            headers,
+            body,
+            ...this.#getStreamOptions(body)
+        };
+
+        return fetch(url, options);
     }
 
-    put(url: string, body: unknown, headers?: Record<string, string> | undefined): Promise<Response>
+    put(url: string, body: RequestBody | undefined, headers?: Record<string, string> | undefined): Promise<Response>
     {
-        return fetch(url, { method: HttpMethods.PUT, headers, body: JSON.stringify(body) });
+        const options = {
+            method: HttpMethods.PUT,
+            headers,
+            body,
+            ...this.#getStreamOptions(body)
+        };
+
+        return fetch(url, options);
     }
 
-    patch(url: string, body: unknown, headers?: Record<string, string> | undefined): Promise<Response>
+    patch(url: string, body: RequestBody | undefined, headers?: Record<string, string> | undefined): Promise<Response>
     {
-        return fetch(url, { method: HttpMethods.PATCH, headers, body: JSON.stringify(body) });
+        const options = {
+            method: HttpMethods.PATCH,
+            headers,
+            body,
+            ...this.#getStreamOptions(body)
+        };
+
+        return fetch(url, options);
     }
 
     delete(url: string, headers?: Record<string, string> | undefined): Promise<Response>
@@ -34,5 +58,10 @@ export default class Fetch implements Driver
     head(url: string, headers?: Record<string, string> | undefined): Promise<Response>
     {
         return fetch(url, { method: HttpMethods.HEAD, headers });
+    }
+
+    #getStreamOptions(body: RequestBody | undefined): typeof STREAM_OPTIONS | undefined
+    {
+        return body instanceof ReadableStream ? STREAM_OPTIONS : undefined;
     }
 }
