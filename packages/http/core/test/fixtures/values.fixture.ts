@@ -24,6 +24,15 @@ export const VALUES =
     JSON: '{"a":1}',
     OBJECT: { name: 'John Doe', tags: ['a', 'b'] },
     OBJECT_JSON: '{"name":"John Doe","tags":["a","b"]}',
+    CONTENT_TYPES: {
+        JSON: 'application/json',
+        TEXT: 'text/plain;charset=UTF-8',
+        FORM_DATA: 'multipart/form-data; boundary=',
+        SEARCH_PARAMS: 'application/x-www-form-urlencoded;charset=UTF-8',
+        MERGE_PATCH: 'application/merge-patch+json'
+    },
+    CONTENT_TYPE_NAMES: ['Content-Type', 'content-type', 'CONTENT-TYPE'],
+    HEADERS: { Accept: 'application/json' },
     SEARCH_PARAMS: new URLSearchParams({ name: 'John Doe', city: 'Paris' }),
     SEARCH_PARAMS_TEXT: 'name=John+Doe&city=Paris',
     BLOB: new Blob([TEXT]),

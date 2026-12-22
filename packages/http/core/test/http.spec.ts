@@ -1,5 +1,5 @@
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { FACTORIES, http, restoreFetch, stubFetch, VALUES } from './fixtures/index.js';
 
@@ -110,6 +110,76 @@ describe('Http', () =>
             const response = await http[operation](VALUES.URL, undefined);
 
             await expect(response.text()).resolves.toBe('');
+        });
+
+        it.each([
+            ['objects', VALUES.OBJECT],
+            ['arrays', VALUES.BYTES],
+            ['numbers', 1],
+            ['booleans', false],
+            ['null', null]
+        ])('should set the JSON content type for %s', async (_, body) =>
+        {
+            const response = await http[operation](VALUES.URL, body);
+
+            expect(response.headers.get('Content-Type')).toBe(VALUES.CONTENT_TYPES.JSON);
+        });
+
+        it.each(VALUES.CONTENT_TYPE_NAMES)('should keep only the content type of the caller given as %s for JSON', async (name) =>
+        {
+            const response = await http[operation](VALUES.URL, VALUES.OBJECT, { [name]: VALUES.CONTENT_TYPES.MERGE_PATCH });
+
+            expect(response.headers.get('Content-Type')).toBe(VALUES.CONTENT_TYPES.MERGE_PATCH);
+        });
+
+        it.each(VALUES.CONTENT_TYPE_NAMES)('should keep the content type of the caller given as %s for strings', async (name) =>
+        {
+            const response = await http[operation](VALUES.URL, VALUES.JSON, { [name]: VALUES.CONTENT_TYPES.MERGE_PATCH });
+
+            expect(response.headers.get('Content-Type')).toBe(VALUES.CONTENT_TYPES.MERGE_PATCH);
+        });
+
+        it('should keep the other headers of the caller for JSON', async () =>
+        {
+            await http[operation](VALUES.URL, VALUES.OBJECT, VALUES.HEADERS);
+
+            const options = vi.mocked(fetch).mock.calls[0][1];
+            const headers = new Headers(options?.headers);
+
+            expect(headers.get('Accept')).toBe(VALUES.HEADERS.Accept);
+        });
+
+        it('should not change the headers object of the caller', async () =>
+        {
+            const headers = { ...VALUES.HEADERS };
+
+            await http[operation](VALUES.URL, VALUES.OBJECT, headers);
+
+            expect(headers).toEqual(VALUES.HEADERS);
+        });
+
+        it.each([
+            ['strings', VALUES.JSON, VALUES.CONTENT_TYPES.TEXT],
+            ['form data', FACTORIES.createFormData(), VALUES.CONTENT_TYPES.FORM_DATA],
+            ['URL search parameters', VALUES.SEARCH_PARAMS, VALUES.CONTENT_TYPES.SEARCH_PARAMS]
+        ])('should leave the content type of %s to fetch', async (_, body, contentType) =>
+        {
+            const response = await http[operation](VALUES.URL, body);
+
+            expect(response.headers.get('Content-Type')).toContain(contentType);
+        });
+
+        it.each([
+            ['blobs', VALUES.BLOB],
+            ['buffers', VALUES.BUFFER],
+            ['undefined', undefined],
+            ['functions', () => VALUES.TEXT],
+            ['symbols', Symbol(VALUES.TEXT)]
+        ])('should not set a content type for %s', async (_, body) =>
+        {
+            const response = await http[operation](VALUES.URL, body);
+
+            expect(response.headers.get('Content-Type')).toBe('');
         });
     });
 });

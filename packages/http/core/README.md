@@ -33,15 +33,15 @@ const headers: Record<string, string> = { 'Accept': 'application/json' };
 const response: Response = await http.get(url, headers);
 
 // Perform a POST request with optional headers
-const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+const headers: Record<string, string> = { 'Accept': 'application/json' };
 const response: Response = await http.post(url, data, headers);
 
 // Perform a PUT request with optional headers
-const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+const headers: Record<string, string> = { 'Accept': 'application/json' };
 const response: Response = await http.put(url, data, headers);
 
 // Perform a PATCH request with optional headers
-const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+const headers: Record<string, string> = { 'Accept': 'application/json' };
 const response: Response = await http.patch(url, data, headers);
 
 // Perform a DELETE request with optional headers
@@ -66,6 +66,15 @@ The `post`, `put` and `patch` operations accept any value as body. The following
 * `ReadableStream`
 
 All other values, like plain objects and arrays, are sent as JSON. No body is sent when the value is `undefined`.
+
+For values sent as JSON, the `Content-Type` header is `application/json` by default. To use a different JSON type, pass your own header:
+
+```ts
+const headers: Record<string, string> = { 'Content-Type': 'application/merge-patch+json' };
+const response: Response = await http.patch(url, data, headers);
+```
+
+Strings are sent as `text/plain` when you pass no `Content-Type`.
 
 Do not pass a `Content-Type` header with `FormData`. It is set automatically, because it must contain the generated boundary.
 
