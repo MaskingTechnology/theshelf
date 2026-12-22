@@ -1,18 +1,18 @@
 ---
 name: fix-findings
-description: Resolve the findings in a concern's `packages/<concern>/REVIEW_RESULTS.md`, each in a sub agent with a clean context, one at a time in the current checkout. Use when asked to fix, resolve or work through review results or findings (for example "fix the findings of authentication", "fix BUG-04 and BUG-05 in authentication"). To create the report, use review-package instead.
+description: Resolve the findings in a concern's `packages/<concern>/REVIEW_RESULTS.md`, one at a time in the current checkout, each in a sub agent with a clean context, and stop for the user's approval after every finding. Use when asked to fix, resolve or work through review results or findings (for example "fix the findings of authentication", "fix BUG-04 and BUG-05 in authentication"). To create the report, use review-package instead.
 ---
 
 # Fixing review findings
 
-Work through the report that the [review-package](../review-package/SKILL.md) skill wrote. You coordinate: you settle decisions with the user, start one sub agent per finding, check its work and commit it. The sub agents do the fixing, so that no finding is influenced by the previous one.
+Work through the report that the [review-package](../review-package/SKILL.md) skill wrote. You coordinate, and take each finding through the whole cycle before the next: settle its decision with the user, let a sub agent fix it, check the work, get the user's approval, and commit. The sub agents do the fixing, so that no finding is influenced by the previous one.
 
 ## Ground rules
 
 - **One finding, one new sub agent.** Never fix a finding yourself, combine findings, or reuse an agent for the next one.
-- **One at a time.** Wait until a finding is checked and committed before starting the next. The agents share the same files and the same report.
+- **One at a time, with approval.** Start the next finding only after the user approved the current one in reply to its result (step 2.4). A request to fix "all" findings selects them; it approves none of them. Each approval covers one finding, unless the user explicitly says to continue without asking.
 - **In the current checkout.** Never create a git worktree, branch or separate session: no worktree isolation for the agents, no `git worktree`. If agents can only run in a worktree, stop and tell the user.
-- **Clean context.** Start a new agent, not a fork that inherits this conversation. Give it the prompt from step 3 and nothing about other findings.
+- **Clean context.** Start a new agent, not a fork that inherits this conversation. Give it the prompt from step 2.2 and nothing about other findings.
 - **The report is temporary.** Git ignores it. Never commit it, and never refer to it or its finding IDs from code, tests, documentation or commit messages.
 - **No pushing or GitHub.** The user handles branches, pushing, issues and pull requests.
 
@@ -23,25 +23,24 @@ Work through the report that the [review-package](../review-package/SKILL.md) sk
 3. Check that `git status --porcelain` shows nothing. Otherwise stop and ask the user. Do not stash or discard changes.
 4. Select the open findings: those the user named, or else all that are not ticked. Use the order of the summary, but put a finding after the ones it **Depends on**. If a named finding depends on an open one that was not named, ask whether to include it.
 
-## 2. Settle the decisions
+## 2. Work through the findings
 
-Do this before starting any agent, since agents cannot ask the user.
+Take the selected findings in order, and complete 2.1 to 2.5 for one finding before you look at the next.
 
-1. For each selected **Needs decision** finding without a **Decision**, give the user the problem in one or two sentences, the options and the recommendation from the report. Present related findings together, such as those where one option also solves the other.
-2. Record each answer in the finding, on a new line below **Suggested fix**:
+### 2.1 Settle the decision
+
+Only for a **Needs decision** finding without a **Decision**, since agents cannot ask the user. Otherwise go to 2.2.
+
+1. Give the user the problem in one or two sentences, the options and the recommendation from the report. Ask about this finding only. If its options affect another finding, mention that, but leave the other finding's decision for its own turn. Then **end your turn** and wait for the answer. Never choose for the user, not even the recommended option.
+2. Record the answer in the finding, on a new line below **Suggested fix**:
 
    ```markdown
    **Decision:** <what the user chose, with any details they gave>
    ```
 
-3. If the user decides not to fix a finding, tick it in both places with **Resolution** `won't fix: <reason>`.
-4. Leave out findings that the user postpones, and those that depend on them.
+3. If the user decides not to fix it, tick it in both places with **Resolution** `won't fix: <reason>`, and go to the next finding. If they postpone it, leave it open and also skip the findings that depend on it.
 
-Never choose for the user, not even the recommended option.
-
-## 3. Fix each finding
-
-### Start the agent
+### 2.2 Start the agent
 
 Start a new general-purpose sub agent with this prompt. Fill in the placeholders and add nothing else:
 
@@ -60,7 +59,7 @@ Do not commit. If the fix needs a decision that the report does not settle, or y
 Reply in at most ten lines: what you changed, the result of the checks, anything you could not verify, and other problems you noticed.
 ```
 
-### Check the result
+### 2.3 Check the result
 
 Do not rely on the agent's report alone:
 
@@ -70,31 +69,50 @@ Do not rely on the agent's report alone:
 
 If something is wrong, send the same agent the concrete problem once and check again. If it is still wrong, or the agent stopped, leave the changes in place, stop, and tell the user what is wrong. Do not start the next finding on top of a failed one.
 
-### Commit
+### 2.4 Ask for approval
 
-Starting this skill is the user's permission to commit locally, unless they say otherwise. Make one commit per finding:
+Leave the changes uncommitted, so that the user can review them as the working tree diff. Tell them:
+
+- the finding: its ID, title and severity;
+- what changed, and in which files;
+- the result of the checks, what was not verified, and other problems the agent noticed;
+- which finding comes next, by ID and title only.
+
+Ask whether to approve this fix and continue with that next finding, and **end your turn**. Do this after every finding, including obsolete ones and the last one. Act on the answer:
+
+- **Approved:** go to 2.5.
+- **Changes wanted:** send them to the same agent, then repeat 2.3 and 2.4.
+- **Rejected:** untick the finding, clear its **Resolution**, and undo only the changes of this finding. Ask whether to try another approach, postpone it, or mark it as won't fix.
+- **Approved, but stop here:** do 2.5, then go to step 4.
+- **A question or anything unclear:** answer it, and ask for approval again.
+
+### 2.5 Commit
+
+The approval is the user's permission to commit this finding locally. Make one commit per finding:
 
 - Stage only the files of this finding, by name.
 - Use the message `#<issue-number>: <what changed>`, for example `#110: skip undefined login parameters`. It has to make sense without the report.
 - An obsolete finding changes only the report, so it has no commit.
 
-If the user does not want commits, stop after each finding, so that they can review the changes before the next one.
+If the user does not want you to commit, ask them to commit the changes themselves, and wait until `git status --porcelain` shows nothing. That keeps the next diff limited to one finding.
 
-## 4. Close the review
+Then start the next finding at 2.1.
 
-Do this only when every finding in the report is ticked, including those that were not part of this request. Otherwise go to step 5.
+## 3. Close the review
+
+Do this only when every finding in the report is ticked, including those that were not part of this request. Otherwise go to step 4.
 
 1. Follow [Closing the review](../review-package/SKILL.md#closing-the-review) to select the decisions that have to last. The agents may already have documented some of them with their fix.
-2. Show the user the proposed text for `AGENTS.md`, and the decisions you left out. If nothing has to be added, say so and go to step 5.
+2. Show the user the proposed text for `AGENTS.md`, and the decisions you left out. If nothing has to be added, say so and go to step 4.
 3. After the user approves, update `AGENTS.md` and commit it separately, for example `#110: documented authentication decisions`. Leave the commit out if the user does not want commits.
 
 Do not delete the report; that is up to the user.
 
-## 5. Finish
+## 4. Finish
 
 Tell the user:
 
 - which findings are fixed, obsolete or won't be fixed, with their commits;
-- which are still open, and why, and that the review is closed once those are ticked too;
+- which are still open, and why, and that the review is closed once those are ticked too. The report holds all progress, so a new session can continue with them;
 - what was not verified, such as a driver that never ran against the real service;
 - other problems that the agents noticed. Do not add these to the report; a re-review with review-package does that.
