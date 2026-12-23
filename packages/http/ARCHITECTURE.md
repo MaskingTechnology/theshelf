@@ -181,20 +181,16 @@ sequenceDiagram
 flowchart TD
     B{"undefined or RequestBody?"}
     J["JSON.stringify"]
-    U{"result undefined?"}
     C{"content type given?"}
     A["add application/json"]
     V{"JSON content type?"}
     E[RequestFailed]
     S[body and headers unchanged]
-    N[no body, headers unchanged]
     R[JSON body with headers]
 
     B -->|yes| S
     B -->|no| J
-    J --> U
-    U -->|yes| N
-    U -->|no| C
+    J --> C
     C -->|yes| V
     V -->|yes| R
     V -.->|no, throws| E
@@ -202,7 +198,7 @@ flowchart TD
     A --> R
 ```
 
-- `JSON.stringify` gives `undefined` for functions and symbols, which are therefore sent as no body.
+- `JSON.stringify` gives `undefined` for functions and symbols, which are therefore sent without a body, but with the JSON content type.
 - For native bodies, the driver or `fetch` determines the content type, such as the boundary of `FormData`.
 
 ## Key patterns
