@@ -14,58 +14,58 @@ export default class Mapped implements Driver
 
     get name(): string { return Mapped.name; }
 
-    setMapping(method: HttpMethod, url: string, response: Response): void
+    setMapping(method: HttpMethod, url: URL, response: Response): void
     {
         const id = this.#createCacheId(method, url);
 
         this.#mappings.set(id, response);
     }
 
-    getMapping(method: HttpMethod, url: string): Response | undefined
+    getMapping(method: HttpMethod, url: URL): Response | undefined
     {
         const id = this.#createCacheId(method, url);
 
         return this.#mappings.get(id)?.clone();
     }
 
-    removeMapping(method: HttpMethod, url: string): void
+    removeMapping(method: HttpMethod, url: URL): void
     {
         const id = this.#createCacheId(method, url);
 
         this.#mappings.delete(id);
     }
 
-    async get(url: string, headers?: Record<string, string> | undefined): Promise<Response>
+    async get(url: URL, headers?: Record<string, string> | undefined): Promise<Response>
     {
         return this.getMapping(HttpMethods.GET, url)
             ?? this.#createNotMappedResponse();
     }
 
-    async post(url: string, body: RequestBody | undefined, headers?: Record<string, string> | undefined): Promise<Response>
+    async post(url: URL, body: RequestBody | undefined, headers?: Record<string, string> | undefined): Promise<Response>
     {
         return this.getMapping(HttpMethods.POST, url)
             ?? this.#createNotMappedResponse();
     }
 
-    async put(url: string, body: RequestBody | undefined, headers?: Record<string, string> | undefined): Promise<Response>
+    async put(url: URL, body: RequestBody | undefined, headers?: Record<string, string> | undefined): Promise<Response>
     {
         return this.getMapping(HttpMethods.PUT, url)
             ?? this.#createNotMappedResponse();
     }
 
-    async patch(url: string, body: RequestBody | undefined, headers?: Record<string, string> | undefined): Promise<Response>
+    async patch(url: URL, body: RequestBody | undefined, headers?: Record<string, string> | undefined): Promise<Response>
     {
         return this.getMapping(HttpMethods.PATCH, url)
             ?? this.#createNotMappedResponse();
     }
 
-    async delete(url: string, headers?: Record<string, string> | undefined): Promise<Response>
+    async delete(url: URL, headers?: Record<string, string> | undefined): Promise<Response>
     {
         return this.getMapping(HttpMethods.DELETE, url)
             ?? this.#createNotMappedResponse();
     }
 
-    async head(url: string, headers?: Record<string, string> | undefined): Promise<Response>
+    async head(url: URL, headers?: Record<string, string> | undefined): Promise<Response>
     {
         return this.getMapping(HttpMethods.HEAD, url)
             ?? this.#createNotMappedResponse();
@@ -76,9 +76,9 @@ export default class Mapped implements Driver
         this.#mappings.clear();
     }
 
-    #createCacheId(method: HttpMethod, url: string): string
+    #createCacheId(method: HttpMethod, url: URL): string
     {
-        return `${method.toUpperCase()} ${url}`;
+        return `${method.toUpperCase()} ${url.href}`;
     }
 
     #createNotMappedResponse(): Response

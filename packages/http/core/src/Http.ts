@@ -2,6 +2,7 @@
 import type Logger from '@theshelf/logging';
 
 import type { Driver } from './definitions/interfaces.js';
+import CredentialsNotAllowed from './errors/CredentialsNotAllowed.js';
 import createRequest from './utils/createRequest.js';
 
 export default class Http
@@ -18,12 +19,14 @@ export default class Http
                               .for(this.#driver.name);
     }
 
-    async get(url: string, headers?: Record<string, string> | undefined): Promise<Response>
+    async get(url: URL, headers?: Record<string, string> | undefined): Promise<Response>
     {
         this.#logger?.debug('Getting', url);
 
         try
         {
+            this.#validateUrl(url);
+
             return await this.#driver.get(url, headers);
         }
         catch (error)
@@ -34,12 +37,14 @@ export default class Http
         }
     }
 
-    async post(url: string, body: unknown, headers?: Record<string, string> | undefined): Promise<Response>
+    async post(url: URL, body: unknown, headers?: Record<string, string> | undefined): Promise<Response>
     {
         this.#logger?.debug('Posting', url);
 
         try
         {
+            this.#validateUrl(url);
+
             const request = createRequest(body, headers);
 
             return await this.#driver.post(url, request.body, request.headers);
@@ -52,12 +57,14 @@ export default class Http
         }
     }
 
-    async put(url: string, body: unknown, headers?: Record<string, string> | undefined): Promise<Response>
+    async put(url: URL, body: unknown, headers?: Record<string, string> | undefined): Promise<Response>
     {
         this.#logger?.debug('Putting', url);
 
         try
         {
+            this.#validateUrl(url);
+
             const request = createRequest(body, headers);
 
             return await this.#driver.put(url, request.body, request.headers);
@@ -70,12 +77,14 @@ export default class Http
         }
     }
 
-    async patch(url: string, body: unknown, headers?: Record<string, string> | undefined): Promise<Response>
+    async patch(url: URL, body: unknown, headers?: Record<string, string> | undefined): Promise<Response>
     {
         this.#logger?.debug('Patching', url);
 
         try
         {
+            this.#validateUrl(url);
+
             const request = createRequest(body, headers);
 
             return await this.#driver.patch(url, request.body, request.headers);
@@ -88,12 +97,14 @@ export default class Http
         }
     }
 
-    async delete(url: string, headers?: Record<string, string> | undefined): Promise<Response>
+    async delete(url: URL, headers?: Record<string, string> | undefined): Promise<Response>
     {
         this.#logger?.debug('Deleting', url);
 
         try
         {
+            this.#validateUrl(url);
+
             return await this.#driver.delete(url, headers);
         }
         catch (error)
@@ -104,12 +115,14 @@ export default class Http
         }
     }
 
-    async head(url: string, headers?: Record<string, string> | undefined): Promise<Response>
+    async head(url: URL, headers?: Record<string, string> | undefined): Promise<Response>
     {
         this.#logger?.debug('Heading', url);
 
         try
         {
+            this.#validateUrl(url);
+
             return await this.#driver.head(url, headers);
         }
         catch (error)
@@ -117,6 +130,14 @@ export default class Http
             this.#logger?.error('Head', url, 'failed with error', error);
 
             throw error;
+        }
+    }
+
+    #validateUrl(url: URL): void
+    {
+        if (url.username !== '' || url.password !== '')
+        {
+            throw new CredentialsNotAllowed();
         }
     }
 }

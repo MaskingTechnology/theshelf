@@ -1,11 +1,15 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { FACTORIES, http, restoreFetch, stubFetch, VALUES } from './fixtures/index.js';
+import { CredentialsNotAllowed } from '../src/index.js';
+
+import { debugSpy, errorSpy, FACTORIES, http, restoreFetch, stubFailingFetch, stubFetch, VALUES } from './fixtures/index.js';
 
 beforeEach(() =>
 {
     stubFetch();
+    debugSpy.mockClear();
+    errorSpy.mockClear();
 });
 
 afterEach(() =>
@@ -180,6 +184,48 @@ describe('Http', () =>
             const response = await http[operation](VALUES.URL, body);
 
             expect(response.headers.get('Content-Type')).toBe('');
+        });
+    });
+
+    describe.each(['get', 'post', 'put', 'patch', 'delete', 'head'] as const)('.%s(url) URL handling', (operation) =>
+    {
+        it('should pass the complete URL to fetch', async () =>
+        {
+            await http[operation](VALUES.URL_WITH_QUERY, undefined);
+
+            expect(vi.mocked(fetch).mock.calls[0][0]).toBe(VALUES.URL_WITH_QUERY);
+        });
+
+        it('should pass the URL object to the logger', async () =>
+        {
+            await http[operation](VALUES.URL_WITH_QUERY, undefined);
+
+            expect(debugSpy).toHaveBeenCalledExactlyOnceWith(VALUES.LOG_MESSAGES[operation].DEBUG, VALUES.URL_WITH_QUERY);
+            expect(debugSpy.mock.calls[0][1]).toBe(VALUES.URL_WITH_QUERY);
+            expect(errorSpy).not.toHaveBeenCalled();
+        });
+
+        it('should pass the URL object to the logger when the request fails', async () =>
+        {
+            stubFailingFetch(VALUES.FETCH_ERROR);
+
+            const promise = http[operation](VALUES.URL_WITH_QUERY, undefined);
+
+            await expect(promise).rejects.toBe(VALUES.FETCH_ERROR);
+            expect(errorSpy).toHaveBeenCalledExactlyOnceWith(VALUES.LOG_MESSAGES[operation].ERROR, VALUES.URL_WITH_QUERY, 'failed with error', VALUES.FETCH_ERROR);
+            expect(errorSpy.mock.calls[0][1]).toBe(VALUES.URL_WITH_QUERY);
+        });
+
+        it.each([
+            ['username', VALUES.URL_WITH_USERNAME],
+            ['password', VALUES.URL_WITH_PASSWORD]
+        ])('should refuse a URL with a %s', async (_, url) =>
+        {
+            const promise = http[operation](url, undefined);
+
+            await expect(promise).rejects.toStrictEqual(new CredentialsNotAllowed());
+            await expect(promise).rejects.toHaveProperty('message', expect.not.stringContaining(url.host));
+            expect(fetch).not.toHaveBeenCalled();
         });
     });
 });

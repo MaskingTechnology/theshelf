@@ -10,8 +10,10 @@ Both drivers live in the core (`core/src/drivers`); there are no driver packages
 - Responses are not inspected: a 4xx/5xx is returned as a normal `Response`. Only network-level failures reject.
 - `Http` prepares the body for every driver: strings, `FormData`, `URLSearchParams`, `Blob`, `ArrayBuffer`, typed arrays and `ReadableStream` are passed on unchanged, everything else goes through `JSON.stringify`. Drivers receive a `RequestBody` or `undefined`, and must not serialize it again.
 - `Http` sets `Content-Type: application/json` when it serialized the body itself, unless the caller passed a content type in any casing. The caller's content type wins, so another JSON type works with a plain object. The caller's headers object is not changed, but the driver then receives lowercase header names. For all other bodies the caller's headers are passed on unchanged.
-- `HttpError` is exported but never thrown.
-- `Http` logs the method and the full URL, including the query string. Never log headers or bodies, since they carry credentials and payload data.
+- All operations take a `URL` object, not a string. An invalid URL therefore fails in the caller's code, at `new URL()`.
+- `Http` refuses a URL with a username or password with `CredentialsNotAllowed`, before calling the driver. The error does not contain the URL, because errors are logged.
+- `HttpError` is only thrown through its subclass `CredentialsNotAllowed`. Errors of the driver pass through unchanged.
+- `Http` passes the `URL` object itself to the logger, at debug and error level. The logger decides which parts are printed, so never convert the URL to a string for logging. Never log headers or bodies, since they carry credentials and payload data.
 
 ## Fetch driver
 
@@ -22,5 +24,5 @@ Both drivers live in the core (`core/src/drivers`); there are no driver packages
 ## Mapped driver
 
 - Returns stored responses instead of doing requests, and ignores body and headers. An unmapped request returns a `404` with body `Not mapped`.
-- Mappings match on method and exact URL string, without normalization.
+- Mappings match on method and the `href` of the `URL`, so on the normalized URL including query string and fragment.
 - Every request returns a `clone()` of the stored `Response`. Cloning fails when its body was read before `setMapping`.

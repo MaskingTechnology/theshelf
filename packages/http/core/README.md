@@ -24,7 +24,11 @@ const http = new Http(driver);
 
 ## Operations
 
+All operations take a [URL](https://developer.mozilla.org/en-US/docs/Web/API/URL) object. Strings are not accepted.
+
 ```ts
+const url = new URL('https://example.com/resource');
+
 // Perform a GET request
 const response: Response = await http.get(url);
 
@@ -52,6 +56,10 @@ const response: Response = await http.delete(url, headers);
 const headers: Record<string, string> = { };
 const response: Response = await http.head(url, headers);
 ```
+
+## Credentials in URLs
+
+URLs with a username or password are refused with a `CredentialsNotAllowed` error, which extends `HttpError`. Pass credentials in a header instead.
 
 ## Request body
 
@@ -92,7 +100,7 @@ This driver implements the [Node.js fetch](https://nodejs.org/api/globals.html#f
 
 ### Mapped
 
-In-memory http client (suited for testing). It doesn't have any configuration options, but has an additional operation.
+In-memory http client (suited for testing). It doesn't have any configuration options, but has additional operations. A mapping matches on the method and the complete `URL`, including the query string and fragment.
 
 ```ts
 // Add a mapping

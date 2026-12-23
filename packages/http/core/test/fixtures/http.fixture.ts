@@ -3,11 +3,13 @@ import { vi } from 'vitest';
 
 import Http, { FetchDriver } from '../../src/index.js';
 
+import { logger } from './logger.fixture.js';
+
 const driver = new FetchDriver();
-const http = new Http(driver);
+const http = new Http(driver, logger);
 
 // Encodes the body with a real Request and echoes it, so the response shows what would be sent.
-async function echo(url: string, options?: RequestInit): Promise<Response>
+async function echo(url: URL, options?: RequestInit): Promise<Response>
 {
     const request = new Request(url, options);
 
@@ -24,9 +26,14 @@ function stubFetch(): void
     vi.stubGlobal('fetch', vi.fn(echo));
 }
 
+function stubFailingFetch(error: Error): void
+{
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(error));
+}
+
 function restoreFetch(): void
 {
     vi.unstubAllGlobals();
 }
 
-export { http, restoreFetch, stubFetch };
+export { http, restoreFetch, stubFailingFetch, stubFetch };

@@ -18,7 +18,19 @@ function createStream(): ReadableStream
 
 export const VALUES =
 {
-    URL: 'https://example.com/resource',
+    URL: new URL('https://example.com/resource'),
+    URL_WITH_QUERY: new URL('https://example.com/resource?name=value#fragment'),
+    URL_WITH_USERNAME: new URL('https://user@example.com/resource'),
+    URL_WITH_PASSWORD: new URL('https://:password@example.com/resource'),
+    FETCH_ERROR: new TypeError('fetch failed'),
+    LOG_MESSAGES: {
+        get: { DEBUG: 'Getting', ERROR: 'Get' },
+        post: { DEBUG: 'Posting', ERROR: 'Post' },
+        put: { DEBUG: 'Putting', ERROR: 'Put' },
+        patch: { DEBUG: 'Patching', ERROR: 'Patch' },
+        delete: { DEBUG: 'Deleting', ERROR: 'Delete' },
+        head: { DEBUG: 'Heading', ERROR: 'Head' }
+    },
     TEXT,
     BYTES,
     JSON: '{"a":1}',

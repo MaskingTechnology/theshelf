@@ -9,12 +9,12 @@ export default class Fetch implements Driver
 {
     get name(): string { return Fetch.name; }
 
-    get(url: string, headers?: Record<string, string> | undefined): Promise<Response>
+    get(url: URL, headers?: Record<string, string> | undefined): Promise<Response>
     {
         return fetch(url, { method: HttpMethods.GET, headers });
     }
 
-    post(url: string, body: RequestBody | undefined, headers?: Record<string, string> | undefined): Promise<Response>
+    post(url: URL, body: RequestBody | undefined, headers?: Record<string, string> | undefined): Promise<Response>
     {
         const options = {
             method: HttpMethods.POST,
@@ -26,7 +26,7 @@ export default class Fetch implements Driver
         return fetch(url, options);
     }
 
-    put(url: string, body: RequestBody | undefined, headers?: Record<string, string> | undefined): Promise<Response>
+    put(url: URL, body: RequestBody | undefined, headers?: Record<string, string> | undefined): Promise<Response>
     {
         const options = {
             method: HttpMethods.PUT,
@@ -38,7 +38,7 @@ export default class Fetch implements Driver
         return fetch(url, options);
     }
 
-    patch(url: string, body: RequestBody | undefined, headers?: Record<string, string> | undefined): Promise<Response>
+    patch(url: URL, body: RequestBody | undefined, headers?: Record<string, string> | undefined): Promise<Response>
     {
         const options = {
             method: HttpMethods.PATCH,
@@ -50,12 +50,12 @@ export default class Fetch implements Driver
         return fetch(url, options);
     }
 
-    delete(url: string, headers?: Record<string, string> | undefined): Promise<Response>
+    delete(url: URL, headers?: Record<string, string> | undefined): Promise<Response>
     {
         return fetch(url, { method: HttpMethods.DELETE, headers });
     }
 
-    head(url: string, headers?: Record<string, string> | undefined): Promise<Response>
+    head(url: URL, headers?: Record<string, string> | undefined): Promise<Response>
     {
         return fetch(url, { method: HttpMethods.HEAD, headers });
     }
