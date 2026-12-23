@@ -76,7 +76,8 @@ Currently, the logger has support for the following types of values:
 * Null / undefined
 * Errors (its stack if available or else its message, followed by its cause and inner errors)
 * Arrays (all values will be interpreted and concatenated with a space between them)
-* Objects (will be stringified)
+* Objects (will be stringified, including the errors, maps and sets inside them)
+* Maps (will be stringified as an array of entries) and sets (as an array of values)
 
 Logging a value never throws. Circular references are logged as `[Circular]`, and objects that cannot be serialized as `[Unserializable]`.
 

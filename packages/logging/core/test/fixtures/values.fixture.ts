@@ -29,6 +29,18 @@ circularArray.push(circularArray);
 const sharedObject = { a: 'text' };
 const sharedArray = ['text'];
 
+const circularMap = new Map<string, unknown>([['a', 'text']]);
+circularMap.set('self', circularMap);
+
+const circularSet = new Set<unknown>(['text']);
+circularSet.add(circularSet);
+
+const contextError = new Error('Context');
+const errorContext = { error: contextError };
+contextError.cause = errorContext;
+
+function returnUndefined() { return undefined; }
+
 function throwError() { throw new Error('Not serializable'); }
 
 export const VALUES =
@@ -52,7 +64,16 @@ export const VALUES =
     REPEATED_OBJECT: { first: sharedObject, second: sharedObject },
     REPEATED_ARRAY: [sharedArray, sharedArray],
     NESTED_BIGINT: { id: 1n },
-    THROWING_OBJECT: { toJSON: throwError }
+    THROWING_OBJECT: { toJSON: throwError },
+    NESTED_ERROR: { error: nestedCauseError, id: 1 },
+    NESTED_ERROR_CIRCULAR_CAUSE: errorContext,
+    MAP: new Map<unknown, unknown>([['a', 1], ['b', { c: true }]]),
+    NESTED_MAP: { map: new Map([['a', messageError]]), id: 1 },
+    CIRCULAR_MAP: circularMap,
+    SET: new Set([1, 'text']),
+    NESTED_SET: { set: new Set([messageError]), id: 1 },
+    CIRCULAR_SET: circularSet,
+    UNDEFINED_OBJECT: { toJSON: returnUndefined }
 } as const;
 
 export const RESULTS =
@@ -76,5 +97,14 @@ export const RESULTS =
     REPEATED_OBJECT: '{"first":{"a":"text"},"second":{"a":"text"}}',
     REPEATED_ARRAY: 'text text',
     NESTED_BIGINT: '{"id":"1"}',
-    THROWING_OBJECT: '[Unserializable]'
+    THROWING_OBJECT: '[Unserializable]',
+    NESTED_ERROR: JSON.stringify({ error: `${nestedCauseError.stack}\nCaused by: ${middleError.stack}\nCaused by: ${rootError.stack}`, id: 1 }),
+    NESTED_ERROR_CIRCULAR_CAUSE: JSON.stringify({ error: `${contextError.stack}\nCaused by: [Circular]` }),
+    MAP: '[["a",1],["b",{"c":true}]]',
+    NESTED_MAP: '{"map":[["a","Message"]],"id":1}',
+    CIRCULAR_MAP: '[["a","text"],["self","[Circular]"]]',
+    SET: '[1,"text"]',
+    NESTED_SET: '{"set":["Message"],"id":1}',
+    CIRCULAR_SET: '["text","[Circular]"]',
+    UNDEFINED_OBJECT: 'undefined'
 };

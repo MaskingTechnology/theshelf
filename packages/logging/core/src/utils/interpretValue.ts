@@ -23,6 +23,11 @@ function interpretObject(object: unknown, ancestors: unknown[]): string
         return 'null';
     }
 
+    if (ancestors.includes(object))
+    {
+        return CIRCULAR;
+    }
+
     // Logging must never break the operation around it, while reading an object can run code that throws.
     try
     {
@@ -36,7 +41,7 @@ function interpretObject(object: unknown, ancestors: unknown[]): string
             return interpretError(object, ancestors);
         }
 
-        return JSON.stringify(object, createReplacer());
+        return stringifyObject(object, ancestors);
     }
     catch
     {
@@ -46,11 +51,6 @@ function interpretObject(object: unknown, ancestors: unknown[]): string
 
 function interpretArray(array: unknown[], ancestors: unknown[]): string
 {
-    if (ancestors.includes(array))
-    {
-        return CIRCULAR;
-    }
-
     const path = [...ancestors, array];
 
     return array.map(value => interpretValue(value, path)).join(' ');
@@ -58,11 +58,6 @@ function interpretArray(array: unknown[], ancestors: unknown[]): string
 
 function interpretError(error: Error, ancestors: unknown[]): string
 {
-    if (ancestors.includes(error))
-    {
-        return CIRCULAR;
-    }
-
     const path = [...ancestors, error];
     const lines = [error.stack ?? error.message];
 
@@ -81,7 +76,15 @@ function interpretError(error: Error, ancestors: unknown[]): string
     return lines.join('\n');
 }
 
-function createReplacer(): Replacer
+function stringifyObject(object: unknown, ancestors: unknown[]): string
+{
+    // The result is undefined when a toJSON method returns undefined, which the type does not tell.
+    const result = JSON.stringify(object, createReplacer(ancestors)) as string | undefined;
+
+    return result ?? 'undefined';
+}
+
+function createReplacer(outerAncestors: unknown[]): Replacer
 {
     const ancestors: unknown[] = [];
 
@@ -104,12 +107,29 @@ function createReplacer(): Replacer
             ancestors.pop();
         }
 
-        if (ancestors.includes(value))
+        const path = [...outerAncestors, ...ancestors];
+
+        if (path.includes(value))
         {
             return CIRCULAR;
         }
 
+        if (value instanceof Error)
+        {
+            return interpretValue(value, path);
+        }
+
         ancestors.push(value);
+
+        if (value instanceof Map || value instanceof Set)
+        {
+            // The array replaces the collection as the holder of its values, so both are ancestors.
+            const values: unknown[] = Array.from(value);
+
+            ancestors.push(values);
+
+            return values;
+        }
 
         return value;
     };

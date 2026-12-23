@@ -255,5 +255,63 @@ describe('Logger', () =>
             expect(logs).toHaveLength(1);
             expect(logs[0].message).toEqual(RESULTS.THROWING_OBJECT);
         });
+
+        it('should convert an error inside an object', async () =>
+        {
+            await logger.info(VALUES.NESTED_ERROR);
+
+            const logs = driver.logs;
+
+            expect(logs).toHaveLength(1);
+            expect(logs[0].message).toEqual(RESULTS.NESTED_ERROR);
+        });
+
+        it('should mark a circular cause of an error inside an object', async () =>
+        {
+            await logger.info(VALUES.NESTED_ERROR_CIRCULAR_CAUSE);
+
+            const logs = driver.logs;
+
+            expect(logs).toHaveLength(1);
+            expect(logs[0].message).toEqual(RESULTS.NESTED_ERROR_CIRCULAR_CAUSE);
+        });
+
+        it('should convert a map value', async () =>
+        {
+            await logger.info(VALUES.MAP);
+            await logger.info(VALUES.NESTED_MAP);
+            await logger.info(VALUES.CIRCULAR_MAP);
+
+            const logs = driver.logs;
+
+            expect(logs).toHaveLength(3);
+            expect(logs[0].message).toEqual(RESULTS.MAP);
+            expect(logs[1].message).toEqual(RESULTS.NESTED_MAP);
+            expect(logs[2].message).toEqual(RESULTS.CIRCULAR_MAP);
+        });
+
+        it('should convert a set value', async () =>
+        {
+            await logger.info(VALUES.SET);
+            await logger.info(VALUES.NESTED_SET);
+            await logger.info(VALUES.CIRCULAR_SET);
+
+            const logs = driver.logs;
+
+            expect(logs).toHaveLength(3);
+            expect(logs[0].message).toEqual(RESULTS.SET);
+            expect(logs[1].message).toEqual(RESULTS.NESTED_SET);
+            expect(logs[2].message).toEqual(RESULTS.CIRCULAR_SET);
+        });
+
+        it('should convert an object that serializes to undefined', async () =>
+        {
+            await logger.info(VALUES.UNDEFINED_OBJECT);
+
+            const logs = driver.logs;
+
+            expect(logs).toHaveLength(1);
+            expect(logs[0].message).toEqual(RESULTS.UNDEFINED_OBJECT);
+        });
     });
 });
