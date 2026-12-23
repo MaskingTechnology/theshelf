@@ -1,8 +1,8 @@
 
 import crypto from 'node:crypto';
 
-import type { Configuration, DiscoveryRequestOptions, IDToken, TokenEndpointResponse, TokenEndpointResponseHelpers } from 'openid-client';
-import { allowInsecureRequests, authorizationCodeGrant, buildAuthorizationUrlWithPAR, calculatePKCECodeChallenge, discovery, fetchUserInfo, randomNonce, randomPKCECodeVerifier, refreshTokenGrant, tokenRevocation } from 'openid-client';
+import type { Configuration, DiscoveryRequestOptions, IDToken, TokenEndpointResponse, TokenEndpointResponseHelpers, UserInfoResponse } from 'openid-client';
+import { AuthorizationResponseError, ResponseBodyError, allowInsecureRequests, authorizationCodeGrant, buildAuthorizationUrlWithPAR, calculatePKCECodeChallenge, discovery, fetchUserInfo, randomNonce, randomPKCECodeVerifier, refreshTokenGrant, tokenRevocation } from 'openid-client';
 
 import type { Driver, Identity, LoginRequest, Session } from '@theshelf/authentication';
 import { LoginExpired, LoginFailed, NotConnected, RefreshFailed, SecretManager, generateId } from '@theshelf/authentication';
@@ -22,6 +22,8 @@ type OpenIDConfiguration = {
     ttl?: number;
 };
 
+type Tokens = TokenEndpointResponse & TokenEndpointResponseHelpers;
+
 type Secret = {
     codeVerifier: string;
     nonce: string;
@@ -36,6 +38,7 @@ const URL_ENCODING = 'base64url';
 const STATE_PAYLOAD_SIZE = 64;
 const LOGIN_KEY_SIZE = 32;
 const MILLISECONDS_PER_SECOND = 1_000;
+const SAFE_ERROR_CODE = /^[\w.-]{1,64}$/;
 
 export default class OpenID implements Driver
 {
@@ -104,7 +107,7 @@ export default class OpenID implements Driver
         };
 
         const clientConfiguration = this.#getClientConfiguration();
-        const redirectTo = await buildAuthorizationUrlWithPAR(clientConfiguration, parameters);
+        const redirectTo = await this.#requestLoginUrl(clientConfiguration, parameters);
         const loginKey = this.#createLoginKey();
         const secret: Secret = { codeVerifier, nonce, loginKey };
         
@@ -133,12 +136,7 @@ export default class OpenID implements Driver
 
         this.#validateLoginKey(loginKey, secret.loginKey);
 
-        const tokens = await authorizationCodeGrant(clientConfiguration, url, {
-            pkceCodeVerifier: secret.codeVerifier,
-            expectedNonce: secret.nonce,
-            expectedState: state,
-            idTokenExpected: true
-        });
+        const tokens = await this.#requestTokens(clientConfiguration, url, state, secret);
 
         const access_token = tokens.access_token;
         const claims = this.#getClaims(tokens);
@@ -146,7 +144,7 @@ export default class OpenID implements Driver
         const sub = claims.sub;
         const expires = claims.exp * MILLISECONDS_PER_SECOND;
 
-        const userInfo = await fetchUserInfo(clientConfiguration, access_token, sub);
+        const userInfo = await this.#requestUserInfo(clientConfiguration, access_token, sub);
 
         const identity: Identity = {
             name: userInfo.name as string,
@@ -173,7 +171,7 @@ export default class OpenID implements Driver
         }
 
         const config = this.#getClientConfiguration();
-        const tokens = await refreshTokenGrant(config, session.refreshToken);
+        const tokens = await this.#requestRefresh(config, session.refreshToken);
 
         const expires = this.#getRefreshedExpiration(tokens);
 
@@ -223,7 +221,77 @@ export default class OpenID implements Driver
         return options;
     }
 
-    #getClaims(tokens: TokenEndpointResponse & TokenEndpointResponseHelpers): IDToken
+    async #requestLoginUrl(clientConfiguration: Configuration, parameters: Record<string, string>): Promise<URL>
+    {
+        try
+        {
+            return await buildAuthorizationUrlWithPAR(clientConfiguration, parameters);
+        }
+        catch (error)
+        {
+            throw new LoginFailed(`Login request failed: ${this.#getErrorCode(error)}`, error);
+        }
+    }
+
+    async #requestTokens(clientConfiguration: Configuration, url: URL, state: string, secret: Secret): Promise<Tokens>
+    {
+        try
+        {
+            return await authorizationCodeGrant(clientConfiguration, url, {
+                pkceCodeVerifier: secret.codeVerifier,
+                expectedNonce: secret.nonce,
+                expectedState: state,
+                idTokenExpected: true
+            });
+        }
+        catch (error)
+        {
+            throw new LoginFailed(`Login failed: ${this.#getErrorCode(error)}`, error);
+        }
+    }
+
+    async #requestUserInfo(clientConfiguration: Configuration, accessToken: string, subject: string): Promise<UserInfoResponse>
+    {
+        try
+        {
+            return await fetchUserInfo(clientConfiguration, accessToken, subject);
+        }
+        catch (error)
+        {
+            throw new LoginFailed(`Login failed: ${this.#getErrorCode(error)}`, error);
+        }
+    }
+
+    async #requestRefresh(clientConfiguration: Configuration, refreshToken: string): Promise<Tokens>
+    {
+        try
+        {
+            return await refreshTokenGrant(clientConfiguration, refreshToken);
+        }
+        catch (error)
+        {
+            throw new RefreshFailed(`Refresh failed: ${this.#getErrorCode(error)}`, error);
+        }
+    }
+
+    #getErrorCode(error: unknown): string
+    {
+        // The code ends up in logs and can come from the request, so only accept safe values
+
+        if ((error instanceof AuthorizationResponseError || error instanceof ResponseBodyError) && SAFE_ERROR_CODE.test(error.error))
+        {
+            return error.error;
+        }
+
+        if (error instanceof Error === false)
+        {
+            return 'unknown';
+        }
+
+        return 'code' in error && typeof error.code === 'string' ? error.code : error.name;
+    }
+
+    #getClaims(tokens: Tokens): IDToken
     {
         const claims = tokens.claims();
 
@@ -235,7 +303,7 @@ export default class OpenID implements Driver
         return claims;
     }
 
-    #getRefreshedExpiration(tokens: TokenEndpointResponse & TokenEndpointResponseHelpers): Date
+    #getRefreshedExpiration(tokens: Tokens): Date
     {
         // An IDP may leave out the ID token when refreshing
 

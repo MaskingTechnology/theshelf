@@ -39,6 +39,7 @@ await identityProvider.disconnect();
 // Request the URL of the login page, and the key that binds the login to the device
 // The origin is the application's origin (e.g. "https://application.com"),
 // used to build the redirect URL the IDP sends the user back to
+// Throws `LoginFailed` if not successful
 const { url, loginKey }: LoginRequest = await identityProvider.getLoginUrl(origin);
 
 // Handle a login and get a session
@@ -56,6 +57,8 @@ await identityProvider.logout(secondSession);
 ```
 
 All operations, except connecting and disconnecting, throw `NotConnected` when the identity provider isn't connected. All errors extend `AuthenticationError`.
+
+When the identity provider causes the failure, the original error is available as `cause`. Don't log it, because it can contain tokens and user data.
 
 ### Binding a login to the device
 

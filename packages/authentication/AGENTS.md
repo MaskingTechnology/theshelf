@@ -18,7 +18,7 @@ Specifics of the authentication concern. Shared conventions are in the root [AGE
 - `refresh` keeps `id`, `requester` and `identity`, but not `key`. The refresh token is replaced when the IDP sends a new one, and kept otherwise.
 - `refresh` takes `expires` from the ID token. An IDP may leave that out when refreshing; then the access token lifetime (`expires_in`) is used, and without that it throws `RefreshFailed`.
 - `logout` ignores revocation failures (`Promise.allSettled`).
-- Errors from `openid-client` are rethrown as-is, so a failed login or refresh is not always a `LoginFailed` or `RefreshFailed`.
+- Errors from `openid-client` are wrapped with the original as `cause`: in `LoginFailed` by `getLoginUrl` and `login`, and in `RefreshFailed` by `refresh`. Drivers never throw `AuthenticationError` itself, because it is only the base class. The message holds only the error code. `connect` does not wrap them.
 
 ## Tests
 
@@ -27,7 +27,7 @@ Specifics of the authentication concern. Shared conventions are in the root [AGE
 
 ## Security rules
 
-- Never log `login` data, login keys, tokens or secrets. `IdentityProvider` logs only the origin and the session id.
+- Never log `login` data, login keys, tokens or secrets. Never log the `cause` of an error or copy it into a message, as it can hold tokens and claims. `IdentityProvider` logs only the origin and the session id.
 - Keep the `state` signature and login key checks constant-time (`timingSafeEqual`).
 - Never accept a login without its login key, as that allows login CSRF.
 - Keep secrets single use: `SecretManager.get` deletes the entry it returns.

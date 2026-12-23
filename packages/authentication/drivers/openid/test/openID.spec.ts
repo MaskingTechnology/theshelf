@@ -103,6 +103,15 @@ describe('OpenID', () =>
             expect(first.nonce).not.toBe(second.nonce);
             expect(first.code_challenge).not.toBe(second.code_challenge);
         });
+
+        it('should report a rejected login request', async () =>
+        {
+            const driver = await DRIVERS.connected({ clientSecret: VALUES.UNKNOWN_CLIENT_SECRET });
+
+            const promise = driver.getLoginUrl(VALUES.ORIGIN);
+
+            await expect(promise).rejects.toStrictEqual(new LoginFailed('Login request failed: invalid_client', expect.objectContaining({ error: 'invalid_client' })));
+        });
     });
 
     describe('.login(origin, data, loginKey)', () =>
@@ -263,7 +272,49 @@ describe('OpenID', () =>
 
             const promise = DRIVERS.loggedIn();
 
-            await expect(promise).rejects.toThrow('unexpected JWT claim value encountered');
+            await expect(promise).rejects.toStrictEqual(new LoginFailed('Login failed: OAUTH_JWT_CLAIM_COMPARISON_FAILED', expect.objectContaining({ code: 'OAUTH_JWT_CLAIM_COMPARISON_FAILED' })));
+        });
+
+        it('should NOT accept a denied login', async () =>
+        {
+            const driver = await DRIVERS.connected();
+            const { url, loginKey } = await driver.getLoginUrl(VALUES.ORIGIN);
+            const data = identityServer.deny(url);
+
+            const promise = driver.login(VALUES.ORIGIN, data, loginKey);
+
+            await expect(promise).rejects.toStrictEqual(new LoginFailed('Login failed: access_denied', expect.objectContaining({ error: 'access_denied' })));
+        });
+
+        it('should NOT include an unsafe error code in the message', async () =>
+        {
+            const driver = await DRIVERS.connected();
+            const { url, loginKey } = await driver.getLoginUrl(VALUES.ORIGIN);
+            const data = { ...identityServer.deny(url), error: VALUES.MULTILINE_ERROR_CODE };
+
+            const promise = driver.login(VALUES.ORIGIN, data, loginKey);
+
+            await expect(promise).rejects.toStrictEqual(new LoginFailed('Login failed: OAUTH_AUTHORIZATION_RESPONSE_ERROR', expect.objectContaining({ error: VALUES.MULTILINE_ERROR_CODE })));
+        });
+
+        it('should NOT accept a rejected code', async () =>
+        {
+            const driver = await DRIVERS.connected();
+            const { url, loginKey } = await driver.getLoginUrl(VALUES.ORIGIN);
+            const data = { ...identityServer.authorize(url), code: VALUES.UNKNOWN_CODE };
+
+            const promise = driver.login(VALUES.ORIGIN, data, loginKey);
+
+            await expect(promise).rejects.toStrictEqual(new LoginFailed('Login failed: invalid_grant', expect.objectContaining({ error: 'invalid_grant' })));
+        });
+
+        it('should NOT create a session without user info', async () =>
+        {
+            identityServer.rejectUserInfoRequests();
+
+            const promise = DRIVERS.loggedIn();
+
+            await expect(promise).rejects.toStrictEqual(new LoginFailed('Login failed: OAUTH_RESPONSE_IS_NOT_CONFORM', expect.objectContaining({ code: 'OAUTH_RESPONSE_IS_NOT_CONFORM' })));
         });
     });
 
@@ -331,6 +382,15 @@ describe('OpenID', () =>
             const promise = driver.refresh({ ...session, refreshToken: undefined });
 
             await expect(promise).rejects.toStrictEqual(new RefreshFailed('Missing refresh token'));
+        });
+
+        it('should NOT refresh a session with a rejected refresh token', async () =>
+        {
+            const [driver, session] = await DRIVERS.loggedIn();
+
+            const promise = driver.refresh({ ...session, refreshToken: VALUES.UNKNOWN_REFRESH_TOKEN });
+
+            await expect(promise).rejects.toStrictEqual(new RefreshFailed('Refresh failed: invalid_grant', expect.objectContaining({ error: 'invalid_grant' })));
         });
     });
 

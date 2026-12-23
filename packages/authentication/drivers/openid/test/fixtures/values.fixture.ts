@@ -38,5 +38,10 @@ export const VALUES =
     REQUESTER: { id: 'requester-id' },
 
     UNKNOWN_NONCE: 'unknown-nonce',
-    UNKNOWN_LOGIN_KEY: 'unknown-login-key'
+    UNKNOWN_LOGIN_KEY: 'unknown-login-key',
+    UNKNOWN_CODE: 'unknown-code',
+    UNKNOWN_REFRESH_TOKEN: 'unknown-refresh-token',
+    UNKNOWN_CLIENT_SECRET: 'unknown-client-secret',
+
+    MULTILINE_ERROR_CODE: 'access_denied\nforged log line'
 };

@@ -37,6 +37,9 @@ export const VALUES =
     KEYS: { FIRST: 'key1', UNKNOWN: 'unknown' },
     SECRET: { codeVerifier: 'verifier', nonce: 'nonce' },
 
+    ERROR_MESSAGE: 'Login failure',
+    ERROR_CAUSE: new Error('Original failure'),
+
     // In milliseconds
     TTLS: { POSITIVE: 1_000 }
 };

@@ -40,6 +40,7 @@ export class IdentityServerMock
     #issuesIdTokens = true;
     #issuesExpiration = true;
     #acceptsRevocations = true;
+    #acceptsUserInfoRequests = true;
     #revokedTokens: string[] = [];
 
     constructor(client: Client, userInfo: UserInfo, tokenLifetime: number)
@@ -83,6 +84,7 @@ export class IdentityServerMock
         this.#issuesIdTokens = true;
         this.#issuesExpiration = true;
         this.#acceptsRevocations = true;
+        this.#acceptsUserInfoRequests = true;
         this.#revokedTokens = [];
     }
 
@@ -111,6 +113,11 @@ export class IdentityServerMock
         this.#acceptsRevocations = false;
     }
 
+    rejectUserInfoRequests(): void
+    {
+        this.#acceptsUserInfoRequests = false;
+    }
+
     getLoginRequest(loginUrl: string): Record<string, string>
     {
         return Object.fromEntries(this.#getRequest(loginUrl));
@@ -125,6 +132,14 @@ export class IdentityServerMock
         this.#codes.set(code, request);
 
         return { code, state: request.get('state') ?? '' };
+    }
+
+    // Represents the user cancelling the login, and gives the data sent to the redirect URL
+    deny(loginUrl: string): Record<string, string>
+    {
+        const request = this.#getRequest(loginUrl);
+
+        return { error: 'access_denied', state: request.get('state') ?? '' };
     }
 
     #getRequest(loginUrl: string): URLSearchParams
@@ -195,6 +210,11 @@ export class IdentityServerMock
 
     #getUserInfo(request: IncomingMessage): Result
     {
+        if (this.#acceptsUserInfoRequests === false)
+        {
+            return { status: 500 };
+        }
+
         const token = request.headers.authorization?.replace(/^Bearer /i, '') ?? '';
 
         if (this.#accessTokens.has(token) === false)
