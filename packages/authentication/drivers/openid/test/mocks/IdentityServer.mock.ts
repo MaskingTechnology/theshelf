@@ -181,7 +181,7 @@ export class IdentityServerMock
     #getRequest(loginUrl: string): URLSearchParams
     {
         const parameters = new URL(loginUrl).searchParams;
-        const request = this.#supportsPushedRequests ? this.#requests.get(parameters.get('request_uri') ?? '') : parameters;
+        const request = this.#supportsPushedRequests === true ? this.#requests.get(parameters.get('request_uri') ?? '') : parameters;
 
         if (request?.get('client_id') !== this.#client.id)
         {
@@ -240,7 +240,7 @@ export class IdentityServerMock
         {
             issuer: this.#issuer,
             authorization_endpoint: `${this.#issuer}/authorize`,
-            pushed_authorization_request_endpoint: this.#supportsPushedRequests ? `${this.#issuer}/par` : undefined,
+            pushed_authorization_request_endpoint: this.#supportsPushedRequests === true ? `${this.#issuer}/par` : undefined,
             token_endpoint: `${this.#issuer}/token`,
             userinfo_endpoint: `${this.#issuer}/userinfo`,
             revocation_endpoint: `${this.#issuer}/revoke`
@@ -337,7 +337,7 @@ export class IdentityServerMock
     #issueTokens(nonce?: string): Result
     {
         const accessToken = crypto.randomUUID();
-        const refreshToken = this.#issuesRefreshTokens ? crypto.randomUUID() : undefined;
+        const refreshToken = this.#issuesRefreshTokens === true ? crypto.randomUUID() : undefined;
 
         this.#accessTokens.add(accessToken);
 
@@ -350,8 +350,8 @@ export class IdentityServerMock
         {
             access_token: accessToken,
             refresh_token: refreshToken,
-            id_token: this.#issuesIdTokens ? this.#createIdToken(nonce) : undefined,
-            expires_in: this.#issuesExpiration ? this.#tokenLifetime : undefined,
+            id_token: this.#issuesIdTokens === true ? this.#createIdToken(nonce) : undefined,
+            expires_in: this.#issuesExpiration === true ? this.#tokenLifetime : undefined,
             token_type: 'bearer'
         };
 
