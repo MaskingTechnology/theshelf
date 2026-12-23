@@ -1,5 +1,5 @@
 
-import AuthenticationError from './AuthenticationError.js';
+import { AuthenticationError } from '@theshelf/authentication';
 
 export default class InvalidRedirectPath extends AuthenticationError
 {

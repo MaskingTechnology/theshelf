@@ -6,6 +6,8 @@ export const VALUES =
     REDIRECT_URL: 'https://application.example.com/login',
     INVALID_REDIRECT_PATHS: ['/login?idp=main', '/login?', '/login#main', '/login#'],
     SCOPE: 'openid profile email',
+    OFFLINE_SCOPE: 'openid profile email offline_access',
+    INVALID_SCOPES: ['', 'profile email', 'openid2 profile'],
 
     CLIENT: { id: 'client-id', secret: 'client-secret' },
 

@@ -13,8 +13,10 @@ Specifics of the authentication concern. Shared conventions are in the root [AGE
 
 ## OpenID driver (`drivers/openid/src`)
 
-- `connect` runs discovery. Login uses the authorization code flow with PKCE (S256) and a nonce. The scope is fixed to `openid profile email`.
+- `connect` runs discovery. Login uses the authorization code flow with PKCE (S256) and a nonce. The scope is `openid profile email`, unless the configured `scope` replaces it.
+- `InvalidRedirectPath` and `InvalidScope` are defined in this driver, because only its configuration needs them. `InvalidTTL` comes from the core.
 - The constructor throws `InvalidRedirectPath` for a `redirectPath` with a query or fragment. `openid-client` strips both from the redirect URL in the token request, so it would differ from the one in the login request and the IDP would reject the code.
+- The constructor throws `InvalidScope` for a `scope` without `openid`. It compares whole scopes, so `openid2` does not count. Some IDPs only give a refresh token for the `offline_access` scope, which is not in the default.
 - `getLoginUrl` uses a pushed authorization request (PAR) when the metadata of the IDP has an endpoint for it. Otherwise it falls back to a normal authorization URL, which makes the request parameters (including `state`, `nonce` and the PKCE challenge, but never the verifier or login key) visible in the URL. A failing PAR request does not fall back.
 - `state` is a random payload plus an HMAC-SHA512 signature made with `signingSecret`.
 - The PKCE verifier, nonce and login key are kept per `state` in the core's `SecretManager`, so the process that produced the login URL must also handle the login.

@@ -2,7 +2,9 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Identity } from '@theshelf/authentication';
-import { InvalidRedirectPath, InvalidTTL, LoginExpired, LoginFailed, NotConnected, RefreshFailed } from '@theshelf/authentication';
+import { AuthenticationError, InvalidTTL, LoginExpired, LoginFailed, NotConnected, RefreshFailed } from '@theshelf/authentication';
+
+import { InvalidRedirectPath, InvalidScope } from '../src/index.js';
 
 import { DRIVERS, identityServer, VALUES } from './fixtures/index.js';
 
@@ -36,6 +38,16 @@ describe('OpenID', () =>
 
             expect(create).toThrow(new InvalidRedirectPath(redirectPath));
             expect(create).toThrow(InvalidRedirectPath);
+            expect(create).toThrow(AuthenticationError);
+        });
+
+        it.each(VALUES.INVALID_SCOPES)('should NOT accept scope "%s"', (scope) =>
+        {
+            const create = () => DRIVERS.disconnected({ scope });
+
+            expect(create).toThrow(new InvalidScope(scope));
+            expect(create).toThrow(InvalidScope);
+            expect(create).toThrow(AuthenticationError);
         });
 
         it('should NOT accept an invalid TTL', () =>
@@ -138,6 +150,16 @@ describe('OpenID', () =>
             const request = identityServer.getLoginRequest(url);
 
             expect(request.response_mode).toBe('query');
+        });
+
+        it('should use the configured scope', async () =>
+        {
+            const driver = await DRIVERS.connected({ scope: VALUES.OFFLINE_SCOPE });
+
+            const { url } = await driver.getLoginUrl(VALUES.ORIGIN);
+            const request = identityServer.getLoginRequest(url);
+
+            expect(request.scope).toBe(VALUES.OFFLINE_SCOPE);
         });
 
         it('should use unique secrets per login', async () =>

@@ -32,6 +32,7 @@ type OpenIDConfiguration = {
     clientSecret: string; // provided by the provider
     redirectPath: string; // e.g. "/login", resolved against the origin, without a query or fragment
     signingSecret: string; // a high entropy string for hmac
+    scope?: string; // space separated, must contain 'openid', defaults to 'openid profile email'
     responseType?: 'code'; // defaults to 'code'
     responseMode?: 'query' | 'form_post'; // defaults to 'form_post'
     allowInsecureRequests: boolean; // only set to true in development
@@ -41,9 +42,29 @@ type OpenIDConfiguration = {
 
 The `redirectPath` can't have a query string or fragment (such as `/login?idp=main` or `/login#main`), because the provider would reject every login. The constructor throws `InvalidRedirectPath` for these.
 
+The `scope` replaces the default, so include every scope that the application needs. Without `profile` or `email`, the provider may leave out the corresponding user information. The constructor throws `InvalidScope` when `openid` isn't one of the scopes.
+
+Some providers only give a refresh token when the `offline_access` scope is requested. Without a refresh token, `refresh` throws `RefreshFailed`. Add the scope to request one:
+
+```ts
+const driver = new OpenIDDriver({
+    // Other configuration options
+    scope: 'openid profile email offline_access'
+});
+```
+
 The `ttl` must be a finite number above 0. The constructor throws `InvalidTTL` otherwise, for example for the `NaN` that `Number(process.env.LOGIN_TTL)` gives when the variable isn't set.
 
 A login must be completed by the same process that created the login URL, because the pending login secrets are kept in memory. When the secrets are gone (the `ttl` has passed, the process restarted, or the login was already handled), `login` throws `LoginExpired`.
+
+### Configuration errors
+
+`InvalidRedirectPath` and `InvalidScope` are specific to this driver, so import them from this package. `InvalidTTL` comes from the core. All three extend `AuthenticationError`.
+
+```ts
+import { InvalidTTL } from '@theshelf/authentication';
+import { InvalidRedirectPath, InvalidScope } from '@theshelf/authentication-driver-openid';
+```
 
 ## Rate limiting
 

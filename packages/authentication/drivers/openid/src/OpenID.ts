@@ -5,7 +5,10 @@ import type { Configuration, DiscoveryRequestOptions, IDToken, TokenEndpointResp
 import { AuthorizationResponseError, ResponseBodyError, allowInsecureRequests, authorizationCodeGrant, buildAuthorizationUrl, buildAuthorizationUrlWithPAR, calculatePKCECodeChallenge, discovery, fetchUserInfo, randomNonce, randomPKCECodeVerifier, refreshTokenGrant, tokenRevocation } from 'openid-client';
 
 import type { Driver, Identity, LoginRequest, Session } from '@theshelf/authentication';
-import { InvalidRedirectPath, LoginExpired, LoginFailed, NotConnected, RefreshFailed, SecretManager, generateId } from '@theshelf/authentication';
+import { LoginExpired, LoginFailed, NotConnected, RefreshFailed, SecretManager, generateId } from '@theshelf/authentication';
+
+import InvalidRedirectPath from './errors/InvalidRedirectPath.js';
+import InvalidScope from './errors/InvalidScope.js';
 
 type ResponseType = 'code';
 type ResponseMode = 'query' | 'form_post';
@@ -16,6 +19,7 @@ type OpenIDConfiguration = {
     clientSecret: string;
     redirectPath: string;
     signingSecret: string;
+    scope?: string;
     responseType?: ResponseType;
     responseMode?: ResponseMode;
     allowInsecureRequests: boolean;
@@ -30,14 +34,21 @@ type Secret = {
     loginKey: string;
 };
 
-const CODE_CHALLENGE_METHOD = 'S256';
+const REQUIRED_SCOPE = 'openid';
+const SCOPE_SEPARATOR = ' ';
+const DEFAULT_SCOPE = 'openid profile email';
+
 const DEFAULT_RESPONSE_TYPE = 'code';
 const DEFAULT_RESPONSE_MODE: ResponseMode = 'form_post';
+
+const CODE_CHALLENGE_METHOD = 'S256';
 const HMAC_ALGORITHM = 'sha512';
 const URL_ENCODING = 'base64url';
+
 const STATE_PAYLOAD_SIZE = 64;
 const LOGIN_KEY_SIZE = 32;
 const MILLISECONDS_PER_SECOND = 1_000;
+
 const REDIRECT_PATH_EXCLUSIONS = /[?#]/;
 const SAFE_ERROR_CODE = /^[\w.-]{1,64}$/;
 
@@ -51,6 +62,7 @@ export default class OpenID implements Driver
     constructor(configuration: OpenIDConfiguration)
     {
         this.#validateRedirectPath(configuration.redirectPath);
+        this.#validateScope(configuration.scope ?? DEFAULT_SCOPE);
 
         this.#configuration = configuration;
 
@@ -86,7 +98,7 @@ export default class OpenID implements Driver
     async getLoginUrl(origin: string): Promise<LoginRequest>
     {
         const redirect_uri = new URL(this.#configuration.redirectPath, origin).href;
-        const scope = 'openid profile email';
+        const scope = this.#configuration.scope ?? DEFAULT_SCOPE;
 
         const nonce = randomNonce();
         const codeVerifier = randomPKCECodeVerifier();
@@ -222,6 +234,14 @@ export default class OpenID implements Driver
         if (REDIRECT_PATH_EXCLUSIONS.test(path))
         {
             throw new InvalidRedirectPath(path);
+        }
+    }
+
+    #validateScope(scope: string): void
+    {
+        if (scope.split(SCOPE_SEPARATOR).includes(REQUIRED_SCOPE) === false)
+        {
+            throw new InvalidScope(scope);
         }
     }
 
