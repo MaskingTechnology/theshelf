@@ -44,6 +44,52 @@ describe('IdentityProvider', () =>
             await expect(promise).rejects.toBe(error);
             expect(identityProvider.connected).toBe(false);
         });
+
+        it('should join a pending connect', async () =>
+        {
+            SEEDS.withDelayedConnection();
+
+            await Promise.all([identityProvider.connect(), identityProvider.connect()]);
+
+            expect(identityProvider.connected).toBe(true);
+            expect(driver.calls).toEqual([{ name: 'connect', args: [] }]);
+        });
+
+        it('should log the failure of a joined connect once', async () =>
+        {
+            SEEDS.withDelayedConnection();
+
+            const error = new Error('Connect failure');
+            driver.fail(error);
+
+            const firstPromise = identityProvider.connect();
+            const secondPromise = identityProvider.connect();
+
+            await Promise.all([
+                expect(firstPromise).rejects.toBe(error),
+                expect(secondPromise).rejects.toBe(error)
+            ]);
+
+            const errors = logDriver.logs.filter(log => log.level === LogLevels.ERROR);
+
+            expect(errors).toHaveLength(1);
+        });
+
+        it('should connect again after a failed connect', async () =>
+        {
+            SEEDS.withoutConnection();
+
+            const error = new Error('Connect failure');
+            driver.fail(error);
+
+            await expect(identityProvider.connect()).rejects.toBe(error);
+
+            SEEDS.withoutConnection();
+
+            await identityProvider.connect();
+
+            expect(identityProvider.connected).toBe(true);
+        });
     });
 
     describe('.disconnect()', () =>
@@ -72,6 +118,37 @@ describe('IdentityProvider', () =>
             const promise = identityProvider.disconnect();
 
             await expect(promise).rejects.toBe(error);
+        });
+
+        it('should disconnect after a pending connect', async () =>
+        {
+            SEEDS.withDelayedConnection();
+
+            const connectPromise = identityProvider.connect();
+
+            await identityProvider.disconnect();
+            await connectPromise;
+
+            expect(identityProvider.connected).toBe(false);
+            expect(driver.calls).toEqual([{ name: 'connect', args: [] }, { name: 'disconnect', args: [] }]);
+        });
+
+        it('should NOT throw the error of a pending connect', async () =>
+        {
+            SEEDS.withDelayedConnection();
+
+            const error = new Error('Connect failure');
+            driver.fail(error);
+
+            const connectPromise = identityProvider.connect();
+            const disconnectPromise = identityProvider.disconnect();
+
+            await Promise.all([
+                expect(connectPromise).rejects.toBe(error),
+                expect(disconnectPromise).resolves.toBeUndefined()
+            ]);
+
+            expect(driver.calls).toEqual([{ name: 'connect', args: [] }]);
         });
     });
 

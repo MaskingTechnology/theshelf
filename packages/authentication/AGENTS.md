@@ -4,6 +4,7 @@ Specifics of the authentication concern. Shared conventions are in the root [AGE
 
 ## Core (`core/src`)
 
+- `IdentityProvider.disconnect` waits for a pending `connect` before it checks the state, and does not throw its error. A second `connect` joins the pending one. The other facades do not do this.
 - `Session.key` and `Session.requester` are never set by drivers; the consuming application fills them in.
 - `utils/generateId.ts` is exported so drivers can create session ids.
 - `SecretManager.ts` is exported so drivers can keep the secrets of pending logins. It holds them in memory, per process. The driver starts it in `connect` and stops it in `disconnect`, which also drops all secrets.

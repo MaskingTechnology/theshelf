@@ -1,4 +1,6 @@
 
+import { setTimeout } from 'node:timers/promises';
+
 import type { Driver, LoginRequest, Session } from '../../src/index.js';
 
 type Call = {
@@ -14,6 +16,7 @@ export class DriverMock implements Driver
 
     #calls: Call[] = [];
     #connected = false;
+    #connectDelay?: number;
     #error?: Error;
 
     constructor(loginRequest: LoginRequest, session: Session, refreshedSession: Session)
@@ -31,6 +34,11 @@ export class DriverMock implements Driver
 
     async connect(): Promise<void>
     {
+        if (this.#connectDelay !== undefined)
+        {
+            await setTimeout(this.#connectDelay);
+        }
+
         this.#register('connect');
 
         this.#connected = true;
@@ -69,6 +77,11 @@ export class DriverMock implements Driver
         this.#register('logout', session);
     }
 
+    delayConnect(duration: number): void
+    {
+        this.#connectDelay = duration;
+    }
+
     fail(error: Error): void
     {
         this.#error = error;
@@ -78,6 +91,7 @@ export class DriverMock implements Driver
     {
         this.#calls = [];
         this.#connected = connected;
+        this.#connectDelay = undefined;
         this.#error = undefined;
     }
 

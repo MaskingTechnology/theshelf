@@ -11,6 +11,8 @@ export default class IdentityProvider
 
     readonly #logger?: Logger;
 
+    #connectPromise?: Promise<void>;
+
     constructor(driver: Driver, logger?: Logger)
     {
         this.#driver = driver;
@@ -26,16 +28,23 @@ export default class IdentityProvider
 
     async connect(): Promise<void>
     {
+        if (this.#connectPromise !== undefined)
+        {
+            return this.#connectPromise;
+        }
+
         if (this.connected === true)
         {
             return;
         }
 
         this.#logger?.debug('Connecting');
-        
+
         try
         {
-            await this.#driver.connect();
+            this.#connectPromise = this.#driver.connect();
+
+            await this.#connectPromise;
         }
         catch (error)
         {
@@ -43,10 +52,21 @@ export default class IdentityProvider
 
             throw error;
         }
+        finally
+        {
+            this.#connectPromise = undefined;
+        }
     }
 
     async disconnect(): Promise<void>
     {
+        if (this.#connectPromise !== undefined)
+        {
+            // A failure is already reported by the pending connect
+
+            await Promise.allSettled([this.#connectPromise]);
+        }
+
         if (this.connected === false)
         {
             return;

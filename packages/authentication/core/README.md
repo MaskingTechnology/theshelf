@@ -34,6 +34,7 @@ import type { LoginRequest, Session } from '@theshelf/authentication';
 await identityProvider.connect();
 
 // Close connection
+// Waits for a pending connect first, so it also works while still connecting
 await identityProvider.disconnect();
 
 // Request the URL of the login page, and the key that binds the login to the device

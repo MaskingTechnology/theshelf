@@ -42,5 +42,6 @@ export const VALUES =
     ERROR_CAUSE: new Error('Original failure'),
 
     // In milliseconds
-    TTLS: { POSITIVE: 1_000 }
+    TTLS: { POSITIVE: 1_000 },
+    CONNECT_DELAY: 10
 };

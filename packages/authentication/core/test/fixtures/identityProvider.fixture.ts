@@ -21,6 +21,12 @@ function withoutConnection(): void
     logDriver.clear();
 }
 
+function withDelayedConnection(): void
+{
+    withoutConnection();
+    driver.delayConnect(VALUES.CONNECT_DELAY);
+}
+
 export { driver, identityProvider };
 
-export const SEEDS = { withConnection, withoutConnection };
+export const SEEDS = { withConnection, withoutConnection, withDelayedConnection };
