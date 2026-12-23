@@ -54,6 +54,7 @@ flowchart TB
         CR[createRequest]
         VU[validateUrl]
         VH[validateHeaders]
+        VR[validateRedirect]
         VJ[validateJsonContentType]
     end
 
@@ -74,6 +75,7 @@ flowchart TB
 
     H --> VU
     H --> VH
+    H --> VR
     H --> CR
     CR --> VJ
     H --> D
@@ -90,14 +92,14 @@ flowchart TB
 | Component | Location | Responsibility |
 | --- | --- | --- |
 | `Http` | `core/src/Http.ts` | Facade: validates, prepares, limits the time and logs every request |
-| `createRequest` | `core/src/utils/createRequest.ts` | Turns any body into one that a driver can send, with a matching content type |
-| Validations | `core/src/utils/validate*.ts` | One function per check: the URL, the headers, and the content type of a JSON body |
+| `createRequest` | `core/src/utils/createRequest.ts` | Creates the `PreparedRequest`, with a body that a driver can send and a matching content type |
+| Validations | `core/src/utils/validate*.ts` | One function per check: the URL, the headers, the redirect mode, and the content type of a JSON body |
 | `Driver` | `core/src/definitions/interfaces.ts` | Contract of a driver: one method per operation, taking a `URL` and a `PreparedRequest` |
 | `FetchDriver` | `core/src/drivers/Fetch.ts` | Sends requests with `fetch`, and translates its errors |
 | `MemoryDriver` | `core/src/drivers/Memory.ts` | Returns mapped responses, for tests |
 | Errors | `core/src/errors/` | `HttpError` as base, `RequestFailed` for a request that is refused or gets no response |
 
-- **`Http`** does everything that must be the same for every driver: checking the URL, headers and timeout, serializing the body, and recognizing an expired timeout.
+- **`Http`** does everything that must be the same for every driver: checking the URL, headers, redirect mode and timeout, serializing the body, and recognizing an expired timeout.
 - **The functions in `core/src/utils`** are internal, and not exported by the package.
 - **A driver** only sends what it receives, and translates the failures of its own technology.
 
@@ -151,10 +153,10 @@ sequenceDiagram
     participant F as fetch
 
     APP->>H: post(url, body, options)
-    H->>H: validate URL and headers
-    H->>CR: createRequest(body, headers)
-    CR-->>H: body and headers
+    H->>H: validate URL, headers and redirect mode
     H->>H: create signal from timeout
+    H->>CR: createRequest(body, headers, signal, redirect)
+    CR-->>H: PreparedRequest
     H->>FD: post(url, request)
     FD->>F: fetch(url, options)
     alt answered
@@ -169,7 +171,7 @@ sequenceDiagram
 ```
 
 - **Order**: the driver is only called when everything before it succeeded, so an invalid request is never sent.
-- **Start of the timeout**: the signal is created last, because it starts counting immediately.
+- **Start of the timeout**: the signal starts counting before the body is serialized, so that time counts too.
 - **End of the timeout**: with `FetchDriver`, the signal stays active while the application reads the response body.
 - **`MemoryDriver`**: looks up the response by method and URL, and ignores the `PreparedRequest`.
 
@@ -221,7 +223,7 @@ flowchart TD
 
 ### Error handling
 
-- **`Http`** throws `RequestFailed` without a `code` for a URL that is not `http(s)` or has credentials, invalid headers, a content type that does not match a JSON body and an invalid timeout, with the reason as `cause`.
+- **`Http`** throws `RequestFailed` without a `code` for a URL that is not `http(s)` or has credentials, invalid headers, an unknown redirect mode, a content type that does not match a JSON body and an invalid timeout, with the reason as `cause`.
 - **`Http`** throws `RequestFailed` with the code `TIMEOUT` when a driver rejects after the signal expired. Other driver errors pass through unchanged.
 - **`FetchDriver`** turns every rejection of `fetch` into a `RequestFailed`, with the code of the underlying failure if there is one.
 - **`MemoryDriver`** never rejects a request. A request without a mapping gives a `404`.

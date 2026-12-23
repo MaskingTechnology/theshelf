@@ -14,7 +14,7 @@ Both drivers live in the core (`core/src/drivers`); there are no driver packages
 - A driver must stop and reject when `request.signal` is aborted. `Http` does not stop waiting by itself, so a driver that ignores the signal never times out.
 - A `timeout` from 2147483648 up to 4294967295 is **not** refused, but Node.js then uses 1 ms.
 - Do not add a default timeout or a redirect setting to `Http` or a driver. Both are deliberately chosen per request.
-- The `'error'` redirect mode of `fetch` is deliberately left out, because `'manual'` covers it.
+- The `'error'` redirect mode of `fetch` is deliberately refused, because `'manual'` covers it.
 - `RequestFailed` codes come from the driver, except `TIMEOUT`, which `Http` sets. Keep knowledge of a driver out of the error class.
 
 ## Driver differences

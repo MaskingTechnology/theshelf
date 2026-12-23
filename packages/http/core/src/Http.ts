@@ -7,6 +7,7 @@ import RequestFailed from './errors/RequestFailed.js';
 
 import createRequest from './utils/createRequest.js';
 import validateHeaders from './utils/validateHeaders.js';
+import validateRedirect from './utils/validateRedirect.js';
 import validateUrl from './utils/validateUrl.js';
 
 const TIMEOUT_CODE = 'TIMEOUT';
@@ -154,11 +155,11 @@ export default class Http
     #prepareRequest(options?: RequestOptions, body?: unknown): PreparedRequest
     {
         validateHeaders(options?.headers);
+        validateRedirect(options?.redirect);
 
-        const request = createRequest(body, options?.headers);
         const signal = this.#createSignal(options?.timeout);
 
-        return { ...request, signal, redirect: options?.redirect };
+        return createRequest(body, options?.headers, signal, options?.redirect);
     }
 
     #createSignal(timeout?: number): AbortSignal | undefined

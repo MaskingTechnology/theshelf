@@ -102,7 +102,7 @@ const location: string | null = response.headers.get('Location');
 
 Following a redirect can send sensitive data to another host. With the Fetch driver, the `Authorization` and `Cookie` headers are dropped when a redirect goes to another origin, but other headers, such as `X-API-Key`, are sent along. The body is usually sent too. Use `'manual'` for requests with such a header or with sensitive data, and check the location before requesting it.
 
-The values are also available as the `RedirectModes` constant.
+The values are also available as the `RedirectModes` constant. Other values, including the `'error'` of `fetch`, are refused with a `RequestFailed` error.
 
 ## URL restrictions
 
@@ -141,7 +141,7 @@ The result of every request is a standard Fetch API [Response](https://developer
 
 A response with a 4xx or 5xx status is not an error, and is returned like any other response. The errors of this package extend `HttpError`. There is one:
 
-* `RequestFailed` - the request could not be sent or got no response, for example because of a refused connection, an unknown host, an invalid header value, an invalid or expired timeout, a URL that is not accepted, or a content type that does not match a JSON body.
+* `RequestFailed` - the request could not be sent or got no response, for example because of a refused connection, an unknown host, an invalid header value, an invalid or expired timeout, an unknown redirect mode, a URL that is not accepted, or a content type that does not match a JSON body.
 
 `RequestFailed` has a `code` with the reason of the failure, such as `ECONNREFUSED`, or `undefined` when there is none. The code is also in the message. Codes are specific to the driver, so another driver can use other codes for the same failure. The exception is `TIMEOUT`, which is the same for every driver. The underlying error is available as `cause`. It can contain header values, so be careful with logging it.
 
@@ -199,7 +199,7 @@ driver.clear();
 It behaves like the Fetch driver, except that it:
 
 * never fails a request;
-* ignores the headers, body and timeout of a request, although invalid URLs, headers, content types and timeouts are still refused;
+* ignores the headers, body and timeout of a request, although invalid URLs, headers, content types, redirect modes and timeouts are still refused;
 * treats URLs with a different fragment as different requests;
 * never follows redirects, whatever the `redirect` option is, so map the final response when the request follows them;
 * leaves `response.url` empty and `response.redirected` `false`;

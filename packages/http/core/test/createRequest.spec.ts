@@ -1,7 +1,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { RequestFailed } from '../src/index.js';
+import { RedirectModes, RequestFailed } from '../src/index.js';
 import createRequest from '../src/utils/createRequest.js';
 
 import { FACTORIES, VALUES } from './fixtures/index.js';
@@ -55,6 +55,21 @@ describe('createRequest', () =>
         const request = createRequest(VALUES.OBJECT, { [name]: VALUES.CONTENT_TYPES.MERGE_PATCH });
 
         expect(request.headers).toEqual({ 'content-type': VALUES.CONTENT_TYPES.MERGE_PATCH });
+    });
+
+    it.each([
+        ['no body', undefined],
+        ['a native body', VALUES.TEXT],
+        ['a serialized body', VALUES.OBJECT],
+        ['a body that cannot be sent', () => VALUES.TEXT]
+    ])('should include the signal and redirect mode with %s', (_, body) =>
+    {
+        const { signal } = new AbortController();
+
+        const request = createRequest(body, VALUES.HEADERS, signal, RedirectModes.MANUAL);
+
+        expect(request.signal).toBe(signal);
+        expect(request.redirect).toBe(RedirectModes.MANUAL);
     });
 
     it('should refuse a content type that is not JSON for a serialized body', () =>

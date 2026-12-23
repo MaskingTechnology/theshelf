@@ -1,4 +1,6 @@
 
+import type { RedirectMode } from '../../src/index.js';
+
 const TEXT = 'hello';
 const BYTES = Uint8Array.from([0, 104, 105, 255]);
 
@@ -46,6 +48,7 @@ export const VALUES =
     DRIVER_ERROR: new Error('Driver failed'),
     ABORT_ERROR: new Error('Aborted'),
     CREDENTIALS_ERROR: new Error('Credentials not allowed in URL'),
+    REDIRECT_ERROR: new Error('Redirect mode not supported: error'),
     PROTOCOL_ERROR: new Error('URL protocol must be http or https'),
     XML_CONTENT_TYPE_ERROR: new Error('Content type not allowed for a JSON body: application/xml'),
     LOG_MESSAGES: {
@@ -75,6 +78,7 @@ export const VALUES =
     TIMEOUT: 10,
     LONG_TIMEOUT: 60_000,
     INVALID_TIMEOUT: -1,
+    INVALID_REDIRECT: 'error' as RedirectMode,
     RESPONSE_OPTIONS: { status: 202, statusText: 'Accepted', headers: { ETag: '"123"' } },
     REDIRECT_OPTIONS: { status: 307, headers: { Location: 'https://other.example.com/resource' } },
     SEARCH_PARAMS: new URLSearchParams({ name: TEXT }),

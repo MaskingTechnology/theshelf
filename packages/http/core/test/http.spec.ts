@@ -94,6 +94,13 @@ describe('Http', () =>
             await expect(promise).rejects.toThrow(RequestFailed);
         });
 
+        it('should refuse an invalid redirect mode', async () =>
+        {
+            const promise = execute(http, VALUES.URL, { redirect: VALUES.INVALID_REDIRECT });
+
+            await expect(promise).rejects.toThrow(RequestFailed);
+        });
+
         it('should fail with a timeout when the request is not answered in time', async () =>
         {
             stubUnansweredFetch();
