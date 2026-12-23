@@ -1,6 +1,6 @@
 # HTTP
 
-Specifics of the http concern. Shared conventions are in the root [AGENTS.md](../../AGENTS.md).
+Specifics of the http concern. Shared conventions are in the root [AGENTS.md](../../AGENTS.md). Read [ARCHITECTURE.md](./ARCHITECTURE.md) before changing the structure, model or flows.
 
 Both drivers live in the core (`core/src/drivers`); there are no driver packages.
 
