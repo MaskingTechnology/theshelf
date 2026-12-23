@@ -59,6 +59,7 @@ All options are optional.
 | --- | --- | --- |
 | `headers` | `Record<string, string>` | The headers of the request |
 | `timeout` | `number` | The time limit in milliseconds, a whole number up to 2147483647 |
+| `redirect` | `'follow'` or `'manual'` | Whether redirects are followed, `'follow'` by default |
 
 The type is exported as `RequestOptions`.
 
@@ -80,6 +81,19 @@ A request that takes longer than its `timeout` fails with a `RequestFailed` erro
 There is no default timeout. A request without one can wait forever when the other side does not answer.
 
 With the Fetch driver, the timeout also covers reading the response body. When the time runs out after the response is returned, reading the body (for example with `response.json()`) rejects with the original `TimeoutError` instead of a `RequestFailed`.
+
+### Redirects
+
+Redirects are followed by default. With `redirect: 'manual'`, the redirect itself is returned as a normal response, with its 3xx status and `Location` header.
+
+```ts
+const response: Response = await http.get(url, { headers: { 'X-API-Key': key }, redirect: 'manual' });
+const location: string | null = response.headers.get('Location');
+```
+
+Following a redirect can send sensitive data to another host. With the Fetch driver, the `Authorization` and `Cookie` headers are dropped when a redirect goes to another origin, but other headers, such as `X-API-Key`, are sent along. The body is usually sent too. Use `'manual'` for requests with such a header or with sensitive data, and check the location before requesting it.
+
+The values are also available as the `RedirectModes` constant.
 
 ## Credentials in URLs
 
@@ -168,7 +182,7 @@ It behaves like the Fetch driver, except that it:
 * never fails a request;
 * ignores the headers, body and timeout of a request, although invalid headers and timeouts are still refused;
 * treats URLs with a different fragment as different requests;
-* does not follow redirects, so map the final response;
+* never follows redirects, whatever the `redirect` option is, so map the final response when the request follows them;
 * leaves `response.url` empty and `response.redirected` `false`;
 * allows changing the headers of a response;
 * accepts every URL scheme.

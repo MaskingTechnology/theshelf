@@ -4,9 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LogLevels } from '@theshelf/logging';
 
 import type { default as Http, RequestOptions } from '../src/index.js';
-import { HttpMethods, RequestFailed } from '../src/index.js';
+import { HttpMethods, RedirectModes, RequestFailed } from '../src/index.js';
 
-import { fetchHttp, http, logDriver, memoryDriver, restoreFetch, stubFailingFetch, stubUnansweredFetch, VALUES } from './fixtures/index.js';
+import { fetchHttp, http, logDriver, memoryDriver, restoreFetch, stubFailingFetch, stubRedirectingFetch, stubUnansweredFetch, VALUES } from './fixtures/index.js';
 
 beforeEach(() =>
 {
@@ -124,6 +124,28 @@ describe('Http', () =>
             const promise = execute(fetchHttp, VALUES.URL, { timeout: VALUES.LONG_TIMEOUT });
 
             await expect(promise).rejects.toMatchObject({ code: 'ECONNREFUSED', cause: VALUES.FETCH_ERRORS.WITH_CODE });
+        });
+
+        it('should return the redirect itself when following is turned off', async () =>
+        {
+            stubRedirectingFetch();
+
+            const response = await execute(fetchHttp, VALUES.URL, { redirect: 'manual' });
+
+            expect(response.status).toBe(VALUES.REDIRECT_OPTIONS.status);
+            expect(response.headers.get('Location')).toBe(VALUES.REDIRECT_OPTIONS.headers.Location);
+        });
+
+        it.each([
+            ['by default', {}],
+            ['when asked to', { redirect: RedirectModes.FOLLOW }]
+        ])('should follow a redirect %s', async (_, redirectOptions) =>
+        {
+            stubRedirectingFetch();
+
+            const response = await execute(fetchHttp, VALUES.URL, redirectOptions);
+
+            expect(response.status).toBe(VALUES.RESPONSE_OPTIONS.status);
         });
 
         it('should refuse an invalid timeout', async () =>

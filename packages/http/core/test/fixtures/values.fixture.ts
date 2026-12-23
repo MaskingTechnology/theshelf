@@ -69,6 +69,7 @@ export const VALUES =
     LONG_TIMEOUT: 60_000,
     INVALID_TIMEOUT: -1,
     RESPONSE_OPTIONS: { status: 202, statusText: 'Accepted', headers: { ETag: '"123"' } },
+    REDIRECT_OPTIONS: { status: 307, headers: { Location: 'https://other.example.com/resource' } },
     SEARCH_PARAMS: new URLSearchParams({ name: TEXT }),
     BLOB: new Blob([TEXT]),
     ARRAY_BUFFER: BYTES.buffer,

@@ -3,6 +3,8 @@ import { vi } from 'vitest';
 
 import { FetchDriver } from '../../src/index.js';
 
+import { VALUES } from './values.fixture.js';
+
 const fetchDriver = new FetchDriver();
 
 // Builds a real Request and echoes it, so the response shows what would be sent.
@@ -20,9 +22,24 @@ async function echo(url: URL, options?: RequestInit): Promise<Response>
     return new Response(request.body, { headers });
 }
 
+// Answers with a redirect. Like the real fetch, it returns the redirect itself only when following is turned off.
+async function redirect(url: URL, options?: RequestInit): Promise<Response>
+{
+    const request = new Request(url, options);
+
+    return request.redirect === 'manual'
+        ? new Response(null, VALUES.REDIRECT_OPTIONS)
+        : new Response(null, VALUES.RESPONSE_OPTIONS);
+}
+
 function stubFetch(): void
 {
     vi.stubGlobal('fetch', vi.fn(echo));
+}
+
+function stubRedirectingFetch(): void
+{
+    vi.stubGlobal('fetch', vi.fn(redirect));
 }
 
 function stubFailingFetch(error: Error): void
@@ -46,4 +63,4 @@ function restoreFetch(): void
     vi.unstubAllGlobals();
 }
 
-export { fetchDriver, restoreFetch, stubFailingFetch, stubFetch, stubUnansweredFetch };
+export { fetchDriver, restoreFetch, stubFailingFetch, stubFetch, stubRedirectingFetch, stubUnansweredFetch };

@@ -1,9 +1,9 @@
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { HttpError, RequestFailed } from '../src/index.js';
+import { HttpError, RedirectModes, RequestFailed } from '../src/index.js';
 
-import { FACTORIES, fetchDriver, restoreFetch, stubFailingFetch, stubFetch, stubUnansweredFetch, VALUES } from './fixtures/index.js';
+import { FACTORIES, fetchDriver, restoreFetch, stubFailingFetch, stubFetch, stubRedirectingFetch, stubUnansweredFetch, VALUES } from './fixtures/index.js';
 
 beforeEach(() =>
 {
@@ -70,6 +70,15 @@ describe('Fetch', () =>
 
         await expect(promise).rejects.toThrow(RequestFailed);
         await expect(promise).rejects.toHaveProperty('cause', VALUES.ABORT_ERROR);
+    });
+
+    it.each(['get', 'post', 'put', 'patch', 'delete', 'head'] as const)('should not follow a redirect for .%s() when following is turned off', async (operation) =>
+    {
+        stubRedirectingFetch();
+
+        const response = await fetchDriver[operation](VALUES.URL, { redirect: RedirectModes.MANUAL });
+
+        expect(response.status).toBe(VALUES.REDIRECT_OPTIONS.status);
     });
 
     it('should leave the content type of form data with its boundary to fetch', async () =>

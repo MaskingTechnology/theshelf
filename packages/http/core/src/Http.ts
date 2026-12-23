@@ -149,7 +149,7 @@ export default class Http
         const request = createRequest(body, options?.headers);
         const signal = this.#createSignal(options?.timeout);
 
-        return { ...request, signal };
+        return { ...request, signal, redirect: options?.redirect };
     }
 
     #createSignal(timeout?: number): AbortSignal | undefined
