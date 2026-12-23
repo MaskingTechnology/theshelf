@@ -8,14 +8,14 @@ const STREAM_OPTIONS = { duplex: 'half' };
 
 export default class Fetch implements Driver
 {
-    get name(): string { return Fetch.name; }
+    get name() { return Fetch.name; }
 
-    get(url: URL, headers?: Record<string, string> | undefined): Promise<Response>
+    get(url: URL, headers?: Record<string, string>): Promise<Response>
     {
         return this.#execute(url, { method: HttpMethods.GET, headers });
     }
 
-    post(url: URL, body: RequestBody | undefined, headers?: Record<string, string> | undefined): Promise<Response>
+    post(url: URL, body: RequestBody | undefined, headers?: Record<string, string>): Promise<Response>
     {
         const options = {
             method: HttpMethods.POST,
@@ -27,7 +27,7 @@ export default class Fetch implements Driver
         return this.#execute(url, options);
     }
 
-    put(url: URL, body: RequestBody | undefined, headers?: Record<string, string> | undefined): Promise<Response>
+    put(url: URL, body: RequestBody | undefined, headers?: Record<string, string>): Promise<Response>
     {
         const options = {
             method: HttpMethods.PUT,
@@ -39,7 +39,7 @@ export default class Fetch implements Driver
         return this.#execute(url, options);
     }
 
-    patch(url: URL, body: RequestBody | undefined, headers?: Record<string, string> | undefined): Promise<Response>
+    patch(url: URL, body: RequestBody | undefined, headers?: Record<string, string>): Promise<Response>
     {
         const options = {
             method: HttpMethods.PATCH,
@@ -51,12 +51,12 @@ export default class Fetch implements Driver
         return this.#execute(url, options);
     }
 
-    delete(url: URL, headers?: Record<string, string> | undefined): Promise<Response>
+    delete(url: URL, headers?: Record<string, string>): Promise<Response>
     {
         return this.#execute(url, { method: HttpMethods.DELETE, headers });
     }
 
-    head(url: URL, headers?: Record<string, string> | undefined): Promise<Response>
+    head(url: URL, headers?: Record<string, string>): Promise<Response>
     {
         return this.#execute(url, { method: HttpMethods.HEAD, headers });
     }

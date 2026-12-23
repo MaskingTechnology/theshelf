@@ -19,7 +19,7 @@ export default class Http
                               .for(this.#driver.name);
     }
 
-    async get(url: URL, headers?: Record<string, string> | undefined): Promise<Response>
+    async get(url: URL, headers?: Record<string, string>): Promise<Response>
     {
         this.#logger?.debug('Getting', url);
 
@@ -37,7 +37,7 @@ export default class Http
         }
     }
 
-    async post(url: URL, body: unknown, headers?: Record<string, string> | undefined): Promise<Response>
+    async post(url: URL, body: unknown, headers?: Record<string, string>): Promise<Response>
     {
         this.#logger?.debug('Posting', url);
 
@@ -57,7 +57,7 @@ export default class Http
         }
     }
 
-    async put(url: URL, body: unknown, headers?: Record<string, string> | undefined): Promise<Response>
+    async put(url: URL, body: unknown, headers?: Record<string, string>): Promise<Response>
     {
         this.#logger?.debug('Putting', url);
 
@@ -77,7 +77,7 @@ export default class Http
         }
     }
 
-    async patch(url: URL, body: unknown, headers?: Record<string, string> | undefined): Promise<Response>
+    async patch(url: URL, body: unknown, headers?: Record<string, string>): Promise<Response>
     {
         this.#logger?.debug('Patching', url);
 
@@ -97,7 +97,7 @@ export default class Http
         }
     }
 
-    async delete(url: URL, headers?: Record<string, string> | undefined): Promise<Response>
+    async delete(url: URL, headers?: Record<string, string>): Promise<Response>
     {
         this.#logger?.debug('Deleting', url);
 
@@ -115,7 +115,7 @@ export default class Http
         }
     }
 
-    async head(url: URL, headers?: Record<string, string> | undefined): Promise<Response>
+    async head(url: URL, headers?: Record<string, string>): Promise<Response>
     {
         this.#logger?.debug('Heading', url);
 

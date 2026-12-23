@@ -13,5 +13,5 @@ export default class RequestFailed extends HttpError
         this.#code = code;
     }
 
-    get code(): string | undefined { return this.#code; }
+    get code() { return this.#code; }
 }

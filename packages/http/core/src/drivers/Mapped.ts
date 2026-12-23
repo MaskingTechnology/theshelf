@@ -12,7 +12,7 @@ export default class Mapped implements Driver
 {
     readonly #mappings = new Map<string, Response>();
 
-    get name(): string { return Mapped.name; }
+    get name() { return Mapped.name; }
 
     setMapping(method: HttpMethod, url: URL, response: Response): void
     {
@@ -35,37 +35,37 @@ export default class Mapped implements Driver
         this.#mappings.delete(id);
     }
 
-    async get(url: URL, headers?: Record<string, string> | undefined): Promise<Response>
+    async get(url: URL, headers?: Record<string, string>): Promise<Response>
     {
         return this.getMapping(HttpMethods.GET, url)
             ?? this.#createNotMappedResponse();
     }
 
-    async post(url: URL, body: RequestBody | undefined, headers?: Record<string, string> | undefined): Promise<Response>
+    async post(url: URL, body: RequestBody | undefined, headers?: Record<string, string>): Promise<Response>
     {
         return this.getMapping(HttpMethods.POST, url)
             ?? this.#createNotMappedResponse();
     }
 
-    async put(url: URL, body: RequestBody | undefined, headers?: Record<string, string> | undefined): Promise<Response>
+    async put(url: URL, body: RequestBody | undefined, headers?: Record<string, string>): Promise<Response>
     {
         return this.getMapping(HttpMethods.PUT, url)
             ?? this.#createNotMappedResponse();
     }
 
-    async patch(url: URL, body: RequestBody | undefined, headers?: Record<string, string> | undefined): Promise<Response>
+    async patch(url: URL, body: RequestBody | undefined, headers?: Record<string, string>): Promise<Response>
     {
         return this.getMapping(HttpMethods.PATCH, url)
             ?? this.#createNotMappedResponse();
     }
 
-    async delete(url: URL, headers?: Record<string, string> | undefined): Promise<Response>
+    async delete(url: URL, headers?: Record<string, string>): Promise<Response>
     {
         return this.getMapping(HttpMethods.DELETE, url)
             ?? this.#createNotMappedResponse();
     }
 
-    async head(url: URL, headers?: Record<string, string> | undefined): Promise<Response>
+    async head(url: URL, headers?: Record<string, string>): Promise<Response>
     {
         const response = this.getMapping(HttpMethods.HEAD, url)
             ?? this.#createNotMappedResponse();
