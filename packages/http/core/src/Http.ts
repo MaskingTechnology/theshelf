@@ -4,6 +4,7 @@ import type Logger from '@theshelf/logging';
 import type { Driver } from './definitions/interfaces.js';
 import type { PreparedRequest, RequestOptions } from './definitions/types.js';
 import RequestFailed from './errors/RequestFailed.js';
+
 import createRequest from './utils/createRequest.js';
 import validateHeaders from './utils/validateHeaders.js';
 import validateUrl from './utils/validateUrl.js';
@@ -33,8 +34,9 @@ export default class Http
             validateUrl(url);
 
             const request = this.#prepareRequest(options);
+            const signal = request.signal;
 
-            return await this.#receiveResponse(this.#driver.get(url, request), request);
+            return await this.#receiveResponse(this.#driver.get(url, request), signal);
         }
         catch (error)
         {
@@ -53,8 +55,9 @@ export default class Http
             validateUrl(url);
 
             const request = this.#prepareRequest(options, body);
+            const signal = request.signal;
 
-            return await this.#receiveResponse(this.#driver.post(url, request), request);
+            return await this.#receiveResponse(this.#driver.post(url, request), signal);
         }
         catch (error)
         {
@@ -73,8 +76,9 @@ export default class Http
             validateUrl(url);
 
             const request = this.#prepareRequest(options, body);
+            const signal = request.signal;
 
-            return await this.#receiveResponse(this.#driver.put(url, request), request);
+            return await this.#receiveResponse(this.#driver.put(url, request), signal);
         }
         catch (error)
         {
@@ -93,8 +97,9 @@ export default class Http
             validateUrl(url);
 
             const request = this.#prepareRequest(options, body);
+            const signal = request.signal;
 
-            return await this.#receiveResponse(this.#driver.patch(url, request), request);
+            return await this.#receiveResponse(this.#driver.patch(url, request), signal);
         }
         catch (error)
         {
@@ -113,8 +118,9 @@ export default class Http
             validateUrl(url);
 
             const request = this.#prepareRequest(options);
+            const signal = request.signal;
 
-            return await this.#receiveResponse(this.#driver.delete(url, request), request);
+            return await this.#receiveResponse(this.#driver.delete(url, request), signal);
         }
         catch (error)
         {
@@ -133,8 +139,9 @@ export default class Http
             validateUrl(url);
 
             const request = this.#prepareRequest(options);
+            const signal = request.signal;
 
-            return await this.#receiveResponse(this.#driver.head(url, request), request);
+            return await this.#receiveResponse(this.#driver.head(url, request), signal);
         }
         catch (error)
         {
@@ -169,7 +176,7 @@ export default class Http
     }
 
     // Drivers reject in their own way when the signal expires, so the timeout is recognized by the signal.
-    async #receiveResponse(response: Promise<Response>, request: PreparedRequest): Promise<Response>
+    async #receiveResponse(response: Promise<Response>, signal?: AbortSignal): Promise<Response>
     {
         try
         {
@@ -177,7 +184,7 @@ export default class Http
         }
         catch (error)
         {
-            if (request.signal?.aborted === true)
+            if (signal?.aborted === true)
             {
                 throw new RequestFailed(TIMEOUT_CODE, { cause: error });
             }
