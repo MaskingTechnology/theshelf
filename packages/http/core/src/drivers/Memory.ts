@@ -7,6 +7,7 @@ import type { Driver } from '../definitions/interfaces.js';
 import type { PreparedRequest } from '../definitions/types.js';
 
 const STATUS_NOT_FOUND = 404;
+const NOT_MAPPED_TEXT = 'Not mapped';
 
 export default class Memory implements Driver
 {
@@ -77,7 +78,7 @@ export default class Memory implements Driver
 
     #createNotMappedResponse(): Response
     {
-        return new Response('Not mapped', { status: STATUS_NOT_FOUND });
+        return new Response(NOT_MAPPED_TEXT, { status: STATUS_NOT_FOUND });
     }
 
     #removeBody(response: Response): Response
