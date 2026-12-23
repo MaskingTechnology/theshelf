@@ -63,11 +63,13 @@ The driver sends the login request directly to the provider with a pushed author
 
 PAR is optional, and providers such as Google and Microsoft Entra ID don't offer it. The driver detects this from the provider's metadata, and puts the request parameters in the login URL instead. No configuration is needed. These logins are also protected by PKCE, a nonce and a signed state.
 
-## Login key cookie
+## Callback cookies
 
-In browsers, the `loginKey` that `getLoginUrl` gives must be [stored in a cookie](../../core/README.md#binding-a-login-to-the-device) and passed to `login`. The `SameSite` attribute of this cookie depends on the `responseMode`:
+In browsers, the `loginKey` that `getLoginUrl` gives must be [stored in a cookie](../../core/README.md#binding-a-login-to-the-device) and passed to `login`. The application may need other cookies in the callback too, such as the one that [restarts an expired login only once](../../core/README.md#expired-logins).
 
-* `form_post` (default): the provider sends the user back with a cross-site POST, so the cookie needs `SameSite=None; Secure`.
+The `SameSite` attribute of all these cookies depends on the `responseMode`:
+
+* `form_post` (default): the provider sends the user back with a cross-site POST, so the cookies need `SameSite=None; Secure`.
 * `query`: the provider redirects the user back, so `SameSite=Lax` is sufficient.
 
-`SameSite=Strict` doesn't work, because the browser doesn't send the cookie when the user comes back from the provider.
+`SameSite=Strict` doesn't work, because the browser doesn't send the cookies when the user comes back from the provider.

@@ -112,6 +112,8 @@ catch (error)
 
 Restart a login only once, for example by tracking it in a short-lived cookie. Otherwise the user can end up in a redirect loop when the login keeps expiring.
 
+The application reads this cookie when handling the callback, so it needs the same `SameSite` value as the cookie with the login key. With the wrong value the browser doesn't send it, and the redirect loop can still happen.
+
 ## Creating a driver
 
 A driver implements the `Driver` interface. Its `login` must reject a missing or different `loginKey`, because the core doesn't check it. The core provides two helpers for this.
