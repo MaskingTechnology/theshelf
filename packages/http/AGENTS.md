@@ -35,6 +35,7 @@ The memory driver must behave the same as the fetch driver, except for these acc
 - An unmapped request returns a `404` with body `Not mapped`.
 - `head` returns the mapped or `404` response without its body. The stored mapping keeps the body.
 - Keep both `clone()` calls: the one in `addMapping` protects the mapping when the caller reads the original, the one per request keeps it readable for the next.
+- Read the responses in a test that sends many requests to one mapping. After somewhere between 1,000 and 2,000 unread responses, reading the next one can hang or overflow the stack, because every `clone()` nests the stream deeper.
 - `addMapping` throws a `TypeError` for a response whose body was already read.
 - `mappings` returns the stored `Map` itself, keyed by method and URL (`GET https://example.com/`). Reading a body in it makes that mapping unusable, so `clone()` it first.
 
