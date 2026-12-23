@@ -90,6 +90,33 @@ Do not pass a `Content-Type` header with `FormData`. It is set automatically, be
 
 The result of every request is a standard [ECMAScript Response](https://developer.mozilla.org/en-US/docs/Web/API/Response) object.
 
+## Errors
+
+A response with a 4xx or 5xx status is not an error, and is returned like any other response. The errors of this package extend `HttpError`:
+
+* `CredentialsNotAllowed` - the URL contains a username or password.
+* `RequestFailed` - the request could not be sent or got no response, for example because of a refused connection, an unknown host or an invalid header value.
+
+`RequestFailed` has a `code` with the reason of the failure, such as `ECONNREFUSED`, or `undefined` when there is none. The code is also in the message. Codes are specific to the driver, so another driver can use other codes for the same failure. The original error is available as `cause`. It can contain header values, so be careful with logging it.
+
+```ts
+import { RequestFailed } from '@theshelf/http';
+
+try
+{
+    const response: Response = await http.get(url);
+}
+catch (error)
+{
+    if (error instanceof RequestFailed && error.code === 'ENOTFOUND')
+    {
+        // Handle the unknown host
+    }
+}
+```
+
+A body that cannot be converted to JSON, like an object with a circular reference, gives the original `TypeError`.
+
 ## Drivers
 
 There are two drivers available.

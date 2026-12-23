@@ -1,7 +1,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { CredentialsNotAllowed } from '../src/index.js';
+import { CredentialsNotAllowed, HttpError, RequestFailed } from '../src/index.js';
 
 import { debugSpy, errorSpy, FACTORIES, http, restoreFetch, stubFailingFetch, stubFetch, VALUES } from './fixtures/index.js';
 
@@ -207,12 +207,12 @@ describe('Http', () =>
 
         it('should pass the URL object to the logger when the request fails', async () =>
         {
-            stubFailingFetch(VALUES.FETCH_ERROR);
+            stubFailingFetch(VALUES.FETCH_ERRORS.REFUSED);
 
             const promise = http[operation](VALUES.URL_WITH_QUERY, undefined);
 
-            await expect(promise).rejects.toBe(VALUES.FETCH_ERROR);
-            expect(errorSpy).toHaveBeenCalledExactlyOnceWith(VALUES.LOG_MESSAGES[operation].ERROR, VALUES.URL_WITH_QUERY, 'failed with error', VALUES.FETCH_ERROR);
+            await expect(promise).rejects.toThrow(RequestFailed);
+            expect(errorSpy).toHaveBeenCalledExactlyOnceWith(VALUES.LOG_MESSAGES[operation].ERROR, VALUES.URL_WITH_QUERY, 'failed with error', new RequestFailed('ECONNREFUSED', { cause: VALUES.FETCH_ERRORS.REFUSED }));
             expect(errorSpy.mock.calls[0][1]).toBe(VALUES.URL_WITH_QUERY);
         });
 
@@ -225,6 +225,68 @@ describe('Http', () =>
 
             await expect(promise).rejects.toStrictEqual(new CredentialsNotAllowed());
             await expect(promise).rejects.toHaveProperty('message', expect.not.stringContaining(url.host));
+            expect(fetch).not.toHaveBeenCalled();
+        });
+    });
+
+    describe.each(['get', 'post', 'put', 'patch', 'delete', 'head'] as const)('.%s(url) failures', (operation) =>
+    {
+        it.each([
+            ['refused connection', VALUES.FETCH_ERRORS.REFUSED, 'ECONNREFUSED', 'Request failed: ECONNREFUSED'],
+            ['missing host', VALUES.FETCH_ERRORS.NOT_FOUND, 'ENOTFOUND', 'Request failed: ENOTFOUND'],
+            ['closed socket', VALUES.FETCH_ERRORS.SOCKET, 'UND_ERR_SOCKET', 'Request failed: UND_ERR_SOCKET'],
+            ['failure without a code', VALUES.FETCH_ERRORS.WITHOUT_CODE, undefined, 'Request failed']
+        ])('should reject with the code and the original error as cause for a %s', async (_, cause, code, message) =>
+        {
+            stubFailingFetch(cause);
+
+            const promise = http[operation](VALUES.URL, undefined);
+
+            await expect(promise).rejects.toStrictEqual(new RequestFailed(code, { cause }));
+            await expect(promise).rejects.toBeInstanceOf(HttpError);
+            await expect(promise).rejects.toHaveProperty('code', code);
+            await expect(promise).rejects.toHaveProperty('message', message);
+            await expect(promise).rejects.toHaveProperty('cause', cause);
+        });
+    });
+
+    describe('invalid header values', () =>
+    {
+        it.each(['get', 'delete', 'head'] as const)('should reject without repeating the value for .%s(url)', async (operation) =>
+        {
+            const promise = http[operation](VALUES.URL, VALUES.INVALID_HEADERS);
+
+            await expect(promise).rejects.toThrow(RequestFailed);
+            await expect(promise).rejects.toHaveProperty('code', undefined);
+            await expect(promise).rejects.toHaveProperty('message', 'Request failed');
+            await expect(promise).rejects.toHaveProperty('cause', expect.any(TypeError));
+        });
+
+        it.each([
+            ['post', 'a serialized', VALUES.OBJECT],
+            ['put', 'a serialized', VALUES.OBJECT],
+            ['patch', 'a serialized', VALUES.OBJECT],
+            ['post', 'an unchanged', VALUES.TEXT],
+            ['put', 'an unchanged', VALUES.TEXT],
+            ['patch', 'an unchanged', VALUES.TEXT]
+        ] as const)('should reject without repeating the value for .%s(url, body) with %s body', async (operation, _, body) =>
+        {
+            const promise = http[operation](VALUES.URL, body, VALUES.INVALID_HEADERS);
+
+            await expect(promise).rejects.toThrow(RequestFailed);
+            await expect(promise).rejects.toHaveProperty('code', undefined);
+            await expect(promise).rejects.toHaveProperty('message', 'Request failed');
+            await expect(promise).rejects.toHaveProperty('cause', expect.any(TypeError));
+        });
+    });
+
+    describe.each(['post', 'put', 'patch'] as const)('.%s(url, body) serialization', (operation) =>
+    {
+        it('should pass serialization errors through unchanged', async () =>
+        {
+            const promise = http[operation](VALUES.URL, FACTORIES.createCircularObject());
+
+            await expect(promise).rejects.toThrow(TypeError);
             expect(fetch).not.toHaveBeenCalled();
         });
     });
