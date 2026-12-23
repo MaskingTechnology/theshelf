@@ -1,7 +1,7 @@
 
 import { HttpMethods } from '../definitions/constants.js';
 import type { Driver } from '../definitions/interfaces.js';
-import type { RequestBody } from '../definitions/types.js';
+import type { PreparedRequest, RequestBody } from '../definitions/types.js';
 import RequestFailed from '../errors/RequestFailed.js';
 
 const STREAM_OPTIONS = { duplex: 'half' };
@@ -10,55 +10,52 @@ export default class Fetch implements Driver
 {
     get name() { return Fetch.name; }
 
-    get(url: URL, headers?: Record<string, string>): Promise<Response>
+    get(url: URL, request: PreparedRequest): Promise<Response>
     {
-        return this.#execute(url, { method: HttpMethods.GET, headers });
+        return this.#execute(url, { method: HttpMethods.GET, ...request });
     }
 
-    post(url: URL, body: RequestBody | undefined, headers?: Record<string, string>): Promise<Response>
+    post(url: URL, request: PreparedRequest): Promise<Response>
     {
         const options = {
             method: HttpMethods.POST,
-            headers,
-            body,
-            ...this.#getStreamOptions(body)
+            ...request,
+            ...this.#getStreamOptions(request.body)
         };
 
         return this.#execute(url, options);
     }
 
-    put(url: URL, body: RequestBody | undefined, headers?: Record<string, string>): Promise<Response>
+    put(url: URL, request: PreparedRequest): Promise<Response>
     {
         const options = {
             method: HttpMethods.PUT,
-            headers,
-            body,
-            ...this.#getStreamOptions(body)
+            ...request,
+            ...this.#getStreamOptions(request.body)
         };
 
         return this.#execute(url, options);
     }
 
-    patch(url: URL, body: RequestBody | undefined, headers?: Record<string, string>): Promise<Response>
+    patch(url: URL, request: PreparedRequest): Promise<Response>
     {
         const options = {
             method: HttpMethods.PATCH,
-            headers,
-            body,
-            ...this.#getStreamOptions(body)
+            ...request,
+            ...this.#getStreamOptions(request.body)
         };
 
         return this.#execute(url, options);
     }
 
-    delete(url: URL, headers?: Record<string, string>): Promise<Response>
+    delete(url: URL, request: PreparedRequest): Promise<Response>
     {
-        return this.#execute(url, { method: HttpMethods.DELETE, headers });
+        return this.#execute(url, { method: HttpMethods.DELETE, ...request });
     }
 
-    head(url: URL, headers?: Record<string, string>): Promise<Response>
+    head(url: URL, request: PreparedRequest): Promise<Response>
     {
-        return this.#execute(url, { method: HttpMethods.HEAD, headers });
+        return this.#execute(url, { method: HttpMethods.HEAD, ...request });
     }
 
     async #execute(url: URL, options: RequestInit): Promise<Response>

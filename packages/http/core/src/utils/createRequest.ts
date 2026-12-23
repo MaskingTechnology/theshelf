@@ -1,10 +1,5 @@
 
-import type { RequestBody } from '../definitions/types.js';
-
-type PreparedRequest = {
-    readonly body: RequestBody | undefined;
-    readonly headers: Record<string, string> | undefined;
-};
+import type { PreparedRequest, RequestBody } from '../definitions/types.js';
 
 const CONTENT_TYPE = 'Content-Type';
 const JSON_CONTENT_TYPE = 'application/json';

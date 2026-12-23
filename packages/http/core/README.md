@@ -32,30 +32,54 @@ const url = new URL('https://example.com/resource');
 // Perform a GET request
 const response: Response = await http.get(url);
 
-// Perform a GET request with optional headers
-const headers: Record<string, string> = { 'Accept': 'application/json' };
-const response: Response = await http.get(url, headers);
+// Perform a GET request with options
+const response: Response = await http.get(url, { headers, timeout });
 
-// Perform a POST request with optional headers
-const headers: Record<string, string> = { 'Accept': 'application/json' };
-const response: Response = await http.post(url, data, headers);
+// Perform a POST request with options
+const response: Response = await http.post(url, body, { headers, timeout });
 
-// Perform a PUT request with optional headers
-const headers: Record<string, string> = { 'Accept': 'application/json' };
-const response: Response = await http.put(url, data, headers);
+// Perform a PUT request with options
+const response: Response = await http.put(url, body, { headers, timeout });
 
-// Perform a PATCH request with optional headers
-const headers: Record<string, string> = { 'Accept': 'application/json' };
-const response: Response = await http.patch(url, data, headers);
+// Perform a PATCH request with options
+const response: Response = await http.patch(url, body, { headers, timeout });
 
-// Perform a DELETE request with optional headers
-const headers: Record<string, string> = { };
-const response: Response = await http.delete(url, headers);
+// Perform a DELETE request with options
+const response: Response = await http.delete(url, { headers, timeout });
 
-// Perform a HEAD request with optional headers
-const headers: Record<string, string> = { };
-const response: Response = await http.head(url, headers);
+// Perform a HEAD request with options
+const response: Response = await http.head(url, { headers, timeout });
 ```
+
+## Request options
+
+All options are optional.
+
+| Option | Type | Description |
+| --- | --- | --- |
+| `headers` | `Record<string, string>` | The headers of the request |
+| `timeout` | `number` | The time limit in milliseconds, a whole number up to 2147483647 |
+
+The type is exported as `RequestOptions`.
+
+```ts
+import type { RequestOptions } from '@theshelf/http';
+
+const options: RequestOptions = {
+    headers: { 'Accept': 'application/json' },
+    timeout: 5000
+};
+
+const response: Response = await http.get(url, options);
+```
+
+### Timeout
+
+A request that takes longer than its `timeout` fails with a `RequestFailed` error with the code `TIMEOUT`.
+
+There is no default timeout. A request without one can wait forever when the other side does not answer.
+
+With the Fetch driver, the timeout also covers reading the response body. When the time runs out after the response is returned, reading the body (for example with `response.json()`) rejects with the original `TimeoutError` instead of a `RequestFailed`.
 
 ## Credentials in URLs
 
@@ -63,7 +87,7 @@ URLs with a username or password are refused with a `RequestFailed` error. Pass 
 
 ## Request body
 
-The `post`, `put` and `patch` operations accept any value as body. The following types are sent unchanged:
+The `post`, `put` and `patch` operations take the body as second argument, before the options. Any value is accepted. The following types are sent unchanged:
 
 * `string`, including strings that already contain JSON
 * `FormData`
@@ -79,7 +103,7 @@ For values sent as JSON, the `Content-Type` header is `application/json` by defa
 
 ```ts
 const headers: Record<string, string> = { 'Content-Type': 'application/merge-patch+json' };
-const response: Response = await http.patch(url, data, headers);
+const response: Response = await http.patch(url, body, { headers });
 ```
 
 Strings are sent as `text/plain` when you pass no `Content-Type`.
@@ -94,9 +118,9 @@ The result of every request is a standard [ECMAScript Response](https://develope
 
 A response with a 4xx or 5xx status is not an error, and is returned like any other response. The errors of this package extend `HttpError`. There is one:
 
-* `RequestFailed` - the request could not be sent or got no response, for example because of a refused connection, an unknown host, an invalid header value or a URL with a username or password.
+* `RequestFailed` - the request could not be sent or got no response, for example because of a refused connection, an unknown host, an invalid header value, an invalid or expired timeout, or a URL with a username or password.
 
-`RequestFailed` has a `code` with the reason of the failure, such as `ECONNREFUSED`, or `undefined` when there is none. The code is also in the message. Codes are specific to the driver, so another driver can use other codes for the same failure. The underlying error is available as `cause`. It can contain header values, so be careful with logging it.
+`RequestFailed` has a `code` with the reason of the failure, such as `ECONNREFUSED`, or `undefined` when there is none. The code is also in the message. Codes are specific to the driver, so another driver can use other codes for the same failure. The exception is `TIMEOUT`, which is the same for every driver. The underlying error is available as `cause`. It can contain header values, so be careful with logging it.
 
 ```ts
 import { RequestFailed } from '@theshelf/http';
@@ -142,7 +166,7 @@ driver.clear();
 It behaves like the Fetch driver, except that it:
 
 * never fails a request;
-* ignores the headers and body of a request;
+* ignores the headers, body and timeout of a request, although invalid headers and timeouts are still refused;
 * treats URLs with a different fragment as different requests;
 * does not follow redirects, so map the final response;
 * leaves `response.url` empty and `response.redirected` `false`;

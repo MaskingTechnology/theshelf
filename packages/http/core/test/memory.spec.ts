@@ -24,7 +24,7 @@ describe('Memory', () =>
         {
             memoryDriver.addMapping(method, VALUES.URL, new Response(VALUES.TEXT, VALUES.RESPONSE_OPTIONS));
 
-            const response = await memoryDriver[operation](VALUES.URL, undefined);
+            const response = await memoryDriver[operation](VALUES.URL, {});
 
             expect(response.status).toBe(VALUES.RESPONSE_OPTIONS.status);
             await expect(response.text()).resolves.toBe(VALUES.TEXT);
@@ -34,7 +34,7 @@ describe('Memory', () =>
         {
             memoryDriver.addMapping(otherMethod, VALUES.URL, new Response(VALUES.TEXT));
 
-            const response = await memoryDriver[operation](VALUES.URL, undefined);
+            const response = await memoryDriver[operation](VALUES.URL, {});
 
             expect(response.status).toBe(404);
             await expect(response.text()).resolves.toBe(VALUES.NOT_MAPPED_TEXT);
@@ -57,7 +57,7 @@ describe('Memory', () =>
         memoryDriver.addMapping(HttpMethods.GET, VALUES.URL, new Response());
         memoryDriver.addMapping(HttpMethods.GET, VALUES.URL, new Response(VALUES.TEXT));
 
-        const response = await memoryDriver.get(VALUES.URL);
+        const response = await memoryDriver.get(VALUES.URL, {});
 
         expect(memoryDriver.mappings.size).toBe(1);
         await expect(response.text()).resolves.toBe(VALUES.TEXT);
@@ -67,9 +67,9 @@ describe('Memory', () =>
     {
         memoryDriver.addMapping(HttpMethods.GET, VALUES.URL, new Response(VALUES.TEXT));
 
-        const first = await memoryDriver.get(VALUES.URL);
+        const first = await memoryDriver.get(VALUES.URL, {});
         await first.text();
-        const second = await memoryDriver.get(VALUES.URL);
+        const second = await memoryDriver.get(VALUES.URL, {});
 
         await expect(second.text()).resolves.toBe(VALUES.TEXT);
     });
@@ -80,7 +80,7 @@ describe('Memory', () =>
         memoryDriver.addMapping(HttpMethods.GET, VALUES.URL, original);
 
         await original.text();
-        const response = await memoryDriver.get(VALUES.URL);
+        const response = await memoryDriver.get(VALUES.URL, {});
 
         await expect(response.text()).resolves.toBe(VALUES.TEXT);
     });
@@ -109,7 +109,7 @@ describe('Memory', () =>
     {
         memoryDriver.addMapping(HttpMethods.GET, VALUES.URL, new Response(VALUES.TEXT));
 
-        const response = await memoryDriver.get(new URL(VALUES.URL));
+        const response = await memoryDriver.get(new URL(VALUES.URL), {});
 
         await expect(response.text()).resolves.toBe(VALUES.TEXT);
     });
@@ -118,7 +118,7 @@ describe('Memory', () =>
     {
         memoryDriver.addMapping(HttpMethods.GET, VALUES.URL, new Response(VALUES.TEXT));
 
-        const response = await memoryDriver.get(VALUES.URL_WITH_QUERY);
+        const response = await memoryDriver.get(VALUES.URL_WITH_QUERY, {});
 
         expect(response.status).toBe(404);
     });
@@ -127,7 +127,7 @@ describe('Memory', () =>
     {
         memoryDriver.addMapping(HttpMethods.HEAD, VALUES.URL, new Response(VALUES.TEXT, VALUES.RESPONSE_OPTIONS));
 
-        const response = await memoryDriver.head(VALUES.URL);
+        const response = await memoryDriver.head(VALUES.URL, {});
 
         expect(response.status).toBe(VALUES.RESPONSE_OPTIONS.status);
         expect(response.statusText).toBe(VALUES.RESPONSE_OPTIONS.statusText);
@@ -138,7 +138,7 @@ describe('Memory', () =>
 
     it('should return an unmapped HEAD response without a body', async () =>
     {
-        const response = await memoryDriver.head(VALUES.URL);
+        const response = await memoryDriver.head(VALUES.URL, {});
 
         expect(response.status).toBe(404);
         expect(response.headers.get('Content-Type')).toBe(VALUES.CONTENT_TYPES.TEXT);

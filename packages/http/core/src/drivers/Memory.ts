@@ -4,7 +4,7 @@
 import { HttpMethods } from '../definitions/constants.js';
 import type { HttpMethod } from '../definitions/constants.js';
 import type { Driver } from '../definitions/interfaces.js';
-import type { RequestBody } from '../definitions/types.js';
+import type { PreparedRequest } from '../definitions/types.js';
 
 const STATUS_NOT_FOUND = 404;
 
@@ -23,32 +23,32 @@ export default class Memory implements Driver
         this.#mappings.set(id, response.clone());
     }
 
-    async get(url: URL, headers?: Record<string, string>): Promise<Response>
+    async get(url: URL, request: PreparedRequest): Promise<Response>
     {
         return this.#getResponse(HttpMethods.GET, url);
     }
 
-    async post(url: URL, body: RequestBody | undefined, headers?: Record<string, string>): Promise<Response>
+    async post(url: URL, request: PreparedRequest): Promise<Response>
     {
         return this.#getResponse(HttpMethods.POST, url);
     }
 
-    async put(url: URL, body: RequestBody | undefined, headers?: Record<string, string>): Promise<Response>
+    async put(url: URL, request: PreparedRequest): Promise<Response>
     {
         return this.#getResponse(HttpMethods.PUT, url);
     }
 
-    async patch(url: URL, body: RequestBody | undefined, headers?: Record<string, string>): Promise<Response>
+    async patch(url: URL, request: PreparedRequest): Promise<Response>
     {
         return this.#getResponse(HttpMethods.PATCH, url);
     }
 
-    async delete(url: URL, headers?: Record<string, string>): Promise<Response>
+    async delete(url: URL, request: PreparedRequest): Promise<Response>
     {
         return this.#getResponse(HttpMethods.DELETE, url);
     }
 
-    async head(url: URL, headers?: Record<string, string>): Promise<Response>
+    async head(url: URL, request: PreparedRequest): Promise<Response>
     {
         const response = this.#getResponse(HttpMethods.HEAD, url);
 

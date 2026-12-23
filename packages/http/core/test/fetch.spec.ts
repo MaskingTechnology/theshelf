@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { HttpError, RequestFailed } from '../src/index.js';
 
-import { FACTORIES, fetchDriver, restoreFetch, stubFailingFetch, stubFetch, VALUES } from './fixtures/index.js';
+import { FACTORIES, fetchDriver, restoreFetch, stubFailingFetch, stubFetch, stubUnansweredFetch, VALUES } from './fixtures/index.js';
 
 beforeEach(() =>
 {
@@ -24,7 +24,7 @@ describe('Fetch', () =>
 
     it.each(['get', 'delete', 'head'] as const)('should send the method, URL and headers for .%s()', async (operation) =>
     {
-        const response = await fetchDriver[operation](VALUES.URL_WITH_QUERY, VALUES.HEADERS);
+        const response = await fetchDriver[operation](VALUES.URL_WITH_QUERY, { headers: VALUES.HEADERS });
 
         expect(response.headers.get('X-Method')).toBe(operation.toUpperCase());
         expect(response.headers.get('X-URL')).toBe(VALUES.URL_WITH_QUERY.href);
@@ -36,7 +36,7 @@ describe('Fetch', () =>
     {
         it('should send the method, URL, headers and body', async () =>
         {
-            const response = await fetchDriver[operation](VALUES.URL_WITH_QUERY, VALUES.TEXT, VALUES.HEADERS);
+            const response = await fetchDriver[operation](VALUES.URL_WITH_QUERY, { body: VALUES.TEXT, headers: VALUES.HEADERS });
 
             expect(response.headers.get('X-Method')).toBe(operation.toUpperCase());
             expect(response.headers.get('X-URL')).toBe(VALUES.URL_WITH_QUERY.href);
@@ -46,7 +46,7 @@ describe('Fetch', () =>
 
         it('should set the duplex option for readable streams', async () =>
         {
-            const response = await fetchDriver[operation](VALUES.URL, FACTORIES.createStream());
+            const response = await fetchDriver[operation](VALUES.URL, { body: FACTORIES.createStream() });
 
             expect(fetch).toHaveBeenCalledExactlyOnceWith(VALUES.URL, expect.objectContaining({ duplex: 'half' }));
             await expect(response.text()).resolves.toBe(VALUES.TEXT);
@@ -54,15 +54,27 @@ describe('Fetch', () =>
 
         it('should not set the duplex option for other bodies', async () =>
         {
-            await fetchDriver[operation](VALUES.URL, VALUES.TEXT);
+            await fetchDriver[operation](VALUES.URL, { body: VALUES.TEXT });
 
             expect(fetch).toHaveBeenCalledExactlyOnceWith(VALUES.URL, expect.not.objectContaining({ duplex: 'half' }));
         });
     });
 
+    it.each(['get', 'post', 'put', 'patch', 'delete', 'head'] as const)('should stop .%s() when the signal is aborted', async (operation) =>
+    {
+        stubUnansweredFetch();
+        const controller = new AbortController();
+
+        const promise = fetchDriver[operation](VALUES.URL, { signal: controller.signal });
+        controller.abort(VALUES.ABORT_ERROR);
+
+        await expect(promise).rejects.toThrow(RequestFailed);
+        await expect(promise).rejects.toHaveProperty('cause', VALUES.ABORT_ERROR);
+    });
+
     it('should leave the content type of form data with its boundary to fetch', async () =>
     {
-        const response = await fetchDriver.post(VALUES.URL, FACTORIES.createFormData());
+        const response = await fetchDriver.post(VALUES.URL, { body: FACTORIES.createFormData() });
 
         const formData = await response.formData();
 
@@ -78,7 +90,7 @@ describe('Fetch', () =>
         {
             stubFailingFetch(cause);
 
-            const promise = fetchDriver.get(VALUES.URL);
+            const promise = fetchDriver.get(VALUES.URL, {});
 
             await expect(promise).rejects.toStrictEqual(new RequestFailed(code, { cause }));
             await expect(promise).rejects.toBeInstanceOf(HttpError);
@@ -88,7 +100,7 @@ describe('Fetch', () =>
 
         it('should reject an invalid header without repeating its value', async () =>
         {
-            const promise = fetchDriver.get(VALUES.URL, VALUES.INVALID_HEADERS);
+            const promise = fetchDriver.get(VALUES.URL, { headers: VALUES.INVALID_HEADERS });
 
             await expect(promise).rejects.toThrow(RequestFailed);
             await expect(promise).rejects.toMatchObject({ code: undefined, message: 'Request failed', cause: expect.any(TypeError) });

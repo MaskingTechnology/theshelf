@@ -42,6 +42,7 @@ export const VALUES =
         WITHOUT_CODE: createFetchError('bad port')
     },
     DRIVER_ERROR: new Error('Driver failed'),
+    ABORT_ERROR: new Error('Aborted'),
     CREDENTIALS_ERROR: new Error('Credentials not allowed in URL'),
     LOG_MESSAGES: {
         get: { DEBUG: 'Getting', ERROR: 'Get' },
@@ -64,6 +65,9 @@ export const VALUES =
     HEADERS: { Accept: 'application/json' },
     PREPARED_HEADERS: { 'accept': 'application/json', 'content-type': 'application/json' },
     INVALID_HEADERS: { Authorization: 'secret\nvalue' },
+    TIMEOUT: 10,
+    LONG_TIMEOUT: 60_000,
+    INVALID_TIMEOUT: -1,
     RESPONSE_OPTIONS: { status: 202, statusText: 'Accepted', headers: { ETag: '"123"' } },
     SEARCH_PARAMS: new URLSearchParams({ name: TEXT }),
     BLOB: new Blob([TEXT]),
