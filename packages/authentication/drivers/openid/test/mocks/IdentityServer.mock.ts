@@ -46,6 +46,7 @@ export class IdentityServerMock
     #acceptsRevocations = true;
     #acceptsUserInfoRequests = true;
     #revokedTokens: string[] = [];
+    #pushedRequestInterruption?: () => Promise<void>;
 
     constructor(client: Client, userInfo: UserInfo, tokenLifetime: number)
     {
@@ -94,6 +95,7 @@ export class IdentityServerMock
         this.#acceptsRevocations = true;
         this.#acceptsUserInfoRequests = true;
         this.#revokedTokens = [];
+        this.#pushedRequestInterruption = undefined;
     }
 
     overrideNonce(nonce: string): void
@@ -119,6 +121,12 @@ export class IdentityServerMock
     disablePushedRequests(): void
     {
         this.#supportsPushedRequests = false;
+    }
+
+    // Runs the action while the driver waits for the response
+    interruptPushedRequests(action: () => Promise<void>): void
+    {
+        this.#pushedRequestInterruption = action;
     }
 
     withholdRefreshTokens(): void
@@ -190,6 +198,11 @@ export class IdentityServerMock
         for await (const chunk of request)
         {
             chunks.push(chunk);
+        }
+
+        if (request.url === '/par')
+        {
+            await this.#pushedRequestInterruption?.();
         }
 
         const parameters = new URLSearchParams(Buffer.concat(chunks).toString());

@@ -123,6 +123,10 @@ export default class OpenID implements Driver
 
         const clientConfiguration = this.#getClientConfiguration();
         const redirectTo = await this.#requestLoginUrl(clientConfiguration, parameters);
+
+        // The driver can be disconnected while waiting for the IDP
+        this.#validateConnection();
+
         const loginKey = this.#createLoginKey();
         const secret: Secret = { codeVerifier, nonce, loginKey };
         
@@ -253,6 +257,14 @@ export default class OpenID implements Driver
         }
 
         return this.#clientConfiguration;
+    }
+
+    #validateConnection(): void
+    {
+        if (this.connected === false)
+        {
+            throw new NotConnected('OpenID client not connected');
+        }
     }
 
     #getRequestOptions(): DiscoveryRequestOptions

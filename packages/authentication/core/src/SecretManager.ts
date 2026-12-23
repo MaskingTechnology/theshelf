@@ -60,8 +60,6 @@ export default class SecretManager<T>
 
     stop(): void
     {
-        if (this.#cleanupInterval === undefined) return;
-
         clearInterval(this.#cleanupInterval);
 
         this.#cache.clear();

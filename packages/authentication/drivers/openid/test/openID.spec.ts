@@ -182,6 +182,31 @@ describe('OpenID', () =>
 
             await expect(promise).rejects.toStrictEqual(new LoginFailed('Login request failed: invalid_client', expect.objectContaining({ error: 'invalid_client' })));
         });
+
+        it('should NOT give a login URL when disconnected in the meantime', async () =>
+        {
+            const driver = await DRIVERS.connected();
+            identityServer.interruptPushedRequests(() => driver.disconnect());
+
+            const promise = driver.getLoginUrl(VALUES.ORIGIN);
+
+            await expect(promise).rejects.toStrictEqual(new NotConnected('OpenID client not connected'));
+        });
+
+        it('should give a usable login URL when reconnected in the meantime', async () =>
+        {
+            const driver = await DRIVERS.connected();
+            identityServer.interruptPushedRequests(async () =>
+            {
+                await driver.disconnect();
+                await driver.connect();
+            });
+
+            const { url, loginKey } = await driver.getLoginUrl(VALUES.ORIGIN);
+            const session = await driver.login(VALUES.ORIGIN, identityServer.authorize(url), loginKey);
+
+            expect(session.identity).toEqual(VALUES.IDENTITY);
+        });
     });
 
     describe('.login(origin, data, loginKey)', () =>

@@ -119,5 +119,15 @@ describe('SecretManager', () =>
 
             expect(secretManager.get(VALUES.KEYS.FIRST)).toBeUndefined();
         });
+
+        it('should delete all secrets when stopped without being started', () =>
+        {
+            const secretManager = new SecretManager();
+            secretManager.set(VALUES.KEYS.FIRST, VALUES.SECRET);
+
+            secretManager.stop();
+
+            expect(secretManager.get(VALUES.KEYS.FIRST)).toBeUndefined();
+        });
     });
 });
