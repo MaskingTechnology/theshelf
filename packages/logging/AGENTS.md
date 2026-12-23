@@ -16,7 +16,8 @@ Every other facade, and `ConnectionManager`, takes an optional `Logger` and call
 - `for(source)` returns a new `Logger` with a nested source (`Unknown.CacheStore.Memory`) and a **copy** of the current log level. Set `logLevel` before passing a logger to facades; later changes do not reach existing children.
 - Filtering happens in `Logger`, not in drivers, and relies on the numeric order of `LogLevels`. Keep it ascending by severity. `fatal` and `log` are never filtered.
 - Drivers receive a `Log` with everything already formatted, including the timestamp.
-- Arrays are space-joined, not JSON. Other objects go through `JSON.stringify`, which throws on circular structures and nested `BigInt`, and turns a nested `Error` into `{}`.
+- Arrays are space-joined, not JSON. Other objects go through `JSON.stringify`, which turns a nested `Error` into `{}`.
+- Formatting (`core/src/utils/interpretValue.ts`) must never throw, because that would break the operation around the log line. A circular reference becomes `[Circular]`, a nested `BigInt` a string, and an object that cannot be serialized `[Unserializable]`.
 - `LogError` is exported but never thrown.
 
 ## Drivers

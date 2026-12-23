@@ -179,5 +179,49 @@ describe('Logger', () =>
             expect(logs[0].message).toEqual(RESULTS.ERROR_STACK);
             expect(logs[1].message).toEqual(RESULTS.ERROR_MESSAGE);
         });
+
+        it('should mark circular references', async () =>
+        {
+            await logger.info(VALUES.CIRCULAR_OBJECT);
+            await logger.info(VALUES.CIRCULAR_ARRAY);
+
+            const logs = driver.logs;
+
+            expect(logs).toHaveLength(2);
+            expect(logs[0].message).toEqual(RESULTS.CIRCULAR_OBJECT);
+            expect(logs[1].message).toEqual(RESULTS.CIRCULAR_ARRAY);
+        });
+
+        it('should convert repeated references that are not circular', async () =>
+        {
+            await logger.info(VALUES.REPEATED_OBJECT);
+            await logger.info(VALUES.REPEATED_ARRAY);
+
+            const logs = driver.logs;
+
+            expect(logs).toHaveLength(2);
+            expect(logs[0].message).toEqual(RESULTS.REPEATED_OBJECT);
+            expect(logs[1].message).toEqual(RESULTS.REPEATED_ARRAY);
+        });
+
+        it('should convert a nested bigint value', async () =>
+        {
+            await logger.info(VALUES.NESTED_BIGINT);
+
+            const logs = driver.logs;
+
+            expect(logs).toHaveLength(1);
+            expect(logs[0].message).toEqual(RESULTS.NESTED_BIGINT);
+        });
+
+        it('should replace a value that cannot be serialized', async () =>
+        {
+            await logger.info(VALUES.THROWING_OBJECT);
+
+            const logs = driver.logs;
+
+            expect(logs).toHaveLength(1);
+            expect(logs[0].message).toEqual(RESULTS.THROWING_OBJECT);
+        });
     });
 });

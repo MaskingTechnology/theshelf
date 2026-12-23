@@ -78,6 +78,8 @@ Currently, the logger has support for the following types of values:
 * Arrays (all values will be interpreted and concatenated with a space between them)
 * Objects (will be stringified)
 
+Logging a value never throws. Circular references are logged as `[Circular]`, and objects that cannot be serialized as `[Unserializable]`.
+
 In case multiple messages are given, they will be concatenated with a space between them.
 
 ## Drivers

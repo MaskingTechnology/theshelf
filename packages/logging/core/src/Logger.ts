@@ -4,6 +4,8 @@ import type { LogLevel } from './definitions/constants.js';
 import type { Driver } from './definitions/interfaces.js';
 import type { Log } from './definitions/types.js';
 
+import interpretValue from './utils/interpretValue.js';
+
 export default class Logger
 {
     readonly #driver: Driver;
@@ -108,38 +110,6 @@ export default class Logger
 
     #createMessage(messages: unknown[]): string
     {
-        return messages.map(message => this.#interpretValue(message)).join(' ');
-    }
-
-    #interpretValue(value: unknown): string
-    {
-        switch (typeof value)
-        {
-            case 'string': return value;
-            case 'object': return this.#interpretObject(value);
-            case 'undefined': return 'undefined';
-            case 'function': return 'function';
-            default: return String(value);
-        }
-    }
-
-    #interpretObject(object: unknown): string
-    {
-        if (object === null)
-        {
-            return 'null';
-        }
-
-        if (Array.isArray(object))
-        {
-            return object.map(value => this.#interpretValue(value)).join(' ');
-        }
-
-        if (object instanceof Error)
-        {
-            return object.stack ?? object.message;
-        }
-
-        return JSON.stringify(object);
+        return messages.map(message => interpretValue(message)).join(' ');
     }
 }
