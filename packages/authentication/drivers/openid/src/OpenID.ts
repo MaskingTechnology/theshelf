@@ -147,10 +147,11 @@ export default class OpenID implements Driver
         const userInfo = await this.#requestUserInfo(clientConfiguration, access_token, sub);
 
         const identity: Identity = {
-            name: userInfo.name as string,
+            subject: sub,
+            name: userInfo.name,
             nickname: userInfo.nickname,
             picture: userInfo.picture,
-            email: userInfo.email as string,
+            email: userInfo.email,
             email_verified: this.#isVerified(userInfo.email_verified)
         };
 
@@ -170,8 +171,12 @@ export default class OpenID implements Driver
             throw new RefreshFailed('Missing refresh token');
         }
 
+        const subject = this.#getSubject(session);
+
         const config = this.#getClientConfiguration();
         const tokens = await this.#requestRefresh(config, session.refreshToken);
+
+        this.#validateSubject(tokens, subject);
 
         const expires = this.#getRefreshedExpiration(tokens);
 
@@ -308,6 +313,32 @@ export default class OpenID implements Driver
         }
 
         return claims;
+    }
+
+    #getSubject(session: Session): string
+    {
+        // Applications can have stored sessions from before the subject existed
+
+        const subject = session.identity.subject as string | undefined;
+
+        if (subject === undefined)
+        {
+            throw new RefreshFailed('Missing subject');
+        }
+
+        return subject;
+    }
+
+    #validateSubject(tokens: Tokens, expected: string): void
+    {
+        // An IDP may leave out the ID token when refreshing, and then there is nothing to compare
+
+        const claims = tokens.claims();
+
+        if (claims !== undefined && claims.sub !== expected)
+        {
+            throw new RefreshFailed('Invalid subject');
+        }
     }
 
     #isVerified(claim: unknown): boolean

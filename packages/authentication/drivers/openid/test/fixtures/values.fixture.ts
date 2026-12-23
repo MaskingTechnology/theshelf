@@ -28,11 +28,32 @@ export const VALUES =
 
     IDENTITY:
     {
+        subject: 'user-id',
         name: 'John Doe',
         nickname: 'johnny',
         picture: 'https://idp.example.com/john.png',
         email: 'john@example.com',
         email_verified: true
+    },
+
+    // Overrides the optional claims of the user info
+    MISSING_CLAIMS:
+    {
+        name: undefined,
+        nickname: undefined,
+        picture: undefined,
+        email: undefined,
+        email_verified: undefined
+    },
+
+    IDENTITY_WITHOUT_CLAIMS:
+    {
+        subject: 'user-id',
+        name: undefined,
+        nickname: undefined,
+        picture: undefined,
+        email: undefined,
+        email_verified: false
     },
 
     EMAIL_VERIFICATIONS:
@@ -45,6 +66,8 @@ export const VALUES =
     ],
 
     REQUESTER: { id: 'requester-id' },
+
+    OTHER_SUBJECT: 'other-user-id',
 
     UNKNOWN_NONCE: 'unknown-nonce',
     UNKNOWN_LOGIN_KEY: 'unknown-login-key',

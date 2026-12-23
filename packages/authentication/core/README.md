@@ -166,17 +166,28 @@ type Session = {
 
 Every session has a unique key that will be provided to external clients. This key is an unrelated hash value that contains no session information. It's only used for referencing and storage. The key isn't set by the driver, but by the application.
 
-The requester represents the actual logged in user retrieved from the identity information (email), and can be stored in the session for quick reference. The full Identity structure looks like this.
+The requester represents the actual logged in user retrieved from the identity information (the `subject`), and can be stored in the session for quick reference. The full Identity structure looks like this.
 
 ```ts
 type Identity = {
-    name: string;
+    subject: string;
+    name: string | undefined;
     nickname: string | undefined;
     picture: string | undefined;
-    email: string;
+    email: string | undefined;
     email_verified: boolean;
 };
 ```
+
+Use the `subject` to identify a user, not the `email`. An email address can change or be given to someone else, while the subject stays the same.
+
+* A subject is only unique within one identity provider. Store it together with the provider when your application uses more than one.
+* It's case-sensitive and has no fixed format, so store and compare it exactly as given.
+* Some providers give the same user a different subject per registered application (client), so it can change when you register a new one.
+
+Sessions that were stored before the `subject` existed can't be refreshed. `refresh` throws `RefreshFailed` for them, so those users have to log in again.
+
+The `name`, `nickname`, `picture` and `email` are `undefined` when the identity provider doesn't provide them. A missing email verification gives `false`.
 
 The access and refresh tokens can be of any type, but is always represented as string. This depends on the configured implementation. In most cases this will be a JWT. The refresh token is optional, because not every IDP provides one.
 

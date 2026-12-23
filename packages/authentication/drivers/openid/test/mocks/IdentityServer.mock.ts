@@ -36,6 +36,7 @@ export class IdentityServerMock
 
     #issuer = '';
     #nonce?: string;
+    #subject?: string;
     #claims: Record<string, unknown> = {};
     #supportsPushedRequests = true;
     #issuesRefreshTokens = true;
@@ -82,6 +83,7 @@ export class IdentityServerMock
         this.#refreshTokens.clear();
 
         this.#nonce = undefined;
+        this.#subject = undefined;
         this.#claims = {};
         this.#supportsPushedRequests = true;
         this.#issuesRefreshTokens = true;
@@ -95,6 +97,11 @@ export class IdentityServerMock
     overrideNonce(nonce: string): void
     {
         this.#nonce = nonce;
+    }
+
+    overrideSubject(subject: string): void
+    {
+        this.#subject = subject;
     }
 
     overrideUserInfo(claims: Record<string, unknown>): void
@@ -339,7 +346,7 @@ export class IdentityServerMock
         {
             iss: this.#issuer,
             aud: this.#client.id,
-            sub: this.#userInfo.sub,
+            sub: this.#subject ?? this.#userInfo.sub,
             exp: iat + this.#tokenLifetime,
             iat,
             nonce

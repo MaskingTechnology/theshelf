@@ -3,6 +3,7 @@ import type { Identity, Session } from '../../src/index.js';
 
 const IDENTITY: Identity =
 {
+    subject: 'user-id',
     name: 'John Doe',
     nickname: 'johnny',
     picture: 'https://idp.example.com/john.png',

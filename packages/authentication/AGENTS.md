@@ -16,8 +16,11 @@ Specifics of the authentication concern. Shared conventions are in the root [AGE
 - `state` is a random payload plus an HMAC-SHA512 signature made with `signingSecret`.
 - The PKCE verifier, nonce and login key are kept per `state` in the core's `SecretManager`, so the process that produced the login URL must also handle the login.
 - `login` throws `LoginExpired` only for a correctly signed `state` without a secret, because applications restart the login on it. An invalid `state`, or a missing or different login key, stays a plain `LoginFailed`. A rejected login key also uses up the pending login.
+- `login` sets `subject` to the `sub` claim of the ID token. It is only unique within one IDP.
+- `login` succeeds when the IDP leaves out `name`, `nickname`, `picture` or `email`; they are then `undefined` in the identity.
 - `login` sets `email_verified` to `true` only for the claim `true` or `'true'`, because an IDP may send it as a string. Anything else, including a missing claim, gives `false`.
 - `refresh` keeps `id`, `requester` and `identity`, but not `key`. The refresh token is replaced when the IDP sends a new one, and kept otherwise.
+- `refresh` throws `RefreshFailed` when the new ID token has another `sub` than the session, or when the session has no `subject` because the application stored it before that field existed. Without a new ID token there is nothing to compare, and the refresh succeeds.
 - `refresh` takes `expires` from the ID token. An IDP may leave that out when refreshing; then the access token lifetime (`expires_in`) is used, and without that it throws `RefreshFailed`.
 - `logout` ignores revocation failures (`Promise.allSettled`).
 - Errors from `openid-client` are wrapped with the original as `cause`: in `LoginFailed` by `getLoginUrl` and `login`, and in `RefreshFailed` by `refresh`. Drivers never throw `AuthenticationError` itself, because it is only the base class. The message holds only the error code. `connect` does not wrap them.

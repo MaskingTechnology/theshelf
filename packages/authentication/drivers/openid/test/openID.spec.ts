@@ -1,6 +1,7 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
+import type { Identity } from '@theshelf/authentication';
 import { LoginExpired, LoginFailed, NotConnected, RefreshFailed } from '@theshelf/authentication';
 
 import { DRIVERS, identityServer, VALUES } from './fixtures/index.js';
@@ -177,6 +178,15 @@ describe('OpenID', () =>
             const [, session] = await DRIVERS.loggedIn();
 
             expect(session.refreshToken).toBeUndefined();
+        });
+
+        it('should create a session when the identity provider leaves out the optional claims', async () =>
+        {
+            identityServer.overrideUserInfo(VALUES.MISSING_CLAIMS);
+
+            const [, session] = await DRIVERS.loggedIn();
+
+            expect(session.identity).toStrictEqual(VALUES.IDENTITY_WITHOUT_CLAIMS);
         });
 
         it.each(VALUES.EMAIL_VERIFICATIONS)('should convert email verification claim %j to %j', async (claim, expected) =>
@@ -423,6 +433,26 @@ describe('OpenID', () =>
             const promise = driver.refresh({ ...session, refreshToken: undefined });
 
             await expect(promise).rejects.toStrictEqual(new RefreshFailed('Missing refresh token'));
+        });
+
+        it('should NOT refresh a session with the ID token of another subject', async () =>
+        {
+            const [driver, session] = await DRIVERS.loggedIn();
+            identityServer.overrideSubject(VALUES.OTHER_SUBJECT);
+
+            const promise = driver.refresh(session);
+
+            await expect(promise).rejects.toStrictEqual(new RefreshFailed('Invalid subject'));
+        });
+
+        it('should NOT refresh a stored session without a subject', async () =>
+        {
+            const [driver, session] = await DRIVERS.loggedIn();
+            const identity = { ...session.identity, subject: undefined } as unknown as Identity;
+
+            const promise = driver.refresh({ ...session, identity });
+
+            await expect(promise).rejects.toStrictEqual(new RefreshFailed('Missing subject'));
         });
 
         it('should NOT refresh a session with a rejected refresh token', async () =>

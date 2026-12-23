@@ -1,9 +1,10 @@
 
 type Identity = {
-    name: string;
+    subject: string;
+    name: string | undefined;
     nickname: string | undefined;
     picture: string | undefined;
-    email: string;
+    email: string | undefined;
     email_verified: boolean;
 };
 
