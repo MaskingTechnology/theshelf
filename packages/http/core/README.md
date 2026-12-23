@@ -22,6 +22,15 @@ const http = new Http(driver);
 // Perform operations with the http instance
 ```
 
+Optionally, pass a logger from `@theshelf/logging` as second argument. Without it, nothing is logged.
+
+```ts
+import Logger, { ConsoleDriver } from '@theshelf/logging';
+
+const logger = new Logger(new ConsoleDriver());
+const http = new Http(driver, logger);
+```
+
 ## Operations
 
 All operations take a [URL](https://developer.mozilla.org/en-US/docs/Web/API/URL) object. Strings are not accepted.
@@ -164,7 +173,7 @@ This driver implements the [Node.js fetch](https://nodejs.org/api/globals.html#f
 
 ### Memory
 
-In-memory http client (suited for testing). It doesn't have any configuration options, but has additional operations. It only returns the responses that are mapped. A mapping matches on the method and the `URL`, including the query string and the fragment. A request without a mapping gives a `404` response.
+In-memory http client (suited for testing). It doesn't have any configuration options, but has additional operations. It only returns the responses that are mapped. A mapping matches on the method and the `URL`, including the query string and the fragment. A request without a mapping gives a `404` response with the body `Not mapped`, or without a body for `head`.
 
 ```ts
 // Add a mapping, or replace the one with the same method and URL
