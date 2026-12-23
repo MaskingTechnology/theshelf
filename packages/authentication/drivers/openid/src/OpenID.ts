@@ -5,7 +5,7 @@ import type { Configuration, DiscoveryRequestOptions, IDToken, TokenEndpointResp
 import { AuthorizationResponseError, ResponseBodyError, allowInsecureRequests, authorizationCodeGrant, buildAuthorizationUrl, buildAuthorizationUrlWithPAR, calculatePKCECodeChallenge, discovery, fetchUserInfo, randomNonce, randomPKCECodeVerifier, refreshTokenGrant, tokenRevocation } from 'openid-client';
 
 import type { Driver, Identity, LoginRequest, Session } from '@theshelf/authentication';
-import { LoginExpired, LoginFailed, NotConnected, RefreshFailed, SecretManager, generateId } from '@theshelf/authentication';
+import { InvalidRedirectPath, LoginExpired, LoginFailed, NotConnected, RefreshFailed, SecretManager, generateId } from '@theshelf/authentication';
 
 type ResponseType = 'code';
 type ResponseMode = 'query' | 'form_post';
@@ -38,6 +38,7 @@ const URL_ENCODING = 'base64url';
 const STATE_PAYLOAD_SIZE = 64;
 const LOGIN_KEY_SIZE = 32;
 const MILLISECONDS_PER_SECOND = 1_000;
+const REDIRECT_PATH_EXCLUSIONS = /[?#]/;
 const SAFE_ERROR_CODE = /^[\w.-]{1,64}$/;
 
 export default class OpenID implements Driver
@@ -49,6 +50,8 @@ export default class OpenID implements Driver
 
     constructor(configuration: OpenIDConfiguration)
     {
+        this.#validateRedirectPath(configuration.redirectPath);
+
         this.#configuration = configuration;
 
         this.#secretManager = new SecretManager(configuration.ttl);
@@ -212,6 +215,14 @@ export default class OpenID implements Driver
         }
 
         await Promise.allSettled(revocations);
+    }
+
+    #validateRedirectPath(path: string): void
+    {
+        if (REDIRECT_PATH_EXCLUSIONS.test(path))
+        {
+            throw new InvalidRedirectPath(path);
+        }
     }
 
     #getClientConfiguration(): Configuration

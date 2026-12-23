@@ -2,7 +2,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import type { Identity } from '@theshelf/authentication';
-import { LoginExpired, LoginFailed, NotConnected, RefreshFailed } from '@theshelf/authentication';
+import { InvalidRedirectPath, LoginExpired, LoginFailed, NotConnected, RefreshFailed } from '@theshelf/authentication';
 
 import { DRIVERS, identityServer, VALUES } from './fixtures/index.js';
 
@@ -23,6 +23,17 @@ beforeEach(() =>
 
 describe('OpenID', () =>
 {
+    describe('configuration', () =>
+    {
+        it.each(VALUES.INVALID_REDIRECT_PATHS)('should NOT accept redirect path %s', (redirectPath) =>
+        {
+            const create = () => DRIVERS.disconnected({ redirectPath });
+
+            expect(create).toThrow(new InvalidRedirectPath(redirectPath));
+            expect(create).toThrow(InvalidRedirectPath);
+        });
+    });
+
     describe('connection', () =>
     {
         it('should connect and disconnect', async () =>

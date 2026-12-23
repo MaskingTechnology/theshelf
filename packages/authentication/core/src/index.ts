@@ -3,6 +3,7 @@ export type { Driver } from './definitions/interfaces.js';
 export type { Identity, LoginRequest, Session } from './definitions/types.js';
 
 export { default as AuthenticationError } from './errors/AuthenticationError.js';
+export { default as InvalidRedirectPath } from './errors/InvalidRedirectPath.js';
 export { default as NotConnected } from './errors/NotConnected.js';
 export { default as LoginFailed } from './errors/LoginFailed.js';
 export { default as LoginExpired } from './errors/LoginExpired.js';

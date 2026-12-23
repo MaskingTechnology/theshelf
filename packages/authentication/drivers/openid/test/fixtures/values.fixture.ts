@@ -4,6 +4,7 @@ export const VALUES =
     ORIGIN: 'https://application.example.com',
     REDIRECT_PATH: '/login',
     REDIRECT_URL: 'https://application.example.com/login',
+    INVALID_REDIRECT_PATHS: ['/login?idp=main', '/login?', '/login#main', '/login#'],
     SCOPE: 'openid profile email',
 
     CLIENT: { id: 'client-id', secret: 'client-secret' },

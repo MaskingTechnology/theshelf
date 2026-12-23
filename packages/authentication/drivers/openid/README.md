@@ -30,7 +30,7 @@ type OpenIDConfiguration = {
     issuer: string; // URL to the provider
     clientId: string; // provided by the provider
     clientSecret: string; // provided by the provider
-    redirectPath: string; // e.g. "/login", resolved against the origin
+    redirectPath: string; // e.g. "/login", resolved against the origin, without a query or fragment
     signingSecret: string; // a high entropy string for hmac
     responseType?: 'code'; // defaults to 'code'
     responseMode?: 'query' | 'form_post'; // defaults to 'form_post'
@@ -38,6 +38,8 @@ type OpenIDConfiguration = {
     ttl?: number; // lifetime of a pending login in milliseconds, defaults to 3600000 (1 hour)
 };
 ```
+
+The `redirectPath` can't have a query string or fragment (such as `/login?idp=main` or `/login#main`), because the provider would reject every login. The constructor throws `InvalidRedirectPath` for these.
 
 A login must be completed by the same process that created the login URL, because the pending login secrets are kept in memory. When the secrets are gone (the `ttl` has passed, the process restarted, or the login was already handled), `login` throws `LoginExpired`.
 
