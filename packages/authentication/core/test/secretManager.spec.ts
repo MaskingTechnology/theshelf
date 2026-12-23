@@ -109,6 +109,33 @@ describe('SecretManager', () =>
             expect(vi.getTimerCount()).toBe(0);
         });
 
+        it('should delete expired secrets periodically', () =>
+        {
+            const secretManager = new SecretManager(VALUES.TTLS.POSITIVE);
+            secretManager.start();
+            secretManager.set(VALUES.KEYS.FIRST, VALUES.SECRET);
+
+            vi.advanceTimersByTime(VALUES.CLEANUP_INTERVAL - 1);
+
+            expect(secretManager.size).toBe(1);
+
+            vi.advanceTimersByTime(1);
+
+            expect(secretManager.size).toBe(0);
+        });
+
+        it('should NOT delete valid secrets periodically', () =>
+        {
+            const secretManager = new SecretManager(VALUES.TTLS.DEFAULT);
+            secretManager.start();
+            secretManager.set(VALUES.KEYS.FIRST, VALUES.SECRET);
+
+            vi.advanceTimersByTime(VALUES.CLEANUP_INTERVAL);
+
+            expect(secretManager.size).toBe(1);
+            expect(secretManager.get(VALUES.KEYS.FIRST)).toEqual(VALUES.SECRET);
+        });
+
         it('should delete all secrets when stopped', () =>
         {
             const secretManager = new SecretManager();

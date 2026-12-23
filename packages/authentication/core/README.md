@@ -139,6 +139,10 @@ secretManager.set(key, secret);
 // Gives undefined if it's unknown, expired or already used
 const secret: MySecret | undefined = secretManager.get(key);
 
+// Get the number of secrets in memory
+// Includes expired secrets that haven't been cleaned up yet
+const size: number = secretManager.size;
+
 // Stop cleaning up and remove all secrets (when disconnecting)
 secretManager.stop();
 ```

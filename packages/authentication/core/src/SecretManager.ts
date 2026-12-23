@@ -23,6 +23,11 @@ export default class SecretManager<T>
         this.#ttl = ttl;
     }
 
+    get size(): number
+    {
+        return this.#cache.size;
+    }
+
     set(key: string, secret: T): void
     {
         const entry: Entry<T> =

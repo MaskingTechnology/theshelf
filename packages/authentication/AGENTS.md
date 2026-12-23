@@ -8,6 +8,7 @@ Specifics of the authentication concern. Shared conventions are in the root [AGE
 - `Session.key` and `Session.requester` are never set by drivers; the consuming application fills them in.
 - `utils/generateId.ts` is exported so drivers can create session ids.
 - `SecretManager.ts` is exported so drivers can keep the secrets of pending logins. It holds them in memory, per process. The driver starts it in `connect` and stops it in `disconnect`, which also drops all secrets, even when it was never started. Its constructor throws `InvalidTTL` for a TTL that is not finite and `> 0`, because secrets would never expire with `NaN`. The OpenID driver passes its `ttl` on, so its constructor throws it too.
+- `SecretManager.size` includes expired secrets until the cleanup, which runs every minute after `start`, removes them.
 - `SecretManager` has a default TTL of 10 minutes and deliberately no maximum number of secrets, because dropping the oldest would let an attacker push out the logins of real users. Limiting the rate of `getLoginUrl` is up to the application.
 - `getLoginUrl` gives a `loginKey` next to the URL. It stays on the device that started the login (a cookie in browsers) and is passed back to `login`. Comparing it is up to the driver; the core only passes it on.
 
