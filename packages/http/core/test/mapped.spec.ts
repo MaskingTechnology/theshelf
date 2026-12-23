@@ -12,6 +12,56 @@ beforeEach(() =>
 
 describe('Mapped', () =>
 {
+    describe.each([
+        ['get', HttpMethods.GET, HttpMethods.POST],
+        ['post', HttpMethods.POST, HttpMethods.PUT],
+        ['put', HttpMethods.PUT, HttpMethods.PATCH],
+        ['patch', HttpMethods.PATCH, HttpMethods.DELETE],
+        ['delete', HttpMethods.DELETE, HttpMethods.GET]
+    ] as const)('.%s(url)', (operation, method, otherMethod) =>
+    {
+        it('should return the mapped response', async () =>
+        {
+            mappedDriver.setMapping(method, VALUES.URL, new Response(VALUES.TEXT, VALUES.RESPONSE_OPTIONS));
+
+            const response = await mappedDriver[operation](VALUES.URL, undefined);
+
+            expect(response.status).toBe(VALUES.RESPONSE_OPTIONS.status);
+            await expect(response.text()).resolves.toBe(VALUES.TEXT);
+        });
+
+        it('should not match a mapping of another method', async () =>
+        {
+            mappedDriver.setMapping(otherMethod, VALUES.URL, new Response(VALUES.TEXT));
+
+            const response = await mappedDriver[operation](VALUES.URL, undefined);
+
+            expect(response.status).toBe(404);
+            await expect(response.text()).resolves.toBe(VALUES.NOT_MAPPED_TEXT);
+        });
+    });
+
+    it('should get a mapping', async () =>
+    {
+        mappedDriver.setMapping(HttpMethods.GET, VALUES.URL, new Response(VALUES.TEXT, VALUES.RESPONSE_OPTIONS));
+
+        const response = mappedDriver.getMapping(HttpMethods.GET, VALUES.URL);
+
+        expect(response?.status).toBe(VALUES.RESPONSE_OPTIONS.status);
+        await expect(response?.text()).resolves.toBe(VALUES.TEXT);
+    });
+
+    it('should clear all mappings', () =>
+    {
+        mappedDriver.setMapping(HttpMethods.GET, VALUES.URL, new Response(VALUES.TEXT));
+        mappedDriver.setMapping(HttpMethods.POST, VALUES.URL_WITH_QUERY, new Response(VALUES.TEXT));
+
+        mappedDriver.clear();
+
+        expect(mappedDriver.getMapping(HttpMethods.GET, VALUES.URL)).toBeUndefined();
+        expect(mappedDriver.getMapping(HttpMethods.POST, VALUES.URL_WITH_QUERY)).toBeUndefined();
+    });
+
     it('should match a separate instance of an equal URL', async () =>
     {
         mappedDriver.setMapping(HttpMethods.GET, VALUES.URL, new Response(VALUES.TEXT));

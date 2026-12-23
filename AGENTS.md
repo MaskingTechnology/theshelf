@@ -49,7 +49,7 @@ const cacheStore = new CacheStore(driver, logger); // the logger is optional
 
 ## Tests
 
-- Tests (Vitest) live in the core and run against its memory driver. Exceptions: the validation tests live in the Zod driver, `connection` and the `authentication` core use a mock (`test/mocks/`), and the `http` tests run the fetch driver with a stubbed global `fetch`.
+- Tests (Vitest) live in the core and run against its memory driver. Exceptions: the validation tests live in the Zod driver, `connection` and the `authentication` core use a mock (`test/mocks/`), and the `http` tests run the mapped driver, and the fetch driver with a stubbed global `fetch`.
 - The `openid` driver is tested against a fake identity provider. Other driver packages have no tests. Say so when you change one, since nothing has run against the real service.
 - Memory drivers are for testing and differ from the real drivers; the concern's `AGENTS.md` lists how. Do not let a test imply a guarantee that a real driver does not give.
 - `test/fixtures/` holds the facade instance, the `SEEDS` that reset state before each test, and all test data. Add new test data there rather than inlining it.

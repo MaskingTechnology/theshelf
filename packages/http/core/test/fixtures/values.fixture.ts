@@ -1,12 +1,11 @@
 
 const TEXT = 'hello';
-const BYTES = [0, 104, 105, 255];
+const BYTES = Uint8Array.from([0, 104, 105, 255]);
 
 function createFormData(): FormData
 {
     const formData = new FormData();
-    formData.set('name', 'John Doe');
-    formData.set('file', new Blob([TEXT]), 'hello.txt');
+    formData.set('name', TEXT);
 
     return formData;
 }
@@ -39,11 +38,10 @@ export const VALUES =
     URL_WITH_USERNAME: new URL('https://user@example.com/resource'),
     URL_WITH_PASSWORD: new URL('https://:password@example.com/resource'),
     FETCH_ERRORS: {
-        REFUSED: createFetchError('connect ECONNREFUSED 127.0.0.1:443', 'ECONNREFUSED'),
-        NOT_FOUND: createFetchError('getaddrinfo ENOTFOUND example.com', 'ENOTFOUND'),
-        SOCKET: createFetchError('other side closed', 'UND_ERR_SOCKET'),
+        WITH_CODE: createFetchError('connect ECONNREFUSED 127.0.0.1:443', 'ECONNREFUSED'),
         WITHOUT_CODE: createFetchError('bad port')
     },
+    DRIVER_ERROR: new Error('Driver failed'),
     LOG_MESSAGES: {
         get: { DEBUG: 'Getting', ERROR: 'Get' },
         post: { DEBUG: 'Posting', ERROR: 'Post' },
@@ -53,26 +51,23 @@ export const VALUES =
         head: { DEBUG: 'Heading', ERROR: 'Head' }
     },
     TEXT,
-    BYTES,
-    JSON: '{"a":1}',
+    NOT_MAPPED_TEXT: 'Not mapped',
     OBJECT: { name: 'John Doe', tags: ['a', 'b'] },
     OBJECT_JSON: '{"name":"John Doe","tags":["a","b"]}',
     CONTENT_TYPES: {
         JSON: 'application/json',
         TEXT: 'text/plain;charset=UTF-8',
-        FORM_DATA: 'multipart/form-data; boundary=',
-        SEARCH_PARAMS: 'application/x-www-form-urlencoded;charset=UTF-8',
         MERGE_PATCH: 'application/merge-patch+json'
     },
     CONTENT_TYPE_NAMES: ['Content-Type', 'content-type', 'CONTENT-TYPE'],
     HEADERS: { Accept: 'application/json' },
+    PREPARED_HEADERS: { 'accept': 'application/json', 'content-type': 'application/json' },
     INVALID_HEADERS: { Authorization: 'secret\nvalue' },
     RESPONSE_OPTIONS: { status: 202, statusText: 'Accepted', headers: { ETag: '"123"' } },
-    SEARCH_PARAMS: new URLSearchParams({ name: 'John Doe', city: 'Paris' }),
-    SEARCH_PARAMS_TEXT: 'name=John+Doe&city=Paris',
+    SEARCH_PARAMS: new URLSearchParams({ name: TEXT }),
     BLOB: new Blob([TEXT]),
-    ARRAY_BUFFER: Uint8Array.from(BYTES).buffer,
-    TYPED_ARRAY: Uint8Array.from(BYTES),
+    ARRAY_BUFFER: BYTES.buffer,
+    TYPED_ARRAY: BYTES,
     BUFFER: Buffer.from(BYTES)
 };
 
