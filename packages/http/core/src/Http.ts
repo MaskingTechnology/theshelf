@@ -2,7 +2,7 @@
 import type Logger from '@theshelf/logging';
 
 import type { Driver } from './definitions/interfaces.js';
-import CredentialsNotAllowed from './errors/CredentialsNotAllowed.js';
+import RequestFailed from './errors/RequestFailed.js';
 import createRequest from './utils/createRequest.js';
 
 export default class Http
@@ -26,6 +26,7 @@ export default class Http
         try
         {
             this.#validateUrl(url);
+            this.#validateHeaders(headers);
 
             return await this.#driver.get(url, headers);
         }
@@ -44,6 +45,7 @@ export default class Http
         try
         {
             this.#validateUrl(url);
+            this.#validateHeaders(headers);
 
             const request = createRequest(body, headers);
 
@@ -64,6 +66,7 @@ export default class Http
         try
         {
             this.#validateUrl(url);
+            this.#validateHeaders(headers);
 
             const request = createRequest(body, headers);
 
@@ -84,6 +87,7 @@ export default class Http
         try
         {
             this.#validateUrl(url);
+            this.#validateHeaders(headers);
 
             const request = createRequest(body, headers);
 
@@ -104,6 +108,7 @@ export default class Http
         try
         {
             this.#validateUrl(url);
+            this.#validateHeaders(headers);
 
             return await this.#driver.delete(url, headers);
         }
@@ -122,6 +127,7 @@ export default class Http
         try
         {
             this.#validateUrl(url);
+            this.#validateHeaders(headers);
 
             return await this.#driver.head(url, headers);
         }
@@ -137,7 +143,19 @@ export default class Http
     {
         if (url.username !== '' || url.password !== '')
         {
-            throw new CredentialsNotAllowed();
+            throw new RequestFailed(undefined, { cause: new Error('Credentials not allowed in URL') });
+        }
+    }
+
+    #validateHeaders(headers?: Record<string, string>): void
+    {
+        try
+        {
+            new Headers(headers);
+        }
+        catch (error)
+        {
+            throw new RequestFailed(undefined, { cause: error });
         }
     }
 }

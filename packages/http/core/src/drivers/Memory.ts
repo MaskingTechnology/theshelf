@@ -8,67 +8,49 @@ import type { RequestBody } from '../definitions/types.js';
 
 const STATUS_NOT_FOUND = 404;
 
-export default class Mapped implements Driver
+export default class Memory implements Driver
 {
     readonly #mappings = new Map<string, Response>();
 
-    get name() { return Mapped.name; }
+    get name() { return Memory.name; }
 
-    setMapping(method: HttpMethod, url: URL, response: Response): void
+    get mappings() { return this.#mappings; }
+
+    addMapping(method: HttpMethod, url: URL, response: Response): void
     {
-        const id = this.#createCacheId(method, url);
+        const id = this.#createMappingId(method, url);
 
-        this.#mappings.set(id, response);
-    }
-
-    getMapping(method: HttpMethod, url: URL): Response | undefined
-    {
-        const id = this.#createCacheId(method, url);
-
-        return this.#mappings.get(id)?.clone();
-    }
-
-    removeMapping(method: HttpMethod, url: URL): void
-    {
-        const id = this.#createCacheId(method, url);
-
-        this.#mappings.delete(id);
+        this.#mappings.set(id, response.clone());
     }
 
     async get(url: URL, headers?: Record<string, string>): Promise<Response>
     {
-        return this.getMapping(HttpMethods.GET, url)
-            ?? this.#createNotMappedResponse();
+        return this.#getResponse(HttpMethods.GET, url);
     }
 
     async post(url: URL, body: RequestBody | undefined, headers?: Record<string, string>): Promise<Response>
     {
-        return this.getMapping(HttpMethods.POST, url)
-            ?? this.#createNotMappedResponse();
+        return this.#getResponse(HttpMethods.POST, url);
     }
 
     async put(url: URL, body: RequestBody | undefined, headers?: Record<string, string>): Promise<Response>
     {
-        return this.getMapping(HttpMethods.PUT, url)
-            ?? this.#createNotMappedResponse();
+        return this.#getResponse(HttpMethods.PUT, url);
     }
 
     async patch(url: URL, body: RequestBody | undefined, headers?: Record<string, string>): Promise<Response>
     {
-        return this.getMapping(HttpMethods.PATCH, url)
-            ?? this.#createNotMappedResponse();
+        return this.#getResponse(HttpMethods.PATCH, url);
     }
 
     async delete(url: URL, headers?: Record<string, string>): Promise<Response>
     {
-        return this.getMapping(HttpMethods.DELETE, url)
-            ?? this.#createNotMappedResponse();
+        return this.#getResponse(HttpMethods.DELETE, url);
     }
 
     async head(url: URL, headers?: Record<string, string>): Promise<Response>
     {
-        const response = this.getMapping(HttpMethods.HEAD, url)
-            ?? this.#createNotMappedResponse();
+        const response = this.#getResponse(HttpMethods.HEAD, url);
 
         return this.#removeBody(response);
     }
@@ -78,9 +60,19 @@ export default class Mapped implements Driver
         this.#mappings.clear();
     }
 
-    #createCacheId(method: HttpMethod, url: URL): string
+    #createMappingId(method: HttpMethod, url: URL): string
     {
         return `${method.toUpperCase()} ${url.href}`;
+    }
+
+    #getResponse(method: HttpMethod, url: URL): Response
+    {
+        const id = this.#createMappingId(method, url);
+        const response = this.#mappings.get(id);
+
+        return response === undefined
+            ? this.#createNotMappedResponse()
+            : response.clone();
     }
 
     #createNotMappedResponse(): Response

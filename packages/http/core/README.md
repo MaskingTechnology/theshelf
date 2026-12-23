@@ -59,7 +59,7 @@ const response: Response = await http.head(url, headers);
 
 ## Credentials in URLs
 
-URLs with a username or password are refused with a `CredentialsNotAllowed` error, which extends `HttpError`. Pass credentials in a header instead.
+URLs with a username or password are refused with a `RequestFailed` error. Pass credentials in a header instead.
 
 ## Request body
 
@@ -92,12 +92,11 @@ The result of every request is a standard [ECMAScript Response](https://develope
 
 ## Errors
 
-A response with a 4xx or 5xx status is not an error, and is returned like any other response. The errors of this package extend `HttpError`:
+A response with a 4xx or 5xx status is not an error, and is returned like any other response. The errors of this package extend `HttpError`. There is one:
 
-* `CredentialsNotAllowed` - the URL contains a username or password.
-* `RequestFailed` - the request could not be sent or got no response, for example because of a refused connection, an unknown host or an invalid header value.
+* `RequestFailed` - the request could not be sent or got no response, for example because of a refused connection, an unknown host, an invalid header value or a URL with a username or password.
 
-`RequestFailed` has a `code` with the reason of the failure, such as `ECONNREFUSED`, or `undefined` when there is none. The code is also in the message. Codes are specific to the driver, so another driver can use other codes for the same failure. The original error is available as `cause`. It can contain header values, so be careful with logging it.
+`RequestFailed` has a `code` with the reason of the failure, such as `ECONNREFUSED`, or `undefined` when there is none. The code is also in the message. Codes are specific to the driver, so another driver can use other codes for the same failure. The underlying error is available as `cause`. It can contain header values, so be careful with logging it.
 
 ```ts
 import { RequestFailed } from '@theshelf/http';
@@ -125,20 +124,27 @@ There are two drivers available.
 
 This driver implements the [Node.js fetch](https://nodejs.org/api/globals.html#fetch) API.
 
-### Mapped
+### Memory
 
-In-memory http client (suited for testing). It doesn't have any configuration options, but has additional operations. A mapping matches on the method and the complete `URL`, including the query string and fragment.
+In-memory http client (suited for testing). It doesn't have any configuration options, but has additional operations. It only returns the responses that are mapped. A mapping matches on the method and the `URL`, including the query string and the fragment. A request without a mapping gives a `404` response.
 
 ```ts
-// Add a mapping
-driver.setMapping(method, url, response);
+// Add a mapping, or replace the one with the same method and URL
+driver.addMapping(method, url, response);
 
-// Get a mapping 
-const response: Response | undefined = driver.getMapping(method, url);
-
-// Remove a mapping
-driver.removeMapping(method, url);
+// Get all mappings
+const mappings: Map<string, Response> = driver.mappings;
 
 // Remove all mappings
 driver.clear();
 ```
+
+It behaves like the Fetch driver, except that it:
+
+* never fails a request;
+* ignores the headers and body of a request;
+* treats URLs with a different fragment as different requests;
+* does not follow redirects, so map the final response;
+* leaves `response.url` empty and `response.redirected` `false`;
+* allows changing the headers of a response;
+* accepts every URL scheme.

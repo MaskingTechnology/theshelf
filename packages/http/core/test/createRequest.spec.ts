@@ -1,7 +1,6 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { RequestFailed } from '../src/index.js';
 import createRequest from '../src/utils/createRequest.js';
 
 import { FACTORIES, VALUES } from './fixtures/index.js';
@@ -65,14 +64,6 @@ describe('createRequest', () =>
 
         expect(request.headers).toEqual(VALUES.PREPARED_HEADERS);
         expect(headers).toEqual(VALUES.HEADERS);
-    });
-
-    it('should refuse invalid headers without repeating the value', () =>
-    {
-        const execute = () => createRequest(VALUES.OBJECT, VALUES.INVALID_HEADERS);
-
-        expect(execute).toThrow(RequestFailed);
-        expect(execute).toThrow(expect.objectContaining({ code: undefined, message: 'Request failed', cause: expect.any(TypeError) }));
     });
 
     it('should pass serialization errors through unchanged', () =>

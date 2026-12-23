@@ -3,13 +3,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { LogLevels } from '@theshelf/logging';
 
-import { CredentialsNotAllowed, HttpMethods } from '../src/index.js';
+import { HttpMethods, RequestFailed } from '../src/index.js';
 
-import { http, logDriver, mappedDriver, VALUES } from './fixtures/index.js';
+import { http, logDriver, memoryDriver, VALUES } from './fixtures/index.js';
 
 beforeEach(() =>
 {
-    mappedDriver.clear();
+    memoryDriver.clear();
     logDriver.clear();
 });
 
@@ -33,17 +33,17 @@ describe('Http', () =>
 
         it('should return the response of the driver', async () =>
         {
-            mappedDriver.setMapping(method, VALUES.URL, new Response(VALUES.TEXT, VALUES.RESPONSE_OPTIONS));
+            memoryDriver.addMapping(method, VALUES.URL, new Response(VALUES.TEXT, VALUES.RESPONSE_OPTIONS));
 
             const response = await execute(VALUES.URL, ...args);
 
             expect(response.status).toBe(VALUES.RESPONSE_OPTIONS.status);
         });
 
-        // The mapped driver ignores the headers and body, so the response does not show them.
+        // The memory driver ignores the headers and body, so the response does not show them.
         it('should pass the headers and any prepared body to the driver', async () =>
         {
-            const driverSpy = vi.spyOn(mappedDriver, operation);
+            const driverSpy = vi.spyOn(memoryDriver, operation);
 
             await execute(VALUES.URL, ...args);
 
@@ -63,7 +63,7 @@ describe('Http', () =>
 
         it('should log and rethrow an error of the driver unchanged', async () =>
         {
-            vi.spyOn(mappedDriver, operation).mockRejectedValueOnce(VALUES.DRIVER_ERROR);
+            vi.spyOn(memoryDriver, operation).mockRejectedValueOnce(VALUES.DRIVER_ERROR);
 
             const promise = execute(VALUES.URL, ...args);
 
@@ -85,7 +85,16 @@ describe('Http', () =>
         {
             const promise = execute(url, ...args);
 
-            await expect(promise).rejects.toStrictEqual(new CredentialsNotAllowed());
+            await expect(promise).rejects.toThrow(RequestFailed);
+            await expect(promise).rejects.toMatchObject({ code: undefined, message: 'Request failed', cause: VALUES.CREDENTIALS_ERROR });
+        });
+
+        it('should refuse an invalid header without repeating its value', async () =>
+        {
+            const promise = execute(VALUES.URL, ...args.slice(0, -1), VALUES.INVALID_HEADERS);
+
+            await expect(promise).rejects.toThrow(RequestFailed);
+            await expect(promise).rejects.toMatchObject({ code: undefined, message: 'Request failed', cause: expect.any(TypeError) });
         });
     });
 });

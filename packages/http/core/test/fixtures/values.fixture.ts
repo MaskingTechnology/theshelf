@@ -42,6 +42,7 @@ export const VALUES =
         WITHOUT_CODE: createFetchError('bad port')
     },
     DRIVER_ERROR: new Error('Driver failed'),
+    CREDENTIALS_ERROR: new Error('Credentials not allowed in URL'),
     LOG_MESSAGES: {
         get: { DEBUG: 'Getting', ERROR: 'Get' },
         post: { DEBUG: 'Posting', ERROR: 'Post' },

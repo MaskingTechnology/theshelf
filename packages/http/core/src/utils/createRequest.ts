@@ -1,6 +1,5 @@
 
 import type { RequestBody } from '../definitions/types.js';
-import RequestFailed from '../errors/RequestFailed.js';
 
 type PreparedRequest = {
     readonly body: RequestBody | undefined;
@@ -19,7 +18,7 @@ export default function createRequest(body: unknown, headers?: Record<string, st
 
     if (json === undefined) return { body: undefined, headers };
 
-    const jsonHeaders = createHeaders(headers);
+    const jsonHeaders = new Headers(headers);
 
     if (jsonHeaders.has(CONTENT_TYPE) === false)
     {
@@ -27,18 +26,6 @@ export default function createRequest(body: unknown, headers?: Record<string, st
     }
 
     return { body: json, headers: Object.fromEntries(jsonHeaders) };
-}
-
-function createHeaders(headers?: Record<string, string>): Headers
-{
-    try
-    {
-        return new Headers(headers);
-    }
-    catch (error)
-    {
-        throw new RequestFailed(undefined, { cause: error });
-    }
 }
 
 function isRequestBody(body: unknown): body is RequestBody
