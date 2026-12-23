@@ -41,6 +41,12 @@ type OpenIDConfiguration = {
 
 A login must be completed by the same process that created the login URL, because the pending login secrets are kept in memory. When the secrets are gone (the `ttl` has passed, the process restarted, or the login was already handled), `login` throws `LoginExpired`.
 
+## Pushed authorization requests
+
+The driver sends the login request directly to the provider with a pushed authorization request (PAR) when the provider supports it. The login URL then only refers to that request.
+
+PAR is optional, and providers such as Google and Microsoft Entra ID don't offer it. The driver detects this from the provider's metadata, and puts the request parameters in the login URL instead. No configuration is needed. These logins are also protected by PKCE, a nonce and a signed state.
+
 ## Login key cookie
 
 In browsers, the `loginKey` that `getLoginUrl` gives must be [stored in a cookie](../../core/README.md#binding-a-login-to-the-device) and passed to `login`. The `SameSite` attribute of this cookie depends on the `responseMode`:

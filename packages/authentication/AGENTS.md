@@ -11,7 +11,8 @@ Specifics of the authentication concern. Shared conventions are in the root [AGE
 
 ## OpenID driver (`drivers/openid/src`)
 
-- `connect` runs discovery. Login uses the authorization code flow with PKCE (S256), a nonce and pushed authorization requests (PAR). The scope is fixed to `openid profile email`.
+- `connect` runs discovery. Login uses the authorization code flow with PKCE (S256) and a nonce. The scope is fixed to `openid profile email`.
+- `getLoginUrl` uses a pushed authorization request (PAR) when the metadata of the IDP has an endpoint for it. Otherwise it falls back to a normal authorization URL, which makes the request parameters (including `state`, `nonce` and the PKCE challenge, but never the verifier or login key) visible in the URL. A failing PAR request does not fall back.
 - `state` is a random payload plus an HMAC-SHA512 signature made with `signingSecret`.
 - The PKCE verifier, nonce and login key are kept per `state` in the core's `SecretManager`, so the process that produced the login URL must also handle the login.
 - `login` throws `LoginExpired` only for a correctly signed `state` without a secret, because applications restart the login on it. An invalid `state`, or a missing or different login key, stays a plain `LoginFailed`. A rejected login key also uses up the pending login.

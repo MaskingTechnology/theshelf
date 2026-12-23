@@ -82,6 +82,29 @@ describe('OpenID', () =>
             });
         });
 
+        it('should put the login request in the URL when the identity provider does not support pushing', async () =>
+        {
+            identityServer.disablePushedRequests();
+
+            const driver = await DRIVERS.connected();
+
+            const { url } = await driver.getLoginUrl(VALUES.ORIGIN);
+            const request = identityServer.getLoginRequest(url);
+
+            expect(url.startsWith(`${identityServer.issuer}/authorize?`)).toBe(true);
+            expect(request).toEqual({
+                client_id: VALUES.CLIENT.id,
+                redirect_uri: VALUES.REDIRECT_URL,
+                scope: VALUES.SCOPE,
+                response_type: 'code',
+                response_mode: 'form_post',
+                code_challenge: expect.any(String),
+                code_challenge_method: 'S256',
+                state: expect.any(String),
+                nonce: expect.any(String)
+            });
+        });
+
         it('should use the configured response mode', async () =>
         {
             const driver = await DRIVERS.connected({ responseMode: 'query' });
@@ -136,6 +159,15 @@ describe('OpenID', () =>
 
             expect(lifetime).toBeGreaterThan((VALUES.TOKEN_LIFETIME - 1) * 1_000);
             expect(lifetime).toBeLessThan((VALUES.TOKEN_LIFETIME + 60) * 1_000);
+        });
+
+        it('should create a session when the identity provider does not support pushed login requests', async () =>
+        {
+            identityServer.disablePushedRequests();
+
+            const [, session] = await DRIVERS.loggedIn();
+
+            expect(session.identity).toEqual(VALUES.IDENTITY);
         });
 
         it('should create a session without a refresh token when not provided', async () =>

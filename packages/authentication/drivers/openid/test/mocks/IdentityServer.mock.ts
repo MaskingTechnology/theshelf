@@ -36,6 +36,7 @@ export class IdentityServerMock
 
     #issuer = '';
     #nonce?: string;
+    #supportsPushedRequests = true;
     #issuesRefreshTokens = true;
     #issuesIdTokens = true;
     #issuesExpiration = true;
@@ -80,6 +81,7 @@ export class IdentityServerMock
         this.#refreshTokens.clear();
 
         this.#nonce = undefined;
+        this.#supportsPushedRequests = true;
         this.#issuesRefreshTokens = true;
         this.#issuesIdTokens = true;
         this.#issuesExpiration = true;
@@ -91,6 +93,11 @@ export class IdentityServerMock
     overrideNonce(nonce: string): void
     {
         this.#nonce = nonce;
+    }
+
+    disablePushedRequests(): void
+    {
+        this.#supportsPushedRequests = false;
     }
 
     withholdRefreshTokens(): void
@@ -144,10 +151,10 @@ export class IdentityServerMock
 
     #getRequest(loginUrl: string): URLSearchParams
     {
-        const requestUri = new URL(loginUrl).searchParams.get('request_uri') ?? '';
-        const request = this.#requests.get(requestUri);
+        const parameters = new URL(loginUrl).searchParams;
+        const request = this.#supportsPushedRequests ? this.#requests.get(parameters.get('request_uri') ?? '') : parameters;
 
-        if (request === undefined)
+        if (request?.get('client_id') !== this.#client.id)
         {
             throw new Error('Unknown login request');
         }
@@ -199,7 +206,7 @@ export class IdentityServerMock
         {
             issuer: this.#issuer,
             authorization_endpoint: `${this.#issuer}/authorize`,
-            pushed_authorization_request_endpoint: `${this.#issuer}/par`,
+            pushed_authorization_request_endpoint: this.#supportsPushedRequests ? `${this.#issuer}/par` : undefined,
             token_endpoint: `${this.#issuer}/token`,
             userinfo_endpoint: `${this.#issuer}/userinfo`,
             revocation_endpoint: `${this.#issuer}/revoke`

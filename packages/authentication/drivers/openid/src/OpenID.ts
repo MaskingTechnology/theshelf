@@ -2,7 +2,7 @@
 import crypto from 'node:crypto';
 
 import type { Configuration, DiscoveryRequestOptions, IDToken, TokenEndpointResponse, TokenEndpointResponseHelpers, UserInfoResponse } from 'openid-client';
-import { AuthorizationResponseError, ResponseBodyError, allowInsecureRequests, authorizationCodeGrant, buildAuthorizationUrlWithPAR, calculatePKCECodeChallenge, discovery, fetchUserInfo, randomNonce, randomPKCECodeVerifier, refreshTokenGrant, tokenRevocation } from 'openid-client';
+import { AuthorizationResponseError, ResponseBodyError, allowInsecureRequests, authorizationCodeGrant, buildAuthorizationUrl, buildAuthorizationUrlWithPAR, calculatePKCECodeChallenge, discovery, fetchUserInfo, randomNonce, randomPKCECodeVerifier, refreshTokenGrant, tokenRevocation } from 'openid-client';
 
 import type { Driver, Identity, LoginRequest, Session } from '@theshelf/authentication';
 import { LoginExpired, LoginFailed, NotConnected, RefreshFailed, SecretManager, generateId } from '@theshelf/authentication';
@@ -223,8 +223,15 @@ export default class OpenID implements Driver
 
     async #requestLoginUrl(clientConfiguration: Configuration, parameters: Record<string, string>): Promise<URL>
     {
+        const { pushed_authorization_request_endpoint } = clientConfiguration.serverMetadata();
+
         try
         {
+            if (pushed_authorization_request_endpoint === undefined)
+            {
+                return buildAuthorizationUrl(clientConfiguration, parameters);
+            }
+
             return await buildAuthorizationUrlWithPAR(clientConfiguration, parameters);
         }
         catch (error)
