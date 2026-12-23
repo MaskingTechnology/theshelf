@@ -124,6 +124,7 @@ const id: string = generateId();
 
 // Keep the secrets of pending logins in memory
 // The TTL is in milliseconds and defaults to 3600000 (1 hour)
+// Throws `InvalidTTL` if it's not a finite number above 0
 const secretManager = new SecretManager<MySecret>(ttl);
 
 // Start cleaning up expired secrets (when connecting)

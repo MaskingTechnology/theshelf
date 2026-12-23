@@ -1,8 +1,8 @@
 
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Identity } from '@theshelf/authentication';
-import { InvalidRedirectPath, LoginExpired, LoginFailed, NotConnected, RefreshFailed } from '@theshelf/authentication';
+import { InvalidRedirectPath, InvalidTTL, LoginExpired, LoginFailed, NotConnected, RefreshFailed } from '@theshelf/authentication';
 
 import { DRIVERS, identityServer, VALUES } from './fixtures/index.js';
 
@@ -21,6 +21,11 @@ beforeEach(() =>
     identityServer.reset();
 });
 
+afterEach(() =>
+{
+    vi.useRealTimers();
+});
+
 describe('OpenID', () =>
 {
     describe('configuration', () =>
@@ -31,6 +36,14 @@ describe('OpenID', () =>
 
             expect(create).toThrow(new InvalidRedirectPath(redirectPath));
             expect(create).toThrow(InvalidRedirectPath);
+        });
+
+        it('should NOT accept an invalid TTL', () =>
+        {
+            const create = () => DRIVERS.disconnected({ ttl: VALUES.TTLS.INVALID });
+
+            expect(create).toThrow(new InvalidTTL());
+            expect(create).toThrow(InvalidTTL);
         });
     });
 
@@ -303,9 +316,14 @@ describe('OpenID', () =>
 
         it('should NOT accept a login beyond the configured TTL', async () =>
         {
-            const driver = await DRIVERS.connected({ ttl: VALUES.TTLS.EXPIRED });
+            // Only the date, because the requests to the identity server need real timers
+            vi.useFakeTimers({ toFake: ['Date'] });
+
+            const driver = await DRIVERS.connected({ ttl: VALUES.TTLS.POSITIVE });
             const { url, loginKey } = await driver.getLoginUrl(VALUES.ORIGIN);
             const data = identityServer.authorize(url);
+
+            vi.advanceTimersByTime(VALUES.TTLS.POSITIVE + 1);
 
             const promise = driver.login(VALUES.ORIGIN, data, loginKey);
 
@@ -314,9 +332,14 @@ describe('OpenID', () =>
 
         it('should report an expired login as a failed login', async () =>
         {
-            const driver = await DRIVERS.connected({ ttl: VALUES.TTLS.EXPIRED });
+            // Only the date, because the requests to the identity server need real timers
+            vi.useFakeTimers({ toFake: ['Date'] });
+
+            const driver = await DRIVERS.connected({ ttl: VALUES.TTLS.POSITIVE });
             const { url, loginKey } = await driver.getLoginUrl(VALUES.ORIGIN);
             const data = identityServer.authorize(url);
+
+            vi.advanceTimersByTime(VALUES.TTLS.POSITIVE + 1);
 
             const promise = driver.login(VALUES.ORIGIN, data, loginKey);
 

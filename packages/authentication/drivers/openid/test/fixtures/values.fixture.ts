@@ -16,7 +16,7 @@ export const VALUES =
     ID_TOKEN_LIFETIME: 3_600,
 
     // In milliseconds
-    TTLS: { EXPIRED: -1 },
+    TTLS: { POSITIVE: 1_000, INVALID: NaN },
 
     USER_INFO:
     {

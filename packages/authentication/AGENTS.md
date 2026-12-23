@@ -7,7 +7,7 @@ Specifics of the authentication concern. Shared conventions are in the root [AGE
 - `IdentityProvider.disconnect` waits for a pending `connect` before it checks the state, and does not throw its error. A second `connect` joins the pending one. The other facades do not do this.
 - `Session.key` and `Session.requester` are never set by drivers; the consuming application fills them in.
 - `utils/generateId.ts` is exported so drivers can create session ids.
-- `SecretManager.ts` is exported so drivers can keep the secrets of pending logins. It holds them in memory, per process. The driver starts it in `connect` and stops it in `disconnect`, which also drops all secrets.
+- `SecretManager.ts` is exported so drivers can keep the secrets of pending logins. It holds them in memory, per process. The driver starts it in `connect` and stops it in `disconnect`, which also drops all secrets. Its constructor throws `InvalidTTL` for a TTL that is not finite and `> 0`, because secrets would never expire with `NaN`. The OpenID driver passes its `ttl` on, so its constructor throws it too.
 - `getLoginUrl` gives a `loginKey` next to the URL. It stays on the device that started the login (a cookie in browsers) and is passed back to `login`. Comparing it is up to the driver; the core only passes it on.
 
 ## OpenID driver (`drivers/openid/src`)

@@ -1,7 +1,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { SecretManager } from '../src/index.js';
+import { InvalidTTL, SecretManager } from '../src/index.js';
 
 import { VALUES } from './fixtures/index.js';
 
@@ -17,6 +17,17 @@ afterEach(() =>
 
 describe('SecretManager', () =>
 {
+    describe('configuration', () =>
+    {
+        it.each(VALUES.INVALID_TTLS)('should NOT accept %s as TTL', (ttl) =>
+        {
+            const create = () => new SecretManager(ttl);
+
+            expect(create).toThrow(new InvalidTTL());
+            expect(create).toThrow(InvalidTTL);
+        });
+    });
+
     describe('.get(key)', () =>
     {
         it('should give a secret only once', () =>

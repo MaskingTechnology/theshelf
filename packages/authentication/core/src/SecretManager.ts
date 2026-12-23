@@ -1,4 +1,6 @@
 
+import InvalidTTL from './errors/InvalidTTL.js';
+
 type Entry<T> = {
     secret: T;
     expiresAt: number;
@@ -16,6 +18,8 @@ export default class SecretManager<T>
 
     constructor(ttl = DEFAULT_TTL)
     {
+        this.#validateTTL(ttl);
+
         this.#TTL = ttl;
     }
 
@@ -62,6 +66,14 @@ export default class SecretManager<T>
 
         this.#cache.clear();
         this.#cleanupInterval = undefined;
+    }
+
+    #validateTTL(ttl: number): void
+    {
+        if (Number.isFinite(ttl) === false || ttl <= 0)
+        {
+            throw new InvalidTTL();
+        }
     }
 
     #cleanup(): void

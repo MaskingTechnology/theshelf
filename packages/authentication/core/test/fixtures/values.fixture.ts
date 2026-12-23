@@ -43,5 +43,6 @@ export const VALUES =
 
     // In milliseconds
     TTLS: { POSITIVE: 1_000 },
+    INVALID_TTLS: [NaN, 0, -1, Infinity, -Infinity],
     CONNECT_DELAY: 10
 };

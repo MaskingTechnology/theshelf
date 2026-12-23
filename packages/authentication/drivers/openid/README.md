@@ -41,6 +41,8 @@ type OpenIDConfiguration = {
 
 The `redirectPath` can't have a query string or fragment (such as `/login?idp=main` or `/login#main`), because the provider would reject every login. The constructor throws `InvalidRedirectPath` for these.
 
+The `ttl` must be a finite number above 0. The constructor throws `InvalidTTL` otherwise, for example for the `NaN` that `Number(process.env.LOGIN_TTL)` gives when the variable isn't set.
+
 A login must be completed by the same process that created the login URL, because the pending login secrets are kept in memory. When the secrets are gone (the `ttl` has passed, the process restarted, or the login was already handled), `login` throws `LoginExpired`.
 
 ## Session expiration
