@@ -40,6 +40,12 @@ type OpenIDConfiguration = {
 };
 ```
 
+Import the type when you build the configuration separately.
+
+```ts
+import type { OpenIDConfiguration } from '@theshelf/authentication-driver-openid';
+```
+
 The `redirectPath` can't have a query string or fragment (such as `/login?idp=main` or `/login#main`), because the provider would reject every login. The constructor throws `InvalidRedirectPath` for these.
 
 The `scope` replaces the default, so include every scope that the application needs. Without `profile` or `email`, the provider may leave out the corresponding user information. The constructor throws `InvalidScope` when `openid` isn't one of the scopes.

@@ -7,24 +7,9 @@ import { AuthorizationResponseError, ResponseBodyError, allowInsecureRequests, a
 import type { Driver, Identity, LoginRequest, Session } from '@theshelf/authentication';
 import { LoginExpired, LoginFailed, NotConnected, RefreshFailed, SecretManager, generateId } from '@theshelf/authentication';
 
+import type { OpenIDConfiguration, ResponseMode } from './definitions/types.js';
 import InvalidRedirectPath from './errors/InvalidRedirectPath.js';
 import InvalidScope from './errors/InvalidScope.js';
-
-type ResponseType = 'code';
-type ResponseMode = 'query' | 'form_post';
-
-type OpenIDConfiguration = {
-    issuer: string;
-    clientId: string;
-    clientSecret: string;
-    redirectPath: string;
-    signingSecret: string;
-    scope?: string;
-    responseType?: ResponseType;
-    responseMode?: ResponseMode;
-    allowInsecureRequests: boolean;
-    ttl?: number;
-};
 
 type Tokens = TokenEndpointResponse & TokenEndpointResponseHelpers;
 

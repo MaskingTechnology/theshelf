@@ -145,6 +145,12 @@ secretManager.stop();
 
 ## Types
 
+All types below can be imported from this package.
+
+```ts
+import type { Identity, LoginRequest, Session, Token } from '@theshelf/authentication';
+```
+
 The login request has the following structure.
 
 ```ts

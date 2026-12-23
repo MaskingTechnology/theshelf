@@ -25,4 +25,4 @@ type Session = {
     expires: Date;
 };
 
-export type { Identity, LoginRequest, Session };
+export type { Identity, LoginRequest, Session, Token };
