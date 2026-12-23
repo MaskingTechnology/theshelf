@@ -12,7 +12,7 @@ const CLEANUP_INTERVAL = 60_000;
 export default class SecretManager<T>
 {
     readonly #cache = new Map<string, Entry<T>>();
-    readonly #TTL: number;
+    readonly #ttl: number;
 
     #cleanupInterval?: NodeJS.Timeout;
 
@@ -20,7 +20,7 @@ export default class SecretManager<T>
     {
         this.#validateTTL(ttl);
 
-        this.#TTL = ttl;
+        this.#ttl = ttl;
     }
 
     set(key: string, secret: T): void
@@ -28,7 +28,7 @@ export default class SecretManager<T>
         const entry: Entry<T> =
         {
             secret,
-            expiresAt: Date.now() + this.#TTL
+            expiresAt: Date.now() + this.#ttl
         };
 
         this.#cache.set(key, entry);
