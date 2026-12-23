@@ -28,6 +28,7 @@ const DEFAULT_RESPONSE_MODE: ResponseMode = 'form_post';
 
 const CODE_CHALLENGE_METHOD = 'S256';
 const HMAC_ALGORITHM = 'sha512';
+const PAYLOAD_ENCODING = 'base64';
 const URL_ENCODING = 'base64url';
 
 const STATE_PAYLOAD_SIZE = 64;
@@ -404,7 +405,7 @@ export default class OpenID implements Driver
 
     #createPayload(): string
     {
-        return crypto.randomBytes(STATE_PAYLOAD_SIZE).toString('base64');
+        return crypto.randomBytes(STATE_PAYLOAD_SIZE).toString(PAYLOAD_ENCODING);
     }
 
     #createLoginKey(): string
