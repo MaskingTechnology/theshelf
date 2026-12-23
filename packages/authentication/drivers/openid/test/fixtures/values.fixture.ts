@@ -11,7 +11,7 @@ export const VALUES =
 
     CLIENT: { id: 'client-id', secret: 'client-secret' },
 
-    SIGNING_SECRETS: { OWN: 'own-signing-secret', OTHER: 'other-signing-secret' },
+    SIGNING_SECRETS: { OWN: 'own-signing-secret', OTHER: 'other-signing-secret', EMPTY: '' },
 
     // In seconds
     TOKEN_LIFETIME: 300,

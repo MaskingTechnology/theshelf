@@ -4,7 +4,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import type { Identity } from '@theshelf/authentication';
 import { AuthenticationError, InvalidTTL, LoginExpired, LoginFailed, NotConnected, RefreshFailed } from '@theshelf/authentication';
 
-import { InvalidRedirectPath, InvalidScope } from '../src/index.js';
+import { InvalidRedirectPath, InvalidScope, InvalidSigningSecret } from '../src/index.js';
 
 import { DRIVERS, identityServer, VALUES } from './fixtures/index.js';
 
@@ -47,6 +47,15 @@ describe('OpenID', () =>
 
             expect(create).toThrow(new InvalidScope(scope));
             expect(create).toThrow(InvalidScope);
+            expect(create).toThrow(AuthenticationError);
+        });
+
+        it('should NOT accept an empty signing secret', () =>
+        {
+            const create = () => DRIVERS.disconnected({ signingSecret: VALUES.SIGNING_SECRETS.EMPTY });
+
+            expect(create).toThrow(new InvalidSigningSecret());
+            expect(create).toThrow(InvalidSigningSecret);
             expect(create).toThrow(AuthenticationError);
         });
 

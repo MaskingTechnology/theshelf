@@ -10,6 +10,7 @@ import { LoginExpired, LoginFailed, NotConnected, RefreshFailed, SecretManager, 
 import type { OpenIDConfiguration, ResponseMode } from './definitions/types.js';
 import InvalidRedirectPath from './errors/InvalidRedirectPath.js';
 import InvalidScope from './errors/InvalidScope.js';
+import InvalidSigningSecret from './errors/InvalidSigningSecret.js';
 
 type Tokens = TokenEndpointResponse & TokenEndpointResponseHelpers;
 
@@ -49,6 +50,7 @@ export default class OpenID implements Driver
     {
         this.#validateRedirectPath(configuration.redirectPath);
         this.#validateScope(configuration.scope ?? DEFAULT_SCOPE);
+        this.#validateSigningSecret(configuration.signingSecret);
 
         this.#configuration = configuration;
 
@@ -232,6 +234,14 @@ export default class OpenID implements Driver
         if (scope.split(SCOPE_SEPARATOR).includes(REQUIRED_SCOPE) === false)
         {
             throw new InvalidScope(scope);
+        }
+    }
+
+    #validateSigningSecret(secret: string): void
+    {
+        if (secret === '')
+        {
+            throw new InvalidSigningSecret();
         }
     }
 

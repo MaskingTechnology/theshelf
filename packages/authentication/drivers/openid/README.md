@@ -31,7 +31,7 @@ type OpenIDConfiguration = {
     clientId: string; // provided by the provider
     clientSecret: string; // provided by the provider
     redirectPath: string; // e.g. "/login", resolved against the origin, without a query or fragment
-    signingSecret: string; // a high entropy string for hmac
+    signingSecret: string; // a high entropy string for hmac, must not be empty
     scope?: string; // space separated, must contain 'openid', defaults to 'openid profile email'
     responseType?: 'code'; // defaults to 'code'
     responseMode?: 'query' | 'form_post'; // defaults to 'form_post'
@@ -59,17 +59,19 @@ const driver = new OpenIDDriver({
 });
 ```
 
+The `signingSecret` protects the state of a login against forgery. The constructor throws `InvalidSigningSecret` when it's empty, for example because an environment variable has no value. It doesn't check the length or entropy, so choose a long random value.
+
 The `ttl` must be a finite number above 0. The constructor throws `InvalidTTL` otherwise, for example for the `NaN` that `Number(process.env.LOGIN_TTL)` gives when the variable isn't set.
 
 A login must be completed by the same process that created the login URL, because the pending login secrets are kept in memory. When the secrets are gone (the `ttl` has passed, the process restarted, or the login was already handled), `login` throws `LoginExpired`.
 
 ### Configuration errors
 
-`InvalidRedirectPath` and `InvalidScope` are specific to this driver, so import them from this package. `InvalidTTL` comes from the core. All three extend `AuthenticationError`.
+`InvalidRedirectPath`, `InvalidScope` and `InvalidSigningSecret` are specific to this driver, so import them from this package. `InvalidTTL` comes from the core. They all extend `AuthenticationError`.
 
 ```ts
 import { InvalidTTL } from '@theshelf/authentication';
-import { InvalidRedirectPath, InvalidScope } from '@theshelf/authentication-driver-openid';
+import { InvalidRedirectPath, InvalidScope, InvalidSigningSecret } from '@theshelf/authentication-driver-openid';
 ```
 
 ## Rate limiting
