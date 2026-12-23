@@ -75,6 +75,7 @@ export const VALUES =
 
     UNKNOWN_NONCE: 'unknown-nonce',
     UNKNOWN_LOGIN_KEY: 'unknown-login-key',
+    SESSION_KEY: 'session-key',
     UNKNOWN_CODE: 'unknown-code',
     UNKNOWN_REFRESH_TOKEN: 'unknown-refresh-token',
     UNKNOWN_CLIENT_SECRET: 'unknown-client-secret',

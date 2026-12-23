@@ -50,6 +50,7 @@ const { url, loginKey }: LoginRequest = await identityProvider.getLoginUrl(origi
 const firstSession: Session = await identityProvider.login(origin, data, loginKey);
 
 // Refresh a session
+// The result has no `key`, see below
 // Throws `RefreshFailed` if not successful
 const secondSession: Session = await identityProvider.refresh(firstSession);
 
@@ -113,6 +114,31 @@ catch (error)
 Restart a login only once, for example by tracking it in a short-lived cookie. Otherwise the user can end up in a redirect loop when the login keeps expiring.
 
 The application reads this cookie when handling the callback, so it needs the same `SameSite` value as the cookie with the login key. With the wrong value the browser doesn't send it, and the redirect loop can still happen.
+
+### Refreshed sessions
+
+`refresh` returns a new session and leaves the given one unchanged. The new session is built as follows.
+
+| Field | After a refresh |
+| --- | --- |
+| `id`, `requester`, `identity` | Kept |
+| `accessToken`, `expires` | Replaced |
+| `refreshToken` | Replaced if the IDP sends a new one, kept otherwise |
+| `key` | Dropped, so it's `undefined` |
+
+The key is dropped on purpose. It belongs to the application, and a refreshed session should get a new one, so that the old key can be retired. Set the new key before storing the session, otherwise it's stored under `undefined`.
+
+In this example, `createKey` and `sessions` stand for the key generation and session storage of your application.
+
+```ts
+const refreshed = await identityProvider.refresh(session);
+const key = createKey();
+
+await sessions.save(key, { ...refreshed, key });
+await sessions.remove(session.key);
+
+// Give the new key to the client
+```
 
 ## Creating a driver
 

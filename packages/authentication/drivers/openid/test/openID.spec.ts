@@ -495,6 +495,16 @@ describe('OpenID', () =>
             expect(refreshed.refreshToken).not.toBe(session.refreshToken);
         });
 
+        it('should not keep the session key', async () =>
+        {
+            const [driver, session] = await DRIVERS.loggedIn();
+            const current = { ...session, key: VALUES.SESSION_KEY };
+
+            const refreshed = await driver.refresh(current);
+
+            expect(refreshed.key).toBeUndefined();
+        });
+
         it('should keep the refresh token when no new one is provided', async () =>
         {
             const [driver, session] = await DRIVERS.loggedIn();
