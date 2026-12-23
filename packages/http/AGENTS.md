@@ -7,45 +7,47 @@ Both drivers live in the core (`core/src/drivers`); there are no driver packages
 ## Core (`core/src`)
 
 - `Http` is not connectable, so do not wire it into the `connection` package.
-- Responses are not inspected: a 4xx/5xx is returned as a normal `Response`. Only requests that get no response reject.
-- `Http` prepares the body for every driver: strings, `FormData`, `URLSearchParams`, `Blob`, `ArrayBuffer`, typed arrays and `ReadableStream` are passed on unchanged, everything else goes through `JSON.stringify`. Drivers receive a `RequestBody` or `undefined`, and must not serialize it again.
-- `Http` sets `Content-Type: application/json` when it serialized the body itself, unless the caller passed a content type in any casing. The caller's content type wins, so another JSON type works with a plain object. The caller's headers object is not changed, but the driver then receives lowercase header names. For all other bodies the caller's headers are passed on unchanged.
-- All operations take a `URL` object, not a string. An invalid URL therefore fails in the caller's code, at `new URL()`.
-- `Http` refuses a URL with a username or password with a `RequestFailed` without a code, before calling the driver. The reason is in the `cause`, which the logger does not print. Neither error contains the URL, because errors are logged.
-- `HttpError` is only thrown through its subclass `RequestFailed`. `Http` does not wrap errors of the driver, except after a timeout.
-- `Http` refuses invalid headers for every operation with a `RequestFailed` without a code, before calling the driver, so all drivers behave the same. Other errors in `Http`, such as the `TypeError` for a circular body, pass through unchanged.
-- Callers pass the headers, timeout and redirect mode in an options object, after the body for `post`, `put` and `patch`. `Http` turns them into a `PreparedRequest` with the prepared body, the headers, a signal and the redirect mode, which drivers receive as a whole.
-- `Http` handles the `timeout` of a request, so it works for every driver. It creates the signal with `AbortSignal.timeout()` after preparing the request. A driver must stop and reject when the signal is aborted, because `Http` does not stop waiting by itself. When a driver rejects after the signal expired, `Http` throws a `RequestFailed` with the code `TIMEOUT` and the driver's error as `cause`. A timeout that `AbortSignal.timeout()` refuses gives a `RequestFailed` without a code. Values from 2147483648 up to 4294967295 are not refused, but Node.js then uses 1 ms.
-- There is deliberately no default timeout, and no configuration for one. A request without a `timeout` has no signal and can wait forever.
-- `Http` passes the `redirect` option on without interpreting it. Without the option, the driver follows redirects. `'manual'` returns the 3xx response itself, not an error. The `'error'` value of `fetch` is deliberately left out, because `'manual'` covers it. There is no configuration for it on `Http` or a driver.
-- `RequestFailed` has an optional `code`, which is also in its message (`Request failed: ECONNREFUSED`). The driver determines the code, so codes are specific to the driver, and another driver can use other codes for the same failure. The exception is `TIMEOUT`, which `Http` sets for every driver. The error itself knows nothing about a driver.
-- `Http` passes the `URL` object itself to the logger, at debug and error level. The logger decides which parts are printed, so never convert the URL to a string for logging. Never log headers or bodies, since they carry credentials and payload data.
+- Only a request that is refused or gets no response rejects. A 3xx, 4xx or 5xx is returned as a normal `Response`.
+- Drivers receive a prepared body and must not serialize it again. New body types that need no serialization go in both `RequestBody` and `isRequestBody` in `createRequest.ts`.
+- `Http` adds `Content-Type: application/json` only when it serialized the body and the caller passed no content type in any casing. The driver then receives lowercase header names; otherwise it receives the caller's headers unchanged.
+- A driver must stop and reject when `request.signal` is aborted. `Http` does not stop waiting by itself, so a driver that ignores the signal never times out.
+- A `timeout` from 2147483648 up to 4294967295 is **not** refused, but Node.js then uses 1 ms.
+- Do not add a default timeout or a redirect setting to `Http` or a driver. Both are deliberately chosen per request.
+- The `'error'` redirect mode of `fetch` is deliberately left out, because `'manual'` covers it.
+- `RequestFailed` codes come from the driver, except `TIMEOUT`, which `Http` sets. Keep knowledge of a driver out of the error class.
 
-## Fetch driver
+## Driver differences
 
-- The body is passed to `fetch` as received. `duplex: 'half'` is set only for a `ReadableStream`, because `fetch` requires it there.
-- The driver adds no `Content-Type`. Without one, `fetch` sets it for strings (`text/plain`), `URLSearchParams`, `FormData` and a `Blob` with a type. For `FormData` it includes the boundary, so callers must not pass one.
-- Every rejection of `fetch` becomes a `RequestFailed` with the original error as `cause`. The driver takes the `code` from the `cause` of the `fetch` error, if there is one. Never add the original message to the `RequestFailed`: `fetch` repeats an invalid header value there, and errors are logged.
-- The signal is only passed to `fetch`. It also covers reading the response body: when it expires after the response is returned, reading rejects with the original `TimeoutError`, outside `Http`.
-- When `fetch` follows a redirect to another origin, it drops `Authorization` and `Cookie`, but sends other headers such as `X-API-Key` along. The body is sent too, except for a `POST` with a 301 or 302 and a `POST`, `PUT` or `PATCH` with a 303, which continue as a `GET` without it.
-- There is no retry or base URL.
+The memory driver must behave the same as the fetch driver, except for these accepted differences:
+
+| | Memory | Fetch |
+|---|---|---|
+| Failed requests | Never rejects | `RequestFailed` |
+| Body, headers and signal | Ignored, so a request never times out and a `ReadableStream` can be sent twice | Used; sending a `ReadableStream` twice rejects |
+| Redirects | Never followed, whatever the `redirect` option is. Map the final response instead | Followed, unless `redirect` is `'manual'` |
+| URL fragment | Part of the mapping | Never sent |
+| URL schemes | All accepted | Rejects the ones `fetch` does not support |
+| `response.url` and `redirected` | Empty and `false` | Set by `fetch` |
+| Response headers | Can be changed | Immutable |
 
 ## Memory driver
 
-The in-memory variant of the fetch driver, for tests. It must behave the same as the fetch driver, except for the differences below.
+- An unmapped request returns a `404` with body `Not mapped`.
+- `head` returns the mapped or `404` response without its body. The stored mapping keeps the body.
+- Keep both `clone()` calls: the one in `addMapping` protects the mapping when the caller reads the original, the one per request keeps it readable for the next.
+- `addMapping` throws a `TypeError` for a response whose body was already read.
+- `mappings` returns the stored `Map` itself, keyed by method and URL (`GET https://example.com/`). Reading a body in it makes that mapping unusable, so `clone()` it first.
 
-- Returns stored responses instead of doing requests. An unmapped request returns a `404` with body `Not mapped`.
-- A mapping is always a `Response`. The driver never rejects a request, so it cannot simulate a failed one.
-- `head` returns the status and headers of the mapped or `404` response without the body, like `fetch` does. The stored mapping keeps its body.
-- Mappings match on method and the normalized URL, including the query string and the fragment.
-- `addMapping` stores a `clone()` of the response, and every request returns a new one. Adding a mapping for the same method and URL replaces the previous one. A response whose body was already read is refused by `addMapping` with a `TypeError`.
-- `mappings` returns the stored `Map` itself, keyed by method and URL (`GET https://example.com/`). Reading the body of a response in it makes that mapping unusable, so `clone()` it first.
+## Fetch driver
 
-Accepted differences with the fetch driver:
+- Set `duplex: 'half'` for a `ReadableStream`, because `fetch` requires it.
+- Never set a `Content-Type` in the driver. `fetch` does so for native bodies, and adds the boundary for `FormData`.
+- The signal also covers reading the response body. When it expires then, reading rejects with the original `TimeoutError`, outside `Http`.
+- Following a redirect to another origin drops `Authorization` and `Cookie`, but sends other headers, such as `X-API-Key`. The body is sent too, except for a `POST` with a 301 or 302, and a `POST`, `PUT` or `PATCH` with a 303.
 
-- The body, headers and signal are ignored, so a request never times out. A `ReadableStream` is not read, so sending the same one twice works here, while the fetch driver rejects.
-- URLs that differ only in their fragment are different mappings, while `fetch` never sends the fragment.
-- The redirect mode is ignored, because redirects are never followed: a mapped 3xx response is returned as it is. For a request that follows redirects, map the final response instead.
-- `response.url` is empty and `response.redirected` is `false`.
-- The headers of a response can be changed, while those of `fetch` are immutable.
-- Every URL scheme is accepted, while the fetch driver rejects the ones that `fetch` does not support.
+## Security rules
+
+- Never log headers or bodies.
+- Pass the `URL` object itself to the logger. The logger decides which parts are printed, so never convert it to a string for logging.
+- Never put the message of a cause in a `RequestFailed`. `fetch` repeats invalid header values and URLs there, and errors are logged. The logger does not print the `cause`.
+- Keep the check for credentials in `Http`, before the driver is called. The error of `fetch` contains the whole URL.
