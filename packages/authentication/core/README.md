@@ -73,7 +73,7 @@ This example for browsers uses the request and response of Node.js. The `parseCo
 // When starting the login
 const { url, loginKey } = await identityProvider.getLoginUrl(origin);
 
-response.setHeader('Set-Cookie', `__Host-login=${loginKey}; Path=/; Max-Age=3600; HttpOnly; Secure; SameSite=None`);
+response.setHeader('Set-Cookie', `__Host-login=${loginKey}; Path=/; Max-Age=600; HttpOnly; Secure; SameSite=None`);
 response.writeHead(302, { location: url });
 response.end();
 
@@ -123,7 +123,7 @@ import { SecretManager, generateId } from '@theshelf/authentication';
 const id: string = generateId();
 
 // Keep the secrets of pending logins in memory
-// The TTL is in milliseconds and defaults to 3600000 (1 hour)
+// The TTL is in milliseconds and defaults to 600000 (10 minutes)
 // Throws `InvalidTTL` if it's not a finite number above 0
 const secretManager = new SecretManager<MySecret>(ttl);
 

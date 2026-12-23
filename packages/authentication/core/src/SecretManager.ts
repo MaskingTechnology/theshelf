@@ -6,7 +6,7 @@ type Entry<T> = {
     expiresAt: number;
 };
 
-const DEFAULT_TTL = 3_600_000;
+const DEFAULT_TTL = 600_000;
 const CLEANUP_INTERVAL = 60_000;
 
 export default class SecretManager<T>

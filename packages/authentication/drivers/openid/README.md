@@ -35,7 +35,7 @@ type OpenIDConfiguration = {
     responseType?: 'code'; // defaults to 'code'
     responseMode?: 'query' | 'form_post'; // defaults to 'form_post'
     allowInsecureRequests: boolean; // only set to true in development
-    ttl?: number; // lifetime of a pending login in milliseconds, defaults to 3600000 (1 hour)
+    ttl?: number; // lifetime of a pending login in milliseconds, defaults to 600000 (10 minutes)
 };
 ```
 
@@ -44,6 +44,14 @@ The `redirectPath` can't have a query string or fragment (such as `/login?idp=ma
 The `ttl` must be a finite number above 0. The constructor throws `InvalidTTL` otherwise, for example for the `NaN` that `Number(process.env.LOGIN_TTL)` gives when the variable isn't set.
 
 A login must be completed by the same process that created the login URL, because the pending login secrets are kept in memory. When the secrets are gone (the `ttl` has passed, the process restarted, or the login was already handled), `login` throws `LoginExpired`.
+
+## Rate limiting
+
+The application must limit the rate of the route that calls `getLoginUrl`, for example per IP address. The driver doesn't do this itself.
+
+This route is open to anonymous visitors, and every call keeps the secrets of a pending login in memory until the login is handled or the `ttl` has passed. There is no maximum, so a client that keeps requesting the route can fill the memory of the process. When the provider supports pushed authorization requests, every call also sends a request to the provider.
+
+A shorter `ttl` frees the memory sooner, but gives users less time to log in. It doesn't replace the rate limit.
 
 ## Session expiration
 

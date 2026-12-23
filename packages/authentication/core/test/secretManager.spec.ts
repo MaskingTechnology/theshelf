@@ -71,6 +71,26 @@ describe('SecretManager', () =>
 
             expect(secretManager.get(VALUES.KEYS.FIRST)).toBeUndefined();
         });
+
+        it('should give a secret until the default TTL has passed', () =>
+        {
+            const secretManager = new SecretManager();
+            secretManager.set(VALUES.KEYS.FIRST, VALUES.SECRET);
+
+            vi.advanceTimersByTime(VALUES.TTLS.DEFAULT);
+
+            expect(secretManager.get(VALUES.KEYS.FIRST)).toEqual(VALUES.SECRET);
+        });
+
+        it('should NOT give a secret beyond the default TTL', () =>
+        {
+            const secretManager = new SecretManager();
+            secretManager.set(VALUES.KEYS.FIRST, VALUES.SECRET);
+
+            vi.advanceTimersByTime(VALUES.TTLS.DEFAULT + 1);
+
+            expect(secretManager.get(VALUES.KEYS.FIRST)).toBeUndefined();
+        });
     });
 
     describe('cleanup', () =>
