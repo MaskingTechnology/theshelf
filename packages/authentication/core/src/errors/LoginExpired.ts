@@ -5,6 +5,6 @@ export default class LoginExpired extends LoginFailed
 {
     constructor()
     {
-        super('Login expired');
+        super('expired');
     }
 }

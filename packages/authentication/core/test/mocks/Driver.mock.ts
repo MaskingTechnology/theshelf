@@ -1,5 +1,7 @@
 
-import type { Driver, Session } from '../../src/index.js';
+import { setTimeout } from 'node:timers/promises';
+
+import type { Driver, LoginRequest, Session } from '../../src/index.js';
 
 type Call = {
     name: string;
@@ -8,17 +10,18 @@ type Call = {
 
 export class DriverMock implements Driver
 {
-    readonly #loginUrl: string;
+    readonly #loginRequest: LoginRequest;
     readonly #session: Session;
     readonly #refreshedSession: Session;
 
     #calls: Call[] = [];
     #connected = false;
+    #connectDelay?: number;
     #error?: Error;
 
-    constructor(loginUrl: string, session: Session, refreshedSession: Session)
+    constructor(loginRequest: LoginRequest, session: Session, refreshedSession: Session)
     {
-        this.#loginUrl = loginUrl;
+        this.#loginRequest = loginRequest;
         this.#session = session;
         this.#refreshedSession = refreshedSession;
     }
@@ -31,6 +34,11 @@ export class DriverMock implements Driver
 
     async connect(): Promise<void>
     {
+        if (this.#connectDelay !== undefined)
+        {
+            await setTimeout(this.#connectDelay);
+        }
+
         this.#register('connect');
 
         this.#connected = true;
@@ -43,16 +51,16 @@ export class DriverMock implements Driver
         this.#connected = false;
     }
 
-    async getLoginUrl(origin: string): Promise<string>
+    async getLoginUrl(origin: string): Promise<LoginRequest>
     {
         this.#register('getLoginUrl', origin);
 
-        return this.#loginUrl;
+        return this.#loginRequest;
     }
 
-    async login(origin: string, data: Record<string, unknown>): Promise<Session>
+    async login(origin: string, data: Record<string, unknown>, loginKey: string | undefined): Promise<Session>
     {
-        this.#register('login', origin, data);
+        this.#register('login', origin, data, loginKey);
 
         return this.#session;
     }
@@ -69,6 +77,11 @@ export class DriverMock implements Driver
         this.#register('logout', session);
     }
 
+    delayConnect(duration: number): void
+    {
+        this.#connectDelay = duration;
+    }
+
     fail(error: Error): void
     {
         this.#error = error;
@@ -78,6 +91,7 @@ export class DriverMock implements Driver
     {
         this.#calls = [];
         this.#connected = connected;
+        this.#connectDelay = undefined;
         this.#error = undefined;
     }
 

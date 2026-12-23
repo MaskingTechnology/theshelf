@@ -36,11 +36,17 @@ export class IdentityServerMock
 
     #issuer = '';
     #nonce?: string;
+    #subject?: string;
+    #idTokenLifetime?: number;
+    #claims: Record<string, unknown> = {};
+    #supportsPushedRequests = true;
     #issuesRefreshTokens = true;
     #issuesIdTokens = true;
     #issuesExpiration = true;
     #acceptsRevocations = true;
+    #acceptsUserInfoRequests = true;
     #revokedTokens: string[] = [];
+    #pushedRequestInterruption?: () => Promise<void>;
 
     constructor(client: Client, userInfo: UserInfo, tokenLifetime: number)
     {
@@ -79,16 +85,48 @@ export class IdentityServerMock
         this.#refreshTokens.clear();
 
         this.#nonce = undefined;
+        this.#subject = undefined;
+        this.#idTokenLifetime = undefined;
+        this.#claims = {};
+        this.#supportsPushedRequests = true;
         this.#issuesRefreshTokens = true;
         this.#issuesIdTokens = true;
         this.#issuesExpiration = true;
         this.#acceptsRevocations = true;
+        this.#acceptsUserInfoRequests = true;
         this.#revokedTokens = [];
+        this.#pushedRequestInterruption = undefined;
     }
 
     overrideNonce(nonce: string): void
     {
         this.#nonce = nonce;
+    }
+
+    overrideSubject(subject: string): void
+    {
+        this.#subject = subject;
+    }
+
+    overrideIdTokenLifetime(lifetime: number): void
+    {
+        this.#idTokenLifetime = lifetime;
+    }
+
+    overrideUserInfo(claims: Record<string, unknown>): void
+    {
+        this.#claims = claims;
+    }
+
+    disablePushedRequests(): void
+    {
+        this.#supportsPushedRequests = false;
+    }
+
+    // Runs the action while the driver waits for the response
+    interruptPushedRequests(action: () => Promise<void>): void
+    {
+        this.#pushedRequestInterruption = action;
     }
 
     withholdRefreshTokens(): void
@@ -111,6 +149,11 @@ export class IdentityServerMock
         this.#acceptsRevocations = false;
     }
 
+    rejectUserInfoRequests(): void
+    {
+        this.#acceptsUserInfoRequests = false;
+    }
+
     getLoginRequest(loginUrl: string): Record<string, string>
     {
         return Object.fromEntries(this.#getRequest(loginUrl));
@@ -127,12 +170,20 @@ export class IdentityServerMock
         return { code, state: request.get('state') ?? '' };
     }
 
+    // Represents the user cancelling the login, and gives the data sent to the redirect URL
+    deny(loginUrl: string): Record<string, string>
+    {
+        const request = this.#getRequest(loginUrl);
+
+        return { error: 'access_denied', state: request.get('state') ?? '' };
+    }
+
     #getRequest(loginUrl: string): URLSearchParams
     {
-        const requestUri = new URL(loginUrl).searchParams.get('request_uri') ?? '';
-        const request = this.#requests.get(requestUri);
+        const parameters = new URL(loginUrl).searchParams;
+        const request = this.#supportsPushedRequests === true ? this.#requests.get(parameters.get('request_uri') ?? '') : parameters;
 
-        if (request === undefined)
+        if (request?.get('client_id') !== this.#client.id)
         {
             throw new Error('Unknown login request');
         }
@@ -147,6 +198,11 @@ export class IdentityServerMock
         for await (const chunk of request)
         {
             chunks.push(chunk);
+        }
+
+        if (request.url === '/par')
+        {
+            await this.#pushedRequestInterruption?.();
         }
 
         const parameters = new URLSearchParams(Buffer.concat(chunks).toString());
@@ -184,7 +240,7 @@ export class IdentityServerMock
         {
             issuer: this.#issuer,
             authorization_endpoint: `${this.#issuer}/authorize`,
-            pushed_authorization_request_endpoint: `${this.#issuer}/par`,
+            pushed_authorization_request_endpoint: this.#supportsPushedRequests === true ? `${this.#issuer}/par` : undefined,
             token_endpoint: `${this.#issuer}/token`,
             userinfo_endpoint: `${this.#issuer}/userinfo`,
             revocation_endpoint: `${this.#issuer}/revoke`
@@ -195,6 +251,11 @@ export class IdentityServerMock
 
     #getUserInfo(request: IncomingMessage): Result
     {
+        if (this.#acceptsUserInfoRequests === false)
+        {
+            return { status: 500 };
+        }
+
         const token = request.headers.authorization?.replace(/^Bearer /i, '') ?? '';
 
         if (this.#accessTokens.has(token) === false)
@@ -202,7 +263,7 @@ export class IdentityServerMock
             return { status: 401 };
         }
 
-        return { status: 200, body: this.#userInfo };
+        return { status: 200, body: { ...this.#userInfo, ...this.#claims } };
     }
 
     #pushRequest(parameters: URLSearchParams): Result
@@ -276,7 +337,7 @@ export class IdentityServerMock
     #issueTokens(nonce?: string): Result
     {
         const accessToken = crypto.randomUUID();
-        const refreshToken = this.#issuesRefreshTokens ? crypto.randomUUID() : undefined;
+        const refreshToken = this.#issuesRefreshTokens === true ? crypto.randomUUID() : undefined;
 
         this.#accessTokens.add(accessToken);
 
@@ -289,8 +350,8 @@ export class IdentityServerMock
         {
             access_token: accessToken,
             refresh_token: refreshToken,
-            id_token: this.#issuesIdTokens ? this.#createIdToken(nonce) : undefined,
-            expires_in: this.#issuesExpiration ? this.#tokenLifetime : undefined,
+            id_token: this.#issuesIdTokens === true ? this.#createIdToken(nonce) : undefined,
+            expires_in: this.#issuesExpiration === true ? this.#tokenLifetime : undefined,
             token_type: 'bearer'
         };
 
@@ -305,8 +366,8 @@ export class IdentityServerMock
         {
             iss: this.#issuer,
             aud: this.#client.id,
-            sub: this.#userInfo.sub,
-            exp: iat + this.#tokenLifetime,
+            sub: this.#subject ?? this.#userInfo.sub,
+            exp: iat + (this.#idTokenLifetime ?? this.#tokenLifetime),
             iat,
             nonce
         };

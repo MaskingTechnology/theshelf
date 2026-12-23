@@ -1,8 +1,9 @@
 
 export type { Driver } from './definitions/interfaces.js';
-export type { Identity, Session } from './definitions/types.js';
+export type { Identity, LoginRequest, Session, Token } from './definitions/types.js';
 
 export { default as AuthenticationError } from './errors/AuthenticationError.js';
+export { default as InvalidTTL } from './errors/InvalidTTL.js';
 export { default as NotConnected } from './errors/NotConnected.js';
 export { default as LoginFailed } from './errors/LoginFailed.js';
 export { default as LoginExpired } from './errors/LoginExpired.js';

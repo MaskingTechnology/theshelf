@@ -1,14 +1,13 @@
 
 import type { Session } from '@theshelf/authentication';
 
+import type { OpenIDConfiguration } from '../../src/index.js';
 import { OpenIDDriver } from '../../src/index.js';
 
 import { identityServer } from './identityServer.fixture.js';
 import { VALUES } from './values.fixture.js';
 
-type Configuration = ConstructorParameters<typeof OpenIDDriver>[0];
-
-function disconnected(options: Partial<Configuration> = {}): OpenIDDriver
+function disconnected(options: Partial<OpenIDConfiguration> = {}): OpenIDDriver
 {
     return new OpenIDDriver({
         issuer: identityServer.issuer,
@@ -21,7 +20,7 @@ function disconnected(options: Partial<Configuration> = {}): OpenIDDriver
     });
 }
 
-async function connected(options: Partial<Configuration> = {}): Promise<OpenIDDriver>
+async function connected(options: Partial<OpenIDConfiguration> = {}): Promise<OpenIDDriver>
 {
     const driver = disconnected(options);
 
@@ -33,8 +32,8 @@ async function connected(options: Partial<Configuration> = {}): Promise<OpenIDDr
 async function loggedIn(): Promise<[OpenIDDriver, Session]>
 {
     const driver = await connected();
-    const loginUrl = await driver.getLoginUrl(VALUES.ORIGIN);
-    const session = await driver.login(VALUES.ORIGIN, identityServer.authorize(loginUrl));
+    const { url, loginKey } = await driver.getLoginUrl(VALUES.ORIGIN);
+    const session = await driver.login(VALUES.ORIGIN, identityServer.authorize(url), loginKey);
 
     return [driver, session];
 }

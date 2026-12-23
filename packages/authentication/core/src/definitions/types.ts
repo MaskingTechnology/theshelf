@@ -1,13 +1,19 @@
 
 type Identity = {
-    name: string;
+    subject: string;
+    name: string | undefined;
     nickname: string | undefined;
     picture: string | undefined;
-    email: string;
+    email: string | undefined;
     email_verified: boolean;
 };
 
 type Token = string;
+
+type LoginRequest = {
+    url: string;
+    loginKey: string;
+};
 
 type Session = {
     id: string;
@@ -19,4 +25,4 @@ type Session = {
     expires: Date;
 };
 
-export type { Identity, Session };
+export type { Identity, LoginRequest, Session, Token };
