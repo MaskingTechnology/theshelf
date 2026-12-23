@@ -2,6 +2,15 @@
 import type Logger from '@theshelf/logging';
 
 import type { Driver } from './definitions/interfaces.js';
+import type { PreparedRequest, RequestOptions } from './definitions/types.js';
+import RequestFailed from './errors/RequestFailed.js';
+
+import createRequest from './utils/createRequest.js';
+import validateHeaders from './utils/validateHeaders.js';
+import validateRedirect from './utils/validateRedirect.js';
+import validateUrl from './utils/validateUrl.js';
+
+const TIMEOUT_CODE = 'TIMEOUT';
 
 export default class Http
 {
@@ -17,13 +26,18 @@ export default class Http
                               .for(this.#driver.name);
     }
 
-    async get(url: string, headers?: Record<string, string> | undefined): Promise<Response>
+    async get(url: URL, options?: RequestOptions): Promise<Response>
     {
         this.#logger?.debug('Getting', url);
 
         try
         {
-            return await this.#driver.get(url, headers);
+            validateUrl(url);
+
+            const request = this.#prepareRequest(options);
+            const signal = request.signal;
+
+            return await this.#receiveResponse(this.#driver.get(url, request), signal);
         }
         catch (error)
         {
@@ -33,13 +47,18 @@ export default class Http
         }
     }
 
-    async post(url: string, body: unknown, headers?: Record<string, string> | undefined): Promise<Response>
+    async post(url: URL, body: unknown, options?: RequestOptions): Promise<Response>
     {
         this.#logger?.debug('Posting', url);
 
         try
         {
-            return await this.#driver.post(url, body, headers);
+            validateUrl(url);
+
+            const request = this.#prepareRequest(options, body);
+            const signal = request.signal;
+
+            return await this.#receiveResponse(this.#driver.post(url, request), signal);
         }
         catch (error)
         {
@@ -49,13 +68,18 @@ export default class Http
         }
     }
 
-    async put(url: string, body: unknown, headers?: Record<string, string> | undefined): Promise<Response>
+    async put(url: URL, body: unknown, options?: RequestOptions): Promise<Response>
     {
         this.#logger?.debug('Putting', url);
 
         try
         {
-            return await this.#driver.put(url, body, headers);
+            validateUrl(url);
+
+            const request = this.#prepareRequest(options, body);
+            const signal = request.signal;
+
+            return await this.#receiveResponse(this.#driver.put(url, request), signal);
         }
         catch (error)
         {
@@ -65,13 +89,18 @@ export default class Http
         }
     }
 
-    async patch(url: string, body: unknown, headers?: Record<string, string> | undefined): Promise<Response>
+    async patch(url: URL, body: unknown, options?: RequestOptions): Promise<Response>
     {
         this.#logger?.debug('Patching', url);
 
         try
         {
-            return await this.#driver.patch(url, body, headers);
+            validateUrl(url);
+
+            const request = this.#prepareRequest(options, body);
+            const signal = request.signal;
+
+            return await this.#receiveResponse(this.#driver.patch(url, request), signal);
         }
         catch (error)
         {
@@ -81,13 +110,18 @@ export default class Http
         }
     }
 
-    async delete(url: string, headers?: Record<string, string> | undefined): Promise<Response>
+    async delete(url: URL, options?: RequestOptions): Promise<Response>
     {
         this.#logger?.debug('Deleting', url);
 
         try
         {
-            return await this.#driver.delete(url, headers);
+            validateUrl(url);
+
+            const request = this.#prepareRequest(options);
+            const signal = request.signal;
+
+            return await this.#receiveResponse(this.#driver.delete(url, request), signal);
         }
         catch (error)
         {
@@ -97,17 +131,64 @@ export default class Http
         }
     }
 
-    async head(url: string, headers?: Record<string, string> | undefined): Promise<Response>
+    async head(url: URL, options?: RequestOptions): Promise<Response>
     {
         this.#logger?.debug('Heading', url);
 
         try
         {
-            return await this.#driver.head(url, headers);
+            validateUrl(url);
+
+            const request = this.#prepareRequest(options);
+            const signal = request.signal;
+
+            return await this.#receiveResponse(this.#driver.head(url, request), signal);
         }
         catch (error)
         {
             this.#logger?.error('Head', url, 'failed with error', error);
+
+            throw error;
+        }
+    }
+
+    #prepareRequest(options?: RequestOptions, body?: unknown): PreparedRequest
+    {
+        validateHeaders(options?.headers);
+        validateRedirect(options?.redirect);
+
+        const signal = this.#createSignal(options?.timeout);
+
+        return createRequest(body, options?.headers, signal, options?.redirect);
+    }
+
+    #createSignal(timeout?: number): AbortSignal | undefined
+    {
+        if (timeout === undefined) return undefined;
+
+        try
+        {
+            return AbortSignal.timeout(timeout);
+        }
+        catch (error)
+        {
+            throw new RequestFailed(undefined, { cause: error });
+        }
+    }
+
+    // Drivers reject in their own way when the signal expires, so the timeout is recognized by the signal.
+    async #receiveResponse(response: Promise<Response>, signal?: AbortSignal): Promise<Response>
+    {
+        try
+        {
+            return await response;
+        }
+        catch (error)
+        {
+            if (signal?.aborted === true)
+            {
+                throw new RequestFailed(TIMEOUT_CODE, { cause: error });
+            }
 
             throw error;
         }

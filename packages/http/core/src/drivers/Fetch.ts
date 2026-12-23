@@ -1,38 +1,89 @@
 
 import { HttpMethods } from '../definitions/constants.js';
 import type { Driver } from '../definitions/interfaces.js';
+import type { PreparedRequest, RequestBody } from '../definitions/types.js';
+import RequestFailed from '../errors/RequestFailed.js';
+
+const STREAM_OPTIONS = { duplex: 'half' };
 
 export default class Fetch implements Driver
 {
-    get name(): string { return Fetch.name; }
+    get name() { return Fetch.name; }
 
-    get(url: string, headers?: Record<string, string> | undefined): Promise<Response>
+    get(url: URL, request: PreparedRequest): Promise<Response>
     {
-        return fetch(url, { method: HttpMethods.GET, headers });
+        return this.#execute(url, { method: HttpMethods.GET, ...request });
     }
 
-    post(url: string, body: unknown, headers?: Record<string, string> | undefined): Promise<Response>
+    post(url: URL, request: PreparedRequest): Promise<Response>
     {
-        return fetch(url, { method: HttpMethods.POST, headers, body: JSON.stringify(body) });
+        const options = {
+            method: HttpMethods.POST,
+            ...request,
+            ...this.#getStreamOptions(request.body)
+        };
+
+        return this.#execute(url, options);
     }
 
-    put(url: string, body: unknown, headers?: Record<string, string> | undefined): Promise<Response>
+    put(url: URL, request: PreparedRequest): Promise<Response>
     {
-        return fetch(url, { method: HttpMethods.PUT, headers, body: JSON.stringify(body) });
+        const options = {
+            method: HttpMethods.PUT,
+            ...request,
+            ...this.#getStreamOptions(request.body)
+        };
+
+        return this.#execute(url, options);
     }
 
-    patch(url: string, body: unknown, headers?: Record<string, string> | undefined): Promise<Response>
+    patch(url: URL, request: PreparedRequest): Promise<Response>
     {
-        return fetch(url, { method: HttpMethods.PATCH, headers, body: JSON.stringify(body) });
+        const options = {
+            method: HttpMethods.PATCH,
+            ...request,
+            ...this.#getStreamOptions(request.body)
+        };
+
+        return this.#execute(url, options);
     }
 
-    delete(url: string, headers?: Record<string, string> | undefined): Promise<Response>
+    delete(url: URL, request: PreparedRequest): Promise<Response>
     {
-        return fetch(url, { method: HttpMethods.DELETE, headers });
+        return this.#execute(url, { method: HttpMethods.DELETE, ...request });
     }
 
-    head(url: string, headers?: Record<string, string> | undefined): Promise<Response>
+    head(url: URL, request: PreparedRequest): Promise<Response>
     {
-        return fetch(url, { method: HttpMethods.HEAD, headers });
+        return this.#execute(url, { method: HttpMethods.HEAD, ...request });
+    }
+
+    async #execute(url: URL, options: RequestInit): Promise<Response>
+    {
+        try
+        {
+            return await fetch(url, options);
+        }
+        catch (error)
+        {
+            const code = this.#getErrorCode(error);
+
+            throw new RequestFailed(code, { cause: error });
+        }
+    }
+
+    // The error of fetch itself has no code. The underlying failure is in its cause.
+    #getErrorCode(error: unknown): string | undefined
+    {
+        const cause = error instanceof Error ? error.cause : undefined;
+
+        if (cause instanceof Error === false || 'code' in cause === false) return undefined;
+
+        return typeof cause.code === 'string' ? cause.code : undefined;
+    }
+
+    #getStreamOptions(body: RequestBody | undefined): typeof STREAM_OPTIONS | undefined
+    {
+        return body instanceof ReadableStream ? STREAM_OPTIONS : undefined;
     }
 }
