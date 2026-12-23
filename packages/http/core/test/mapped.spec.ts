@@ -38,4 +38,26 @@ describe('Mapped', () =>
 
         expect(mappedDriver.getMapping(HttpMethods.GET, VALUES.URL)).toBeUndefined();
     });
+
+    it('should return a mapped HEAD response without a body', async () =>
+    {
+        mappedDriver.setMapping(HttpMethods.HEAD, VALUES.URL, new Response(VALUES.TEXT, VALUES.RESPONSE_OPTIONS));
+
+        const response = await mappedDriver.head(VALUES.URL);
+
+        expect(response.status).toBe(VALUES.RESPONSE_OPTIONS.status);
+        expect(response.statusText).toBe(VALUES.RESPONSE_OPTIONS.statusText);
+        expect(response.headers.get('ETag')).toBe(VALUES.RESPONSE_OPTIONS.headers.ETag);
+        expect(response.headers.get('Content-Type')).toBe(VALUES.CONTENT_TYPES.TEXT);
+        await expect(response.text()).resolves.toBe('');
+    });
+
+    it('should return an unmapped HEAD response without a body', async () =>
+    {
+        const response = await mappedDriver.head(VALUES.URL);
+
+        expect(response.status).toBe(404);
+        expect(response.headers.get('Content-Type')).toBe(VALUES.CONTENT_TYPES.TEXT);
+        await expect(response.text()).resolves.toBe('');
+    });
 });

@@ -45,6 +45,7 @@ export const VALUES =
     },
     CONTENT_TYPE_NAMES: ['Content-Type', 'content-type', 'CONTENT-TYPE'],
     HEADERS: { Accept: 'application/json' },
+    RESPONSE_OPTIONS: { status: 202, statusText: 'Accepted', headers: { ETag: '"123"' } },
     SEARCH_PARAMS: new URLSearchParams({ name: 'John Doe', city: 'Paris' }),
     SEARCH_PARAMS_TEXT: 'name=John+Doe&city=Paris',
     BLOB: new Blob([TEXT]),

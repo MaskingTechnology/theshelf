@@ -67,8 +67,10 @@ export default class Mapped implements Driver
 
     async head(url: URL, headers?: Record<string, string> | undefined): Promise<Response>
     {
-        return this.getMapping(HttpMethods.HEAD, url)
+        const response = this.getMapping(HttpMethods.HEAD, url)
             ?? this.#createNotMappedResponse();
+
+        return this.#removeBody(response);
     }
 
     clear(): void
@@ -84,5 +86,12 @@ export default class Mapped implements Driver
     #createNotMappedResponse(): Response
     {
         return new Response('Not mapped', { status: STATUS_NOT_FOUND });
+    }
+
+    #removeBody(response: Response): Response
+    {
+        const { status, statusText, headers } = response;
+
+        return new Response(null, { status, statusText, headers });
     }
 }

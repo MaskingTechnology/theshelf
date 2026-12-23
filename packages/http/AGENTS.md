@@ -24,5 +24,6 @@ Both drivers live in the core (`core/src/drivers`); there are no driver packages
 ## Mapped driver
 
 - Returns stored responses instead of doing requests, and ignores body and headers. An unmapped request returns a `404` with body `Not mapped`.
+- `head` returns the status and headers of the mapped or `404` response without the body, like `fetch` does. `getMapping` still returns the response with its body.
 - Mappings match on method and the `href` of the `URL`, so on the normalized URL including query string and fragment.
 - Every request returns a `clone()` of the stored `Response`. Cloning fails when its body was read before `setMapping`.
