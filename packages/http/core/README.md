@@ -135,7 +135,7 @@ Do not pass a `Content-Type` header with `FormData`. It is set automatically, be
 
 ## Response model
 
-The result of every request is a standard [ECMAScript Response](https://developer.mozilla.org/en-US/docs/Web/API/Response) object.
+The result of every request is a standard Fetch API [Response](https://developer.mozilla.org/en-US/docs/Web/API/Response) object.
 
 ## Errors
 
@@ -176,8 +176,18 @@ This driver implements the [Node.js fetch](https://nodejs.org/api/globals.html#f
 In-memory http client (suited for testing). It doesn't have any configuration options, but has additional operations. It only returns the responses that are mapped. A mapping matches on the method and the `URL`, including the query string and the fragment. A request without a mapping gives a `404` response with the body `Not mapped`, or without a body for `head`.
 
 ```ts
+import Http, { HttpMethods, MemoryDriver } from '@theshelf/http';
+
+const driver = new MemoryDriver();
+const http = new Http(driver);
+
+const url = new URL('https://example.com/resource');
+
 // Add a mapping, or replace the one with the same method and URL
-driver.addMapping(method, url, response);
+driver.addMapping(HttpMethods.GET, url, new Response('Hello'));
+
+// Perform a request that returns the mapped response
+const response: Response = await http.get(url);
 
 // Get all mappings
 const mappings: Map<string, Response> = driver.mappings;
