@@ -1,6 +1,6 @@
 
 export type { Driver } from './definitions/interfaces.js';
-export type { Identity, Session } from './definitions/types.js';
+export type { Identity, LoginRequest, Session } from './definitions/types.js';
 
 export { default as AuthenticationError } from './errors/AuthenticationError.js';
 export { default as NotConnected } from './errors/NotConnected.js';

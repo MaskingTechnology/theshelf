@@ -1,5 +1,5 @@
 
-import type { Session } from './types.js';
+import type { LoginRequest, Session } from './types.js';
 
 export interface Driver
 {
@@ -11,9 +11,9 @@ export interface Driver
 
     disconnect(): Promise<void>;
 
-    getLoginUrl(origin: string): Promise<string>;
+    getLoginUrl(origin: string): Promise<LoginRequest>;
 
-    login(origin: string, data: Record<string, unknown>): Promise<Session>;
+    login(origin: string, data: Record<string, unknown>, loginKey: string | undefined): Promise<Session>;
 
     refresh(session: Session): Promise<Session>;
 

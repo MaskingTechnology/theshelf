@@ -28,7 +28,7 @@ const identityProvider = new IdentityProvider(driver);
 ## Operations
 
 ```ts
-import { Session } from '@theshelf/authentication';
+import type { LoginRequest, Session } from '@theshelf/authentication';
 
 // Open connection
 await identityProvider.connect();
@@ -36,15 +36,16 @@ await identityProvider.connect();
 // Close connection
 await identityProvider.disconnect();
 
-// Request the URL of the login page
+// Request the URL of the login page, and the key that binds the login to the device
 // The origin is the application's origin (e.g. "https://application.com"),
 // used to build the redirect URL the IDP sends the user back to
-const loginUrl: string = await identityProvider.getLoginUrl(origin);
+const { url, loginKey }: LoginRequest = await identityProvider.getLoginUrl(origin);
 
 // Handle a login and get a session
 // The data contains the parameters the IDP sent to the redirect URL
+// The login key comes from the device that started the login, see below
 // Throws `LoginFailed` if not successful, or `LoginExpired` if the login can be restarted
-const firstSession: Session = await identityProvider.login(origin, data);
+const firstSession: Session = await identityProvider.login(origin, data, loginKey);
 
 // Refresh a session
 // Throws `RefreshFailed` if not successful
@@ -56,6 +57,33 @@ await identityProvider.logout(secondSession);
 
 All operations, except connecting and disconnecting, throw `NotConnected` when the identity provider isn't connected. All errors extend `AuthenticationError`.
 
+### Binding a login to the device
+
+A login must be completed by the device that started it. Otherwise an attacker can send the callback of their own login to a victim, who then continues in the attacker's account. To prevent this, `getLoginUrl` gives a `loginKey` that stays on the device that started the login, and is passed back to `login`. The login fails with `LoginFailed` if the key is missing or belongs to another login.
+
+Browsers keep the key in a cookie. Other clients, such as mobile or desktop apps, keep it in their own storage and send it along when completing the login.
+
+This example for browsers uses the request and response of Node.js. The `parseCookies` function stands for the cookie parser of your application.
+
+```ts
+// When starting the login
+const { url, loginKey } = await identityProvider.getLoginUrl(origin);
+
+response.setHeader('Set-Cookie', `__Host-login=${loginKey}; Path=/; Max-Age=3600; HttpOnly; Secure; SameSite=None`);
+response.writeHead(302, { location: url });
+response.end();
+
+// When handling the callback
+const loginKey: string | undefined = parseCookies(request)['__Host-login'];
+const session = await identityProvider.login(origin, data, loginKey);
+
+response.setHeader('Set-Cookie', '__Host-login=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=None');
+```
+
+* Always take the key from the device that completes the login, such as from its cookie. Never put it in the login or redirect URL, or take it from the callback data, because that removes the protection.
+* The required `SameSite` value depends on how the IDP sends the user back, see the documentation of the driver.
+* The cookie holds one login. Starting another login in the same browser replaces it, so only the last one can be completed.
+
 ### Expired logins
 
 `login` throws `LoginExpired` when the pending login is no longer known, for example because the user took too long or the application restarted. It extends `LoginFailed`. The application can recover by sending the user to a new login URL.
@@ -65,15 +93,15 @@ import { LoginExpired } from '@theshelf/authentication';
 
 try
 {
-    const session = await identityProvider.login(origin, data);
+    const session = await identityProvider.login(origin, data, loginKey);
 }
 catch (error)
 {
     if (error instanceof LoginExpired && alreadyRetried === false)
     {
-        const loginUrl = await identityProvider.getLoginUrl(origin);
+        const { url, loginKey } = await identityProvider.getLoginUrl(origin);
 
-        // Redirect the user to the login URL
+        // Store the new login key and redirect the user to the URL
     }
 }
 ```
@@ -82,7 +110,7 @@ Restart a login only once, for example by tracking it in a short-lived cookie. O
 
 ## Creating a driver
 
-A driver implements the `Driver` interface. The core provides two helpers for this.
+A driver implements the `Driver` interface. Its `login` must reject a missing or different `loginKey`, because the core doesn't check it. The core provides two helpers for this.
 
 ```ts
 import { SecretManager, generateId } from '@theshelf/authentication';
@@ -109,6 +137,15 @@ secretManager.stop();
 ```
 
 ## Types
+
+The login request has the following structure.
+
+```ts
+type LoginRequest = {
+    url: string;
+    loginKey: string;
+};
+```
 
 The session has the following structure.
 

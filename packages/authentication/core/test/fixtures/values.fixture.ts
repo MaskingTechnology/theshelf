@@ -29,7 +29,7 @@ const REFRESHED_SESSION: Session =
 export const VALUES =
 {
     ORIGIN: 'https://application.example.com',
-    LOGIN_URL: 'https://idp.example.com/login',
+    LOGIN_REQUEST: { url: 'https://idp.example.com/login', loginKey: 'secret-login-key' },
     LOGIN_DATA: { code: 'secret-code', state: 'secret-state' },
     SESSIONS: { FIRST: SESSION, REFRESHED: REFRESHED_SESSION },
     SECRET_PATTERN: /secret-/,

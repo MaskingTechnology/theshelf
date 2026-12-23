@@ -9,6 +9,11 @@ type Identity = {
 
 type Token = string;
 
+type LoginRequest = {
+    url: string;
+    loginKey: string;
+};
+
 type Session = {
     id: string;
     key?: string;
@@ -19,4 +24,4 @@ type Session = {
     expires: Date;
 };
 
-export type { Identity, Session };
+export type { Identity, LoginRequest, Session };

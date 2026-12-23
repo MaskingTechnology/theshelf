@@ -1,5 +1,5 @@
 
-import type { Driver, Session } from '../../src/index.js';
+import type { Driver, LoginRequest, Session } from '../../src/index.js';
 
 type Call = {
     name: string;
@@ -8,7 +8,7 @@ type Call = {
 
 export class DriverMock implements Driver
 {
-    readonly #loginUrl: string;
+    readonly #loginRequest: LoginRequest;
     readonly #session: Session;
     readonly #refreshedSession: Session;
 
@@ -16,9 +16,9 @@ export class DriverMock implements Driver
     #connected = false;
     #error?: Error;
 
-    constructor(loginUrl: string, session: Session, refreshedSession: Session)
+    constructor(loginRequest: LoginRequest, session: Session, refreshedSession: Session)
     {
-        this.#loginUrl = loginUrl;
+        this.#loginRequest = loginRequest;
         this.#session = session;
         this.#refreshedSession = refreshedSession;
     }
@@ -43,16 +43,16 @@ export class DriverMock implements Driver
         this.#connected = false;
     }
 
-    async getLoginUrl(origin: string): Promise<string>
+    async getLoginUrl(origin: string): Promise<LoginRequest>
     {
         this.#register('getLoginUrl', origin);
 
-        return this.#loginUrl;
+        return this.#loginRequest;
     }
 
-    async login(origin: string, data: Record<string, unknown>): Promise<Session>
+    async login(origin: string, data: Record<string, unknown>, loginKey: string | undefined): Promise<Session>
     {
-        this.#register('login', origin, data);
+        this.#register('login', origin, data, loginKey);
 
         return this.#session;
     }

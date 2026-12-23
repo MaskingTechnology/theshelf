@@ -37,5 +37,6 @@ export const VALUES =
 
     REQUESTER: { id: 'requester-id' },
 
-    UNKNOWN_NONCE: 'unknown-nonce'
+    UNKNOWN_NONCE: 'unknown-nonce',
+    UNKNOWN_LOGIN_KEY: 'unknown-login-key'
 };

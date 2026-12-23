@@ -40,3 +40,12 @@ type OpenIDConfiguration = {
 ```
 
 A login must be completed by the same process that created the login URL, because the pending login secrets are kept in memory. When the secrets are gone (the `ttl` has passed, the process restarted, or the login was already handled), `login` throws `LoginExpired`.
+
+## Login key cookie
+
+In browsers, the `loginKey` that `getLoginUrl` gives must be [stored in a cookie](../../core/README.md#binding-a-login-to-the-device) and passed to `login`. The `SameSite` attribute of this cookie depends on the `responseMode`:
+
+* `form_post` (default): the provider sends the user back with a cross-site POST, so the cookie needs `SameSite=None; Secure`.
+* `query`: the provider redirects the user back, so `SameSite=Lax` is sufficient.
+
+`SameSite=Strict` doesn't work, because the browser doesn't send the cookie when the user comes back from the provider.

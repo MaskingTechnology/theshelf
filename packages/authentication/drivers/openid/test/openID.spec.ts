@@ -57,7 +57,7 @@ describe('OpenID', () =>
             const error = new NotConnected('OpenID client not connected');
 
             await expect(driver.getLoginUrl(VALUES.ORIGIN)).rejects.toStrictEqual(error);
-            await expect(driver.login(VALUES.ORIGIN, {})).rejects.toStrictEqual(error);
+            await expect(driver.login(VALUES.ORIGIN, {}, undefined)).rejects.toStrictEqual(error);
             await expect(driver.refresh(session)).rejects.toStrictEqual(error);
             await expect(driver.logout(session)).rejects.toStrictEqual(error);
         });
@@ -69,10 +69,10 @@ describe('OpenID', () =>
         {
             const driver = await DRIVERS.connected();
 
-            const loginUrl = await driver.getLoginUrl(VALUES.ORIGIN);
-            const request = identityServer.getLoginRequest(loginUrl);
+            const { url } = await driver.getLoginUrl(VALUES.ORIGIN);
+            const request = identityServer.getLoginRequest(url);
 
-            expect(loginUrl.startsWith(`${identityServer.issuer}/authorize?`)).toBe(true);
+            expect(url.startsWith(`${identityServer.issuer}/authorize?`)).toBe(true);
             expect(request).toMatchObject({
                 redirect_uri: VALUES.REDIRECT_URL,
                 scope: VALUES.SCOPE,
@@ -86,8 +86,8 @@ describe('OpenID', () =>
         {
             const driver = await DRIVERS.connected({ responseMode: 'query' });
 
-            const loginUrl = await driver.getLoginUrl(VALUES.ORIGIN);
-            const request = identityServer.getLoginRequest(loginUrl);
+            const { url } = await driver.getLoginUrl(VALUES.ORIGIN);
+            const request = identityServer.getLoginRequest(url);
 
             expect(request.response_mode).toBe('query');
         });
@@ -96,8 +96,8 @@ describe('OpenID', () =>
         {
             const driver = await DRIVERS.connected();
 
-            const first = identityServer.getLoginRequest(await driver.getLoginUrl(VALUES.ORIGIN));
-            const second = identityServer.getLoginRequest(await driver.getLoginUrl(VALUES.ORIGIN));
+            const first = identityServer.getLoginRequest((await driver.getLoginUrl(VALUES.ORIGIN)).url);
+            const second = identityServer.getLoginRequest((await driver.getLoginUrl(VALUES.ORIGIN)).url);
 
             expect(first.state).not.toBe(second.state);
             expect(first.nonce).not.toBe(second.nonce);
@@ -105,7 +105,7 @@ describe('OpenID', () =>
         });
     });
 
-    describe('.login(origin, data)', () =>
+    describe('.login(origin, data, loginKey)', () =>
     {
         it('should create a session', async () =>
         {
@@ -141,10 +141,11 @@ describe('OpenID', () =>
         it('should NOT accept a missing or malformed state', async () =>
         {
             const driver = await DRIVERS.connected();
-            const { code } = identityServer.authorize(await driver.getLoginUrl(VALUES.ORIGIN));
+            const { url, loginKey } = await driver.getLoginUrl(VALUES.ORIGIN);
+            const { code } = identityServer.authorize(url);
 
-            const missing = driver.login(VALUES.ORIGIN, { code });
-            const malformed = driver.login(VALUES.ORIGIN, { code, state: 'malformed' });
+            const missing = driver.login(VALUES.ORIGIN, { code }, loginKey);
+            const malformed = driver.login(VALUES.ORIGIN, { code, state: 'malformed' }, loginKey);
 
             await Promise.all([
                 expect(missing).rejects.toStrictEqual(new LoginFailed('Invalid state')),
@@ -156,9 +157,10 @@ describe('OpenID', () =>
         {
             const driver = await DRIVERS.connected();
             const otherDriver = await DRIVERS.connected({ signingSecret: VALUES.SIGNING_SECRETS.OTHER });
-            const data = identityServer.authorize(await otherDriver.getLoginUrl(VALUES.ORIGIN));
+            const { url, loginKey } = await otherDriver.getLoginUrl(VALUES.ORIGIN);
+            const data = identityServer.authorize(url);
 
-            const promise = driver.login(VALUES.ORIGIN, data);
+            const promise = driver.login(VALUES.ORIGIN, data, loginKey);
 
             await expect(promise).rejects.toStrictEqual(new LoginFailed('Invalid state'));
         });
@@ -166,10 +168,11 @@ describe('OpenID', () =>
         it('should NOT accept a state with a truncated signature', async () =>
         {
             const driver = await DRIVERS.connected();
-            const { code, state } = identityServer.authorize(await driver.getLoginUrl(VALUES.ORIGIN));
+            const { url, loginKey } = await driver.getLoginUrl(VALUES.ORIGIN);
+            const { code, state } = identityServer.authorize(url);
             const [value] = state.split('.');
 
-            const promise = driver.login(VALUES.ORIGIN, { code, state: `${value}.` });
+            const promise = driver.login(VALUES.ORIGIN, { code, state: `${value}.` }, loginKey);
 
             await expect(promise).rejects.toStrictEqual(new LoginFailed('Invalid state'));
         });
@@ -178,9 +181,10 @@ describe('OpenID', () =>
         {
             const driver = await DRIVERS.connected();
             const otherDriver = await DRIVERS.connected();
-            const data = identityServer.authorize(await otherDriver.getLoginUrl(VALUES.ORIGIN));
+            const { url, loginKey } = await otherDriver.getLoginUrl(VALUES.ORIGIN);
+            const data = identityServer.authorize(url);
 
-            const promise = driver.login(VALUES.ORIGIN, data);
+            const promise = driver.login(VALUES.ORIGIN, data, loginKey);
 
             await expect(promise).rejects.toStrictEqual(new LoginExpired());
         });
@@ -188,10 +192,11 @@ describe('OpenID', () =>
         it('should NOT accept the same login twice', async () =>
         {
             const driver = await DRIVERS.connected();
-            const data = identityServer.authorize(await driver.getLoginUrl(VALUES.ORIGIN));
-            await driver.login(VALUES.ORIGIN, data);
+            const { url, loginKey } = await driver.getLoginUrl(VALUES.ORIGIN);
+            const data = identityServer.authorize(url);
+            await driver.login(VALUES.ORIGIN, data, loginKey);
 
-            const promise = driver.login(VALUES.ORIGIN, data);
+            const promise = driver.login(VALUES.ORIGIN, data, loginKey);
 
             await expect(promise).rejects.toStrictEqual(new LoginExpired());
         });
@@ -199,9 +204,10 @@ describe('OpenID', () =>
         it('should NOT accept a login beyond the configured TTL', async () =>
         {
             const driver = await DRIVERS.connected({ ttl: VALUES.TTLS.EXPIRED });
-            const data = identityServer.authorize(await driver.getLoginUrl(VALUES.ORIGIN));
+            const { url, loginKey } = await driver.getLoginUrl(VALUES.ORIGIN);
+            const data = identityServer.authorize(url);
 
-            const promise = driver.login(VALUES.ORIGIN, data);
+            const promise = driver.login(VALUES.ORIGIN, data, loginKey);
 
             await expect(promise).rejects.toStrictEqual(new LoginExpired());
         });
@@ -209,11 +215,46 @@ describe('OpenID', () =>
         it('should report an expired login as a failed login', async () =>
         {
             const driver = await DRIVERS.connected({ ttl: VALUES.TTLS.EXPIRED });
-            const data = identityServer.authorize(await driver.getLoginUrl(VALUES.ORIGIN));
+            const { url, loginKey } = await driver.getLoginUrl(VALUES.ORIGIN);
+            const data = identityServer.authorize(url);
 
-            const promise = driver.login(VALUES.ORIGIN, data);
+            const promise = driver.login(VALUES.ORIGIN, data, loginKey);
 
             await expect(promise).rejects.toBeInstanceOf(LoginFailed);
+        });
+
+        it('should NOT accept a login without a login key', async () =>
+        {
+            const driver = await DRIVERS.connected();
+            const { url } = await driver.getLoginUrl(VALUES.ORIGIN);
+            const data = identityServer.authorize(url);
+
+            const promise = driver.login(VALUES.ORIGIN, data, undefined);
+
+            await expect(promise).rejects.toStrictEqual(new LoginFailed('Invalid login key'));
+        });
+
+        it('should NOT accept a login with an unknown login key', async () =>
+        {
+            const driver = await DRIVERS.connected();
+            const { url } = await driver.getLoginUrl(VALUES.ORIGIN);
+            const data = identityServer.authorize(url);
+
+            const promise = driver.login(VALUES.ORIGIN, data, VALUES.UNKNOWN_LOGIN_KEY);
+
+            await expect(promise).rejects.toStrictEqual(new LoginFailed('Invalid login key'));
+        });
+
+        it('should NOT accept a login with the login key of another login', async () =>
+        {
+            const driver = await DRIVERS.connected();
+            const { url } = await driver.getLoginUrl(VALUES.ORIGIN);
+            const { loginKey } = await driver.getLoginUrl(VALUES.ORIGIN);
+            const data = identityServer.authorize(url);
+
+            const promise = driver.login(VALUES.ORIGIN, data, loginKey);
+
+            await expect(promise).rejects.toStrictEqual(new LoginFailed('Invalid login key'));
         });
 
         it('should NOT accept an ID token with another nonce', async () =>

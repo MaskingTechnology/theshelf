@@ -6,7 +6,7 @@ import { DriverMock } from '../mocks/index.js';
 import { logDriver, logger } from './logger.fixture.js';
 import { VALUES } from './values.fixture.js';
 
-const driver = new DriverMock(VALUES.LOGIN_URL, VALUES.SESSIONS.FIRST, VALUES.SESSIONS.REFRESHED);
+const driver = new DriverMock(VALUES.LOGIN_REQUEST, VALUES.SESSIONS.FIRST, VALUES.SESSIONS.REFRESHED);
 const identityProvider = new IdentityProvider(driver, logger);
 
 function withConnection(): void

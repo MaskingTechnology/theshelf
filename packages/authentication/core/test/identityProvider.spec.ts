@@ -77,11 +77,11 @@ describe('IdentityProvider', () =>
 
     describe('.getLoginUrl(origin)', () =>
     {
-        it('should give the login URL for the origin', async () =>
+        it('should give the login request for the origin', async () =>
         {
-            const loginUrl = await identityProvider.getLoginUrl(VALUES.ORIGIN);
+            const loginRequest = await identityProvider.getLoginUrl(VALUES.ORIGIN);
 
-            expect(loginUrl).toBe(VALUES.LOGIN_URL);
+            expect(loginRequest).toEqual(VALUES.LOGIN_REQUEST);
             expect(driver.calls).toEqual([{ name: 'getLoginUrl', args: [VALUES.ORIGIN] }]);
         });
 
@@ -96,14 +96,14 @@ describe('IdentityProvider', () =>
         });
     });
 
-    describe('.login(origin, data)', () =>
+    describe('.login(origin, data, loginKey)', () =>
     {
         it('should give a session for the login data', async () =>
         {
-            const session = await identityProvider.login(VALUES.ORIGIN, VALUES.LOGIN_DATA);
+            const session = await identityProvider.login(VALUES.ORIGIN, VALUES.LOGIN_DATA, VALUES.LOGIN_REQUEST.loginKey);
 
             expect(session).toEqual(VALUES.SESSIONS.FIRST);
-            expect(driver.calls).toEqual([{ name: 'login', args: [VALUES.ORIGIN, VALUES.LOGIN_DATA] }]);
+            expect(driver.calls).toEqual([{ name: 'login', args: [VALUES.ORIGIN, VALUES.LOGIN_DATA, VALUES.LOGIN_REQUEST.loginKey] }]);
         });
 
         it('should rethrow driver errors', async () =>
@@ -111,7 +111,7 @@ describe('IdentityProvider', () =>
             const error = new LoginFailed('Login failure');
             driver.fail(error);
 
-            const promise = identityProvider.login(VALUES.ORIGIN, VALUES.LOGIN_DATA);
+            const promise = identityProvider.login(VALUES.ORIGIN, VALUES.LOGIN_DATA, VALUES.LOGIN_REQUEST.loginKey);
 
             await expect(promise).rejects.toBe(error);
         });
@@ -165,7 +165,7 @@ describe('IdentityProvider', () =>
             SEEDS.withoutConnection();
 
             const loginUrlPromise = identityProvider.getLoginUrl(VALUES.ORIGIN);
-            const loginPromise = identityProvider.login(VALUES.ORIGIN, VALUES.LOGIN_DATA);
+            const loginPromise = identityProvider.login(VALUES.ORIGIN, VALUES.LOGIN_DATA, VALUES.LOGIN_REQUEST.loginKey);
             const refreshPromise = identityProvider.refresh(VALUES.SESSIONS.FIRST);
             const logoutPromise = identityProvider.logout(VALUES.SESSIONS.FIRST);
 
@@ -182,16 +182,17 @@ describe('IdentityProvider', () =>
 
     describe('logging', () =>
     {
-        it('should NOT log login data or tokens', async () =>
+        it('should NOT log login data, login keys or tokens', async () =>
         {
-            await identityProvider.login(VALUES.ORIGIN, VALUES.LOGIN_DATA);
+            await identityProvider.getLoginUrl(VALUES.ORIGIN);
+            await identityProvider.login(VALUES.ORIGIN, VALUES.LOGIN_DATA, VALUES.LOGIN_REQUEST.loginKey);
             await identityProvider.refresh(VALUES.SESSIONS.FIRST);
             await identityProvider.logout(VALUES.SESSIONS.FIRST);
 
             driver.fail(new Error('Driver failure'));
 
             await Promise.allSettled([
-                identityProvider.login(VALUES.ORIGIN, VALUES.LOGIN_DATA),
+                identityProvider.login(VALUES.ORIGIN, VALUES.LOGIN_DATA, VALUES.LOGIN_REQUEST.loginKey),
                 identityProvider.refresh(VALUES.SESSIONS.FIRST),
                 identityProvider.logout(VALUES.SESSIONS.FIRST)
             ]);

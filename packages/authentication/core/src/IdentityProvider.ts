@@ -2,7 +2,7 @@
 import type Logger from '@theshelf/logging';
 
 import type { Driver } from './definitions/interfaces.js';
-import type { Session } from './definitions/types.js';
+import type { LoginRequest, Session } from './definitions/types.js';
 import NotConnected from './errors/NotConnected.js';
 
 export default class IdentityProvider
@@ -66,7 +66,7 @@ export default class IdentityProvider
         }
     }
 
-    async getLoginUrl(origin: string): Promise<string>
+    async getLoginUrl(origin: string): Promise<LoginRequest>
     {
         this.#logger?.debug('Getting login URL for origin', origin);
 
@@ -84,7 +84,7 @@ export default class IdentityProvider
         }
     }
 
-    async login(origin: string, data: Record<string, unknown>): Promise<Session>
+    async login(origin: string, data: Record<string, unknown>, loginKey: string | undefined): Promise<Session>
     {
         this.#logger?.debug('Logging in');
 
@@ -92,11 +92,11 @@ export default class IdentityProvider
         {
             this.#validateConnection();
 
-            return await this.#driver.login(origin, data);
+            return await this.#driver.login(origin, data, loginKey);
         }
         catch (error)
         {
-            // Do NOT log data, as it might contain sensitive information
+            // Do NOT log data or the login key, as they might contain sensitive information
 
             this.#logger?.error('Login for origin', origin, 'failed with error', error);
 

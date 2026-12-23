@@ -7,13 +7,14 @@ Specifics of the authentication concern. Shared conventions are in the root [AGE
 - `Session.key` and `Session.requester` are never set by drivers; the consuming application fills them in.
 - `utils/generateId.ts` is exported so drivers can create session ids.
 - `SecretManager.ts` is exported so drivers can keep the secrets of pending logins. It holds them in memory, per process. The driver starts it in `connect` and stops it in `disconnect`, which also drops all secrets.
+- `getLoginUrl` gives a `loginKey` next to the URL. It stays on the device that started the login (a cookie in browsers) and is passed back to `login`. Comparing it is up to the driver; the core only passes it on.
 
 ## OpenID driver (`drivers/openid/src`)
 
 - `connect` runs discovery. Login uses the authorization code flow with PKCE (S256), a nonce and pushed authorization requests (PAR). The scope is fixed to `openid profile email`.
 - `state` is a random payload plus an HMAC-SHA512 signature made with `signingSecret`.
-- The PKCE verifier and nonce are kept per `state` in the core's `SecretManager`, so the process that produced the login URL must also handle the login.
-- `login` throws `LoginExpired` only for a correctly signed `state` without a secret, because applications restart the login on it. An invalid `state` stays a plain `LoginFailed`.
+- The PKCE verifier, nonce and login key are kept per `state` in the core's `SecretManager`, so the process that produced the login URL must also handle the login.
+- `login` throws `LoginExpired` only for a correctly signed `state` without a secret, because applications restart the login on it. An invalid `state`, or a missing or different login key, stays a plain `LoginFailed`. A rejected login key also uses up the pending login.
 - `refresh` keeps `id`, `requester` and `identity`, but not `key`. The refresh token is replaced when the IDP sends a new one, and kept otherwise.
 - `refresh` takes `expires` from the ID token. An IDP may leave that out when refreshing; then the access token lifetime (`expires_in`) is used, and without that it throws `RefreshFailed`.
 - `logout` ignores revocation failures (`Promise.allSettled`).
@@ -26,7 +27,8 @@ Specifics of the authentication concern. Shared conventions are in the root [AGE
 
 ## Security rules
 
-- Never log `login` data, tokens or secrets. `IdentityProvider` logs only the origin and the session id.
-- Keep the `state` signature check constant-time (`timingSafeEqual`).
+- Never log `login` data, login keys, tokens or secrets. `IdentityProvider` logs only the origin and the session id.
+- Keep the `state` signature and login key checks constant-time (`timingSafeEqual`).
+- Never accept a login without its login key, as that allows login CSRF.
 - Keep secrets single use: `SecretManager.get` deletes the entry it returns.
 - `allowInsecureRequests: true` disables HTTPS enforcement towards the IDP. It is only for local development.

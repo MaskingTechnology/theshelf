@@ -33,8 +33,8 @@ async function connected(options: Partial<Configuration> = {}): Promise<OpenIDDr
 async function loggedIn(): Promise<[OpenIDDriver, Session]>
 {
     const driver = await connected();
-    const loginUrl = await driver.getLoginUrl(VALUES.ORIGIN);
-    const session = await driver.login(VALUES.ORIGIN, identityServer.authorize(loginUrl));
+    const { url, loginKey } = await driver.getLoginUrl(VALUES.ORIGIN);
+    const session = await driver.login(VALUES.ORIGIN, identityServer.authorize(url), loginKey);
 
     return [driver, session];
 }

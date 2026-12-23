@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import type { Configuration, DiscoveryRequestOptions, IDToken, TokenEndpointResponse, TokenEndpointResponseHelpers } from 'openid-client';
 import { allowInsecureRequests, authorizationCodeGrant, buildAuthorizationUrlWithPAR, calculatePKCECodeChallenge, discovery, fetchUserInfo, randomNonce, randomPKCECodeVerifier, refreshTokenGrant, tokenRevocation } from 'openid-client';
 
-import type { Driver, Identity, Session } from '@theshelf/authentication';
+import type { Driver, Identity, LoginRequest, Session } from '@theshelf/authentication';
 import { LoginExpired, LoginFailed, NotConnected, RefreshFailed, SecretManager, generateId } from '@theshelf/authentication';
 
 type ResponseType = 'code';
@@ -25,6 +25,7 @@ type OpenIDConfiguration = {
 type Secret = {
     codeVerifier: string;
     nonce: string;
+    loginKey: string;
 };
 
 const CODE_CHALLENGE_METHOD = 'S256';
@@ -33,6 +34,7 @@ const DEFAULT_RESPONSE_MODE: ResponseMode = 'form_post';
 const HMAC_ALGORITHM = 'sha512';
 const URL_ENCODING = 'base64url';
 const STATE_PAYLOAD_SIZE = 64;
+const LOGIN_KEY_SIZE = 32;
 const MILLISECONDS_PER_SECOND = 1_000;
 
 export default class OpenID implements Driver
@@ -75,7 +77,7 @@ export default class OpenID implements Driver
         this.#clientConfiguration = undefined;
     }
 
-    async getLoginUrl(origin: string): Promise<string>
+    async getLoginUrl(origin: string): Promise<LoginRequest>
     {
         const redirect_uri = new URL(this.#configuration.redirectPath, origin).href;
         const scope = 'openid profile email';
@@ -103,14 +105,15 @@ export default class OpenID implements Driver
 
         const clientConfiguration = this.#getClientConfiguration();
         const redirectTo = await buildAuthorizationUrlWithPAR(clientConfiguration, parameters);
-        const secret: Secret = { codeVerifier, nonce };
+        const loginKey = this.#createLoginKey();
+        const secret: Secret = { codeVerifier, nonce, loginKey };
         
         this.#secretManager.set(state, secret);
 
-        return redirectTo.href;
+        return { url: redirectTo.href, loginKey };
     }
 
-    async login(origin: string, data: Record<string, unknown>): Promise<Session>
+    async login(origin: string, data: Record<string, unknown>, loginKey: string | undefined): Promise<Session>
     {
         const clientConfiguration = this.#getClientConfiguration();
         const url = new URL(this.#configuration.redirectPath, origin);
@@ -127,6 +130,8 @@ export default class OpenID implements Driver
         {
             throw new LoginExpired();
         }
+
+        this.#validateLoginKey(loginKey, secret.loginKey);
 
         const tokens = await authorizationCodeGrant(clientConfiguration, url, {
             pkceCodeVerifier: secret.codeVerifier,
@@ -256,12 +261,35 @@ export default class OpenID implements Driver
         return crypto.randomBytes(STATE_PAYLOAD_SIZE).toString('base64');
     }
 
+    #createLoginKey(): string
+    {
+        return crypto.randomBytes(LOGIN_KEY_SIZE).toString(URL_ENCODING);
+    }
+
     #calculateState(data: string): string
     {
         const value = Buffer.from(data).toString(URL_ENCODING);
         const signature = crypto.createHmac(HMAC_ALGORITHM, this.#configuration.signingSecret).update(data).digest(URL_ENCODING);
 
         return `${value}.${signature}`;
+    }
+
+    #validateLoginKey(actual: string | undefined, expected: string): void
+    {
+        // Without this check, an attacker can log a victim in to the attacker's account
+
+        if (actual === undefined)
+        {
+            throw new LoginFailed('Invalid login key');
+        }
+
+        const actualKey = Buffer.from(actual);
+        const expectedKey = Buffer.from(expected);
+
+        if (actualKey.length !== expectedKey.length || crypto.timingSafeEqual(actualKey, expectedKey) === false)
+        {
+            throw new LoginFailed('Invalid login key');
+        }
     }
 
     #getState(data: Record<string, unknown>): string
