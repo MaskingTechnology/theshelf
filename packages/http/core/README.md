@@ -104,9 +104,9 @@ Following a redirect can send sensitive data to another host. With the Fetch dri
 
 The values are also available as the `RedirectModes` constant.
 
-## Credentials in URLs
+## URL restrictions
 
-URLs with a username or password are refused with a `RequestFailed` error. Pass credentials in a header instead.
+Only `http` and `https` URLs are accepted, without a username or password. Other URLs are refused with a `RequestFailed` error. Pass credentials in a header instead.
 
 ## Request body
 
@@ -122,14 +122,14 @@ The `post`, `put` and `patch` operations take the body as second argument, befor
 
 All other values, like plain objects and arrays, are sent as JSON. No body is sent when the value is `undefined`.
 
-For values sent as JSON, the `Content-Type` header is `application/json` by default. To use a different JSON type, pass your own header:
+For values sent as JSON, the `Content-Type` header is `application/json` by default. To use a different JSON type, pass your own header. It must be `application/json`, `text/json` or a type that ends with `+json`. Other types, such as `application/xml`, are refused with a `RequestFailed` error.
 
 ```ts
 const headers: Record<string, string> = { 'Content-Type': 'application/merge-patch+json' };
 const response: Response = await http.patch(url, body, { headers });
 ```
 
-Strings are sent as `text/plain` when you pass no `Content-Type`.
+To send another format, such as XML, pass the body as a string with its own `Content-Type`. Strings are sent as `text/plain` when you pass none.
 
 Do not pass a `Content-Type` header with `FormData`. It is set automatically, because it must contain the generated boundary.
 
@@ -141,7 +141,7 @@ The result of every request is a standard Fetch API [Response](https://developer
 
 A response with a 4xx or 5xx status is not an error, and is returned like any other response. The errors of this package extend `HttpError`. There is one:
 
-* `RequestFailed` - the request could not be sent or got no response, for example because of a refused connection, an unknown host, an invalid header value, an invalid or expired timeout, or a URL with a username or password.
+* `RequestFailed` - the request could not be sent or got no response, for example because of a refused connection, an unknown host, an invalid header value, an invalid or expired timeout, a URL that is not accepted, or a content type that does not match a JSON body.
 
 `RequestFailed` has a `code` with the reason of the failure, such as `ECONNREFUSED`, or `undefined` when there is none. The code is also in the message. Codes are specific to the driver, so another driver can use other codes for the same failure. The exception is `TIMEOUT`, which is the same for every driver. The underlying error is available as `cause`. It can contain header values, so be careful with logging it.
 
@@ -199,9 +199,8 @@ driver.clear();
 It behaves like the Fetch driver, except that it:
 
 * never fails a request;
-* ignores the headers, body and timeout of a request, although invalid headers and timeouts are still refused;
+* ignores the headers, body and timeout of a request, although invalid URLs, headers, content types and timeouts are still refused;
 * treats URLs with a different fragment as different requests;
 * never follows redirects, whatever the `redirect` option is, so map the final response when the request follows them;
 * leaves `response.url` empty and `response.redirected` `false`;
-* allows changing the headers of a response;
-* accepts every URL scheme.
+* allows changing the headers of a response.

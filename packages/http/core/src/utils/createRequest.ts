@@ -1,6 +1,8 @@
 
 import type { PreparedRequest, RequestBody } from '../definitions/types.js';
 
+import validateJsonContentType from './validateJsonContentType.js';
+
 const CONTENT_TYPE = 'Content-Type';
 const JSON_CONTENT_TYPE = 'application/json';
 
@@ -15,10 +17,11 @@ export default function createRequest(body: unknown, headers?: Record<string, st
 
     const jsonHeaders = new Headers(headers);
 
-    if (jsonHeaders.has(CONTENT_TYPE) === false)
-    {
-        jsonHeaders.set(CONTENT_TYPE, JSON_CONTENT_TYPE);
-    }
+    const contentType = jsonHeaders.get(CONTENT_TYPE) ?? JSON_CONTENT_TYPE;
+
+    validateJsonContentType(contentType);
+
+    jsonHeaders.set(CONTENT_TYPE, contentType);
 
     return { body: json, headers: Object.fromEntries(jsonHeaders) };
 }

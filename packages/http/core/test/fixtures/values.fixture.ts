@@ -37,6 +37,8 @@ export const VALUES =
     URL_WITH_QUERY: new URL('https://example.com/resource?name=value#fragment'),
     URL_WITH_USERNAME: new URL('https://user@example.com/resource'),
     URL_WITH_PASSWORD: new URL('https://:password@example.com/resource'),
+    URL_WITH_HTTP: new URL('http://example.com/resource'),
+    URLS_WITH_OTHER_PROTOCOL: [new URL('ftp://example.com/resource'), new URL('file:///resource'), new URL('data:text/plain,hello')],
     FETCH_ERRORS: {
         WITH_CODE: createFetchError('connect ECONNREFUSED 127.0.0.1:443', 'ECONNREFUSED'),
         WITHOUT_CODE: createFetchError('bad port')
@@ -44,6 +46,8 @@ export const VALUES =
     DRIVER_ERROR: new Error('Driver failed'),
     ABORT_ERROR: new Error('Aborted'),
     CREDENTIALS_ERROR: new Error('Credentials not allowed in URL'),
+    PROTOCOL_ERROR: new Error('URL protocol must be http or https'),
+    XML_CONTENT_TYPE_ERROR: new Error('Content type not allowed for a JSON body: application/xml'),
     LOG_MESSAGES: {
         get: { DEBUG: 'Getting', ERROR: 'Get' },
         post: { DEBUG: 'Posting', ERROR: 'Post' },
@@ -59,8 +63,11 @@ export const VALUES =
     CONTENT_TYPES: {
         JSON: 'application/json',
         TEXT: 'text/plain;charset=UTF-8',
-        MERGE_PATCH: 'application/merge-patch+json'
+        MERGE_PATCH: 'application/merge-patch+json',
+        XML: 'application/xml'
     },
+    JSON_CONTENT_TYPES: ['application/json', 'application/json; charset=utf-8', 'Application/JSON', 'text/json', 'application/problem+json', 'application/vnd.api+json;version=1'],
+    OTHER_CONTENT_TYPES: ['application/xml', 'text/plain', 'multipart/form-data', 'application/jsonp', 'application/json-seq', 'application/xml; type=application/json', 'application/json, application/xml', 'json', '+json', ''],
     CONTENT_TYPE_NAMES: ['Content-Type', 'content-type', 'CONTENT-TYPE'],
     HEADERS: { Accept: 'application/json' },
     PREPARED_HEADERS: { 'accept': 'application/json', 'content-type': 'application/json' },

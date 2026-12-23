@@ -52,6 +52,9 @@ flowchart TB
 
     subgraph utils["core/src/utils"]
         CR[createRequest]
+        VU[validateUrl]
+        VH[validateHeaders]
+        VJ[validateJsonContentType]
     end
 
     subgraph definitions["core/src/definitions"]
@@ -69,13 +72,17 @@ flowchart TB
         HE[HttpError]
     end
 
+    H --> VU
+    H --> VH
     H --> CR
+    CR --> VJ
     H --> D
     CR -.->|returns| PR
     D -.->|receives| PR
     FD -.->|implements| D
     MD -.->|implements| D
     H -.->|throws| RF
+    utils -.->|throws| RF
     FD -.->|throws| RF
     RF -->|extends| HE
 ```
@@ -83,13 +90,15 @@ flowchart TB
 | Component | Location | Responsibility |
 | --- | --- | --- |
 | `Http` | `core/src/Http.ts` | Facade: validates, prepares, limits the time and logs every request |
-| `createRequest` | `core/src/utils/createRequest.ts` | Turns any body into one that a driver can send, with a matching content type. Not exported |
+| `createRequest` | `core/src/utils/createRequest.ts` | Turns any body into one that a driver can send, with a matching content type |
+| Validations | `core/src/utils/validate*.ts` | One function per check: the URL, the headers, and the content type of a JSON body |
 | `Driver` | `core/src/definitions/interfaces.ts` | Contract of a driver: one method per operation, taking a `URL` and a `PreparedRequest` |
 | `FetchDriver` | `core/src/drivers/Fetch.ts` | Sends requests with `fetch`, and translates its errors |
 | `MemoryDriver` | `core/src/drivers/Memory.ts` | Returns mapped responses, for tests |
 | Errors | `core/src/errors/` | `HttpError` as base, `RequestFailed` for a request that is refused or gets no response |
 
 - **`Http`** does everything that must be the same for every driver: checking the URL, headers and timeout, serializing the body, and recognizing an expired timeout.
+- **The functions in `core/src/utils`** are internal, and not exported by the package.
 - **A driver** only sends what it receives, and translates the failures of its own technology.
 
 ## Model
@@ -173,6 +182,8 @@ flowchart TD
     U{"result undefined?"}
     C{"content type given?"}
     A["add application/json"]
+    V{"JSON content type?"}
+    E[RequestFailed]
     S[body and headers unchanged]
     N[no body, headers unchanged]
     R[JSON body with headers]
@@ -182,7 +193,9 @@ flowchart TD
     J --> U
     U -->|yes| N
     U -->|no| C
-    C -->|yes| R
+    C -->|yes| V
+    V -->|yes| R
+    V -.->|no, throws| E
     C -->|no| A
     A --> R
 ```
@@ -208,7 +221,7 @@ flowchart TD
 
 ### Error handling
 
-- **`Http`** throws `RequestFailed` without a `code` for credentials in the URL, invalid headers and an invalid timeout, with the reason as `cause`.
+- **`Http`** throws `RequestFailed` without a `code` for a URL that is not `http(s)` or has credentials, invalid headers, a content type that does not match a JSON body and an invalid timeout, with the reason as `cause`.
 - **`Http`** throws `RequestFailed` with the code `TIMEOUT` when a driver rejects after the signal expired. Other driver errors pass through unchanged.
 - **`FetchDriver`** turns every rejection of `fetch` into a `RequestFailed`, with the code of the underlying failure if there is one.
 - **`MemoryDriver`** never rejects a request. A request without a mapping gives a `404`.
@@ -217,6 +230,7 @@ flowchart TD
 
 ## Testing approach
 
+- Each function in `core/src/utils` has its own spec. `http.spec.ts` only checks that every operation uses them.
 - `http.spec.ts` tests the facade with `MemoryDriver`, and with `FetchDriver` where a request has to fail, time out or redirect.
 - `fetch.spec.ts` replaces the global `fetch` by a stub that builds a real `Request`, so it checks what would be sent.
 - The stubs imitate the errors, timeouts and redirects of `fetch`. They cannot prove how the real `fetch` or a real server behaves.
@@ -227,6 +241,8 @@ flowchart TD
 - **Preparation in `Http`**: bodies and headers are handled once, so all drivers behave the same and stay small.
 - **`URL` objects only**: an invalid URL fails in the code of the caller, and `Http` can check for credentials without parsing.
 - **No credentials in URLs**: `fetch` refuses them with an error that repeats the URL. `Http` refuses them first, so the password does not end up in that error.
+- **Only `http(s)` URLs**: `fetch` also supports schemes such as `data:`, but the concern is about HTTP, and this way all drivers accept the same URLs.
+- **Content type checked for serialized bodies only**: `Http` knows that such a body is JSON. The content of a native body is up to the caller.
 - **One error with a code**: there are too many possible failures for a class each, and they change with Node.js. The codes are therefore specific to the driver.
 - **`TIMEOUT` set by `Http`**: the exception to driver-specific codes, because `Http` owns the signal and knows the reason.
 - **No default timeout**: the caller decides per request. A request without one can wait forever.

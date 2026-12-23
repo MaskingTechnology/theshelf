@@ -5,6 +5,8 @@ import type { Driver } from './definitions/interfaces.js';
 import type { PreparedRequest, RequestOptions } from './definitions/types.js';
 import RequestFailed from './errors/RequestFailed.js';
 import createRequest from './utils/createRequest.js';
+import validateHeaders from './utils/validateHeaders.js';
+import validateUrl from './utils/validateUrl.js';
 
 const TIMEOUT_CODE = 'TIMEOUT';
 
@@ -28,7 +30,7 @@ export default class Http
 
         try
         {
-            this.#validateUrl(url);
+            validateUrl(url);
 
             const request = this.#prepareRequest(options);
 
@@ -48,7 +50,7 @@ export default class Http
 
         try
         {
-            this.#validateUrl(url);
+            validateUrl(url);
 
             const request = this.#prepareRequest(options, body);
 
@@ -68,7 +70,7 @@ export default class Http
 
         try
         {
-            this.#validateUrl(url);
+            validateUrl(url);
 
             const request = this.#prepareRequest(options, body);
 
@@ -88,7 +90,7 @@ export default class Http
 
         try
         {
-            this.#validateUrl(url);
+            validateUrl(url);
 
             const request = this.#prepareRequest(options, body);
 
@@ -108,7 +110,7 @@ export default class Http
 
         try
         {
-            this.#validateUrl(url);
+            validateUrl(url);
 
             const request = this.#prepareRequest(options);
 
@@ -128,7 +130,7 @@ export default class Http
 
         try
         {
-            this.#validateUrl(url);
+            validateUrl(url);
 
             const request = this.#prepareRequest(options);
 
@@ -144,7 +146,7 @@ export default class Http
 
     #prepareRequest(options?: RequestOptions, body?: unknown): PreparedRequest
     {
-        this.#validateHeaders(options?.headers);
+        validateHeaders(options?.headers);
 
         const request = createRequest(body, options?.headers);
         const signal = this.#createSignal(options?.timeout);
@@ -181,26 +183,6 @@ export default class Http
             }
 
             throw error;
-        }
-    }
-
-    #validateUrl(url: URL): void
-    {
-        if (url.username !== '' || url.password !== '')
-        {
-            throw new RequestFailed(undefined, { cause: new Error('Credentials not allowed in URL') });
-        }
-    }
-
-    #validateHeaders(headers?: Record<string, string>): void
-    {
-        try
-        {
-            new Headers(headers);
-        }
-        catch (error)
-        {
-            throw new RequestFailed(undefined, { cause: error });
         }
     }
 }

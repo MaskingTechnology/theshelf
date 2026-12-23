@@ -1,6 +1,7 @@
 
 import { describe, expect, it } from 'vitest';
 
+import { RequestFailed } from '../src/index.js';
 import createRequest from '../src/utils/createRequest.js';
 
 import { FACTORIES, VALUES } from './fixtures/index.js';
@@ -54,6 +55,22 @@ describe('createRequest', () =>
         const request = createRequest(VALUES.OBJECT, { [name]: VALUES.CONTENT_TYPES.MERGE_PATCH });
 
         expect(request.headers).toEqual({ 'content-type': VALUES.CONTENT_TYPES.MERGE_PATCH });
+    });
+
+    it('should refuse a content type that is not JSON for a serialized body', () =>
+    {
+        const execute = () => createRequest(VALUES.OBJECT, { 'Content-Type': VALUES.CONTENT_TYPES.XML });
+
+        expect(execute).toThrow(RequestFailed);
+    });
+
+    it('should accept any content type for a string', () =>
+    {
+        const headers = { 'Content-Type': VALUES.CONTENT_TYPES.XML };
+
+        const request = createRequest(VALUES.TEXT, headers);
+
+        expect(request).toEqual({ body: VALUES.TEXT, headers });
     });
 
     it('should keep the other headers without changing the object of the caller', () =>
