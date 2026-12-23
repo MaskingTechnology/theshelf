@@ -37,6 +37,7 @@ export class IdentityServerMock
     #issuer = '';
     #nonce?: string;
     #subject?: string;
+    #idTokenLifetime?: number;
     #claims: Record<string, unknown> = {};
     #supportsPushedRequests = true;
     #issuesRefreshTokens = true;
@@ -84,6 +85,7 @@ export class IdentityServerMock
 
         this.#nonce = undefined;
         this.#subject = undefined;
+        this.#idTokenLifetime = undefined;
         this.#claims = {};
         this.#supportsPushedRequests = true;
         this.#issuesRefreshTokens = true;
@@ -102,6 +104,11 @@ export class IdentityServerMock
     overrideSubject(subject: string): void
     {
         this.#subject = subject;
+    }
+
+    overrideIdTokenLifetime(lifetime: number): void
+    {
+        this.#idTokenLifetime = lifetime;
     }
 
     overrideUserInfo(claims: Record<string, unknown>): void
@@ -347,7 +354,7 @@ export class IdentityServerMock
             iss: this.#issuer,
             aud: this.#client.id,
             sub: this.#subject ?? this.#userInfo.sub,
-            exp: iat + this.#tokenLifetime,
+            exp: iat + (this.#idTokenLifetime ?? this.#tokenLifetime),
             iat,
             nonce
         };

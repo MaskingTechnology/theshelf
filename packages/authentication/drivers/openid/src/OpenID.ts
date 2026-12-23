@@ -142,7 +142,12 @@ export default class OpenID implements Driver
         const claims = this.#getClaims(tokens);
 
         const sub = claims.sub;
-        const expires = claims.exp * MILLISECONDS_PER_SECOND;
+        const expires = this.#getExpiration(tokens);
+
+        if (expires === undefined)
+        {
+            throw new LoginFailed('Missing expiration');
+        }
 
         const userInfo = await this.#requestUserInfo(clientConfiguration, access_token, sub);
 
@@ -160,7 +165,7 @@ export default class OpenID implements Driver
             identity: identity,
             accessToken: tokens.access_token,
             refreshToken: tokens.refresh_token,
-            expires: new Date(expires)
+            expires
         };
     }
 
@@ -178,7 +183,12 @@ export default class OpenID implements Driver
 
         this.#validateSubject(tokens, subject);
 
-        const expires = this.#getRefreshedExpiration(tokens);
+        const expires = this.#getExpiration(tokens);
+
+        if (expires === undefined)
+        {
+            throw new RefreshFailed('Missing expiration');
+        }
 
         return {
             id: session.id,
@@ -348,25 +358,20 @@ export default class OpenID implements Driver
         return claim === true || claim === 'true';
     }
 
-    #getRefreshedExpiration(tokens: Tokens): Date
+    #getExpiration(tokens: Tokens): Date | undefined
     {
-        // An IDP may leave out the ID token when refreshing
-
-        const claims = tokens.claims();
-
-        if (claims !== undefined)
-        {
-            return new Date(claims.exp * MILLISECONDS_PER_SECOND);
-        }
+        // The session is only useful while its access token works, so the ID token is just a fallback
 
         const expiresIn = tokens.expiresIn();
 
-        if (expiresIn === undefined)
+        if (expiresIn !== undefined)
         {
-            throw new RefreshFailed('Missing expiration');
+            return new Date(Date.now() + expiresIn * MILLISECONDS_PER_SECOND);
         }
 
-        return new Date(Date.now() + expiresIn * MILLISECONDS_PER_SECOND);
+        const claims = tokens.claims();
+
+        return claims === undefined ? undefined : new Date(claims.exp * MILLISECONDS_PER_SECOND);
     }
 
     #createPayload(): string

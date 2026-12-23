@@ -162,6 +162,35 @@ describe('OpenID', () =>
             expect(lifetime).toBeLessThan((VALUES.TOKEN_LIFETIME + 60) * 1_000);
         });
 
+        it('should expire with the access token when the ID token has another lifetime', async () =>
+        {
+            identityServer.overrideIdTokenLifetime(VALUES.ID_TOKEN_LIFETIME);
+
+            const before = Date.now();
+            const [, session] = await DRIVERS.loggedIn();
+            const lifetime = session.expires.getTime() - before;
+
+            // The expiration has a precision of seconds
+
+            expect(lifetime).toBeGreaterThan((VALUES.TOKEN_LIFETIME - 2) * 1_000);
+            expect(lifetime).toBeLessThan((VALUES.TOKEN_LIFETIME + 60) * 1_000);
+        });
+
+        it('should expire with the ID token when the access token lifetime is not provided', async () =>
+        {
+            identityServer.overrideIdTokenLifetime(VALUES.ID_TOKEN_LIFETIME);
+            identityServer.withholdExpiration();
+
+            const before = Date.now();
+            const [, session] = await DRIVERS.loggedIn();
+            const lifetime = session.expires.getTime() - before;
+
+            // The expiration has a precision of seconds
+
+            expect(lifetime).toBeGreaterThan((VALUES.ID_TOKEN_LIFETIME - 2) * 1_000);
+            expect(lifetime).toBeLessThan((VALUES.ID_TOKEN_LIFETIME + 60) * 1_000);
+        });
+
         it('should create a session when the identity provider does not support pushed login requests', async () =>
         {
             identityServer.disablePushedRequests();
@@ -383,7 +412,6 @@ describe('OpenID', () =>
             expect(refreshed.identity).toEqual(VALUES.IDENTITY);
             expect(refreshed.accessToken).not.toBe(session.accessToken);
             expect(refreshed.refreshToken).not.toBe(session.refreshToken);
-            expect(refreshed.expires.getTime()).toBeGreaterThanOrEqual(session.expires.getTime());
         });
 
         it('should keep the refresh token when no new one is provided', async () =>
@@ -397,6 +425,37 @@ describe('OpenID', () =>
             expect(first.refreshToken).toBe(session.refreshToken);
             expect(second.refreshToken).toBe(session.refreshToken);
             expect(second.accessToken).not.toBe(first.accessToken);
+        });
+
+        it('should expire with the access token when the ID token has another lifetime', async () =>
+        {
+            const [driver, session] = await DRIVERS.loggedIn();
+            identityServer.overrideIdTokenLifetime(VALUES.ID_TOKEN_LIFETIME);
+
+            const before = Date.now();
+            const refreshed = await driver.refresh(session);
+            const lifetime = refreshed.expires.getTime() - before;
+
+            // The expiration has a precision of seconds
+
+            expect(lifetime).toBeGreaterThan((VALUES.TOKEN_LIFETIME - 2) * 1_000);
+            expect(lifetime).toBeLessThan((VALUES.TOKEN_LIFETIME + 60) * 1_000);
+        });
+
+        it('should expire with the ID token when the access token lifetime is not provided', async () =>
+        {
+            const [driver, session] = await DRIVERS.loggedIn();
+            identityServer.overrideIdTokenLifetime(VALUES.ID_TOKEN_LIFETIME);
+            identityServer.withholdExpiration();
+
+            const before = Date.now();
+            const refreshed = await driver.refresh(session);
+            const lifetime = refreshed.expires.getTime() - before;
+
+            // The expiration has a precision of seconds
+
+            expect(lifetime).toBeGreaterThan((VALUES.ID_TOKEN_LIFETIME - 2) * 1_000);
+            expect(lifetime).toBeLessThan((VALUES.ID_TOKEN_LIFETIME + 60) * 1_000);
         });
 
         it('should use the access token lifetime without an ID token', async () =>

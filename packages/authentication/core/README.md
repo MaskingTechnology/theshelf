@@ -189,6 +189,8 @@ Sessions that were stored before the `subject` existed can't be refreshed. `refr
 
 The `name`, `nickname`, `picture` and `email` are `undefined` when the identity provider doesn't provide them. A missing email verification gives `false`.
 
+The `expires` is the moment the access token stops working. Refresh the session before then to keep using it. It's an estimate when the identity provider doesn't give the lifetime of the access token, see the documentation of the driver.
+
 The access and refresh tokens can be of any type, but is always represented as string. This depends on the configured implementation. In most cases this will be a JWT. The refresh token is optional, because not every IDP provides one.
 
 ```ts

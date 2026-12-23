@@ -41,6 +41,10 @@ type OpenIDConfiguration = {
 
 A login must be completed by the same process that created the login URL, because the pending login secrets are kept in memory. When the secrets are gone (the `ttl` has passed, the process restarted, or the login was already handled), `login` throws `LoginExpired`.
 
+## Session expiration
+
+The `expires` of a session follows the access token lifetime (`expires_in`) that the provider gives. When the provider leaves it out, the driver uses the expiration of the ID token instead. If a refresh gives neither, `refresh` throws `RefreshFailed`.
+
 ## Pushed authorization requests
 
 The driver sends the login request directly to the provider with a pushed authorization request (PAR) when the provider supports it. The login URL then only refers to that request.
