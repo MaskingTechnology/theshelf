@@ -151,7 +151,7 @@ export default class OpenID implements Driver
 
         if (expires === undefined)
         {
-            throw new LoginFailed('Missing expiration');
+            throw new LoginFailed('missing expiration');
         }
 
         const userInfo = await this.#requestUserInfo(clientConfiguration, access_token, sub);
@@ -178,7 +178,7 @@ export default class OpenID implements Driver
     {
         if (session.refreshToken === undefined)
         {
-            throw new RefreshFailed('Missing refresh token');
+            throw new RefreshFailed('missing refresh token');
         }
 
         const subject = this.#getSubject(session);
@@ -192,7 +192,7 @@ export default class OpenID implements Driver
 
         if (expires === undefined)
         {
-            throw new RefreshFailed('Missing expiration');
+            throw new RefreshFailed('missing expiration');
         }
 
         return {
@@ -239,7 +239,7 @@ export default class OpenID implements Driver
     {
         if (this.#clientConfiguration === undefined)
         {
-            throw new NotConnected('OpenID client not connected');
+            throw new NotConnected();
         }
 
         return this.#clientConfiguration;
@@ -249,7 +249,7 @@ export default class OpenID implements Driver
     {
         if (this.connected === false)
         {
-            throw new NotConnected('OpenID client not connected');
+            throw new NotConnected();
         }
     }
 
@@ -280,7 +280,7 @@ export default class OpenID implements Driver
         }
         catch (error)
         {
-            throw new LoginFailed(`Login request failed: ${this.#getErrorCode(error)}`, error);
+            throw new LoginFailed(this.#getErrorCode(error), error);
         }
     }
 
@@ -297,7 +297,7 @@ export default class OpenID implements Driver
         }
         catch (error)
         {
-            throw new LoginFailed(`Login failed: ${this.#getErrorCode(error)}`, error);
+            throw new LoginFailed(this.#getErrorCode(error), error);
         }
     }
 
@@ -309,7 +309,7 @@ export default class OpenID implements Driver
         }
         catch (error)
         {
-            throw new LoginFailed(`Login failed: ${this.#getErrorCode(error)}`, error);
+            throw new LoginFailed(this.#getErrorCode(error), error);
         }
     }
 
@@ -321,7 +321,7 @@ export default class OpenID implements Driver
         }
         catch (error)
         {
-            throw new RefreshFailed(`Refresh failed: ${this.#getErrorCode(error)}`, error);
+            throw new RefreshFailed(this.#getErrorCode(error), error);
         }
     }
 
@@ -348,7 +348,7 @@ export default class OpenID implements Driver
 
         if (claims === undefined)
         {
-            throw new LoginFailed('No claims in ID token');
+            throw new LoginFailed('no claims in ID token');
         }
 
         return claims;
@@ -362,7 +362,7 @@ export default class OpenID implements Driver
 
         if (subject === undefined)
         {
-            throw new RefreshFailed('Missing subject');
+            throw new RefreshFailed('missing subject');
         }
 
         return subject;
@@ -376,7 +376,7 @@ export default class OpenID implements Driver
 
         if (claims !== undefined && claims.sub !== expected)
         {
-            throw new RefreshFailed('Invalid subject');
+            throw new RefreshFailed('invalid subject');
         }
     }
 
@@ -427,7 +427,7 @@ export default class OpenID implements Driver
 
         if (actual === undefined)
         {
-            throw new LoginFailed('Invalid login key');
+            throw new LoginFailed('invalid login key');
         }
 
         const actualKey = Buffer.from(actual);
@@ -435,7 +435,7 @@ export default class OpenID implements Driver
 
         if (actualKey.length !== expectedKey.length || crypto.timingSafeEqual(actualKey, expectedKey) === false)
         {
-            throw new LoginFailed('Invalid login key');
+            throw new LoginFailed('invalid login key');
         }
     }
 
@@ -445,14 +445,14 @@ export default class OpenID implements Driver
 
         if (typeof state !== 'string')
         {
-            throw new LoginFailed('Invalid state');
+            throw new LoginFailed('invalid state');
         }
 
         const parts = state.split('.');
       
         if (parts.length !== 2)
         {
-            throw new LoginFailed('Invalid state');
+            throw new LoginFailed('invalid state');
         }
 
         const [value, signature] = parts;
@@ -464,7 +464,7 @@ export default class OpenID implements Driver
 
         if (check.length !== decodedSignature.length || crypto.timingSafeEqual(check, decodedSignature) === false)
         {
-            throw new LoginFailed('Invalid state');
+            throw new LoginFailed('invalid state');
         }
 
         return state;

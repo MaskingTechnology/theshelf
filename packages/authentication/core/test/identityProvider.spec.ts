@@ -185,7 +185,7 @@ describe('IdentityProvider', () =>
 
         it('should rethrow driver errors', async () =>
         {
-            const error = new LoginFailed('Login failure');
+            const error = new LoginFailed('invalid state');
             driver.fail(error);
 
             const promise = identityProvider.login(VALUES.ORIGIN, VALUES.LOGIN_DATA, VALUES.LOGIN_REQUEST.loginKey);
@@ -206,7 +206,7 @@ describe('IdentityProvider', () =>
 
         it('should rethrow driver errors', async () =>
         {
-            const error = new RefreshFailed('Refresh failure');
+            const error = new RefreshFailed('missing refresh token');
             driver.fail(error);
 
             const promise = identityProvider.refresh(VALUES.SESSIONS.FIRST);

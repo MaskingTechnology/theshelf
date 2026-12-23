@@ -29,7 +29,7 @@ Specifics of the authentication concern. Shared conventions are in the root [AGE
 - `refresh` throws `RefreshFailed` when the new ID token has another `sub` than the session, or when the session has no `subject` because the application stored it before that field existed. Without a new ID token there is nothing to compare, and the refresh succeeds.
 - `login` and `refresh` take `expires` from the access token lifetime (`expires_in`), because the session holds the access token. An IDP may leave that out; then the `exp` of the ID token is used. An IDP may also leave out the ID token when refreshing; without either, `refresh` throws `RefreshFailed`.
 - `logout` ignores revocation failures (`Promise.allSettled`).
-- Errors from `openid-client` are wrapped with the original as `cause`: in `LoginFailed` by `getLoginUrl` and `login`, and in `RefreshFailed` by `refresh`. Drivers never throw `AuthenticationError` itself, because it is only the base class. The message holds only the error code. `connect` does not wrap them.
+- Errors from `openid-client` are wrapped with the original as `cause`: in `LoginFailed` by `getLoginUrl` and `login`, and in `RefreshFailed` by `refresh`. Drivers never throw `AuthenticationError` itself, because it is only the base class. `LoginFailed` and `RefreshFailed` take a short reason instead of a finished message; for a wrapped error, that is only the error code. `connect` does not wrap them.
 
 ## Tests
 

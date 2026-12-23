@@ -91,7 +91,7 @@ describe('OpenID', () =>
             const [driver, session] = await DRIVERS.loggedIn();
             await driver.disconnect();
 
-            const error = new NotConnected('OpenID client not connected');
+            const error = new NotConnected();
 
             await expect(driver.getLoginUrl(VALUES.ORIGIN)).rejects.toStrictEqual(error);
             await expect(driver.login(VALUES.ORIGIN, {}, undefined)).rejects.toStrictEqual(error);
@@ -180,7 +180,7 @@ describe('OpenID', () =>
 
             const promise = driver.getLoginUrl(VALUES.ORIGIN);
 
-            await expect(promise).rejects.toStrictEqual(new LoginFailed('Login request failed: invalid_client', expect.objectContaining({ error: 'invalid_client' })));
+            await expect(promise).rejects.toStrictEqual(new LoginFailed('invalid_client', expect.objectContaining({ error: 'invalid_client' })));
         });
 
         it('should NOT give a login URL when disconnected in the meantime', async () =>
@@ -190,7 +190,7 @@ describe('OpenID', () =>
 
             const promise = driver.getLoginUrl(VALUES.ORIGIN);
 
-            await expect(promise).rejects.toStrictEqual(new NotConnected('OpenID client not connected'));
+            await expect(promise).rejects.toStrictEqual(new NotConnected());
         });
 
         it('should give a usable login URL when reconnected in the meantime', async () =>
@@ -308,8 +308,8 @@ describe('OpenID', () =>
             const malformed = driver.login(VALUES.ORIGIN, { code, state: 'malformed' }, loginKey);
 
             await Promise.all([
-                expect(missing).rejects.toStrictEqual(new LoginFailed('Invalid state')),
-                expect(malformed).rejects.toStrictEqual(new LoginFailed('Invalid state'))
+                expect(missing).rejects.toStrictEqual(new LoginFailed('invalid state')),
+                expect(malformed).rejects.toStrictEqual(new LoginFailed('invalid state'))
             ]);
         });
 
@@ -322,7 +322,7 @@ describe('OpenID', () =>
 
             const promise = driver.login(VALUES.ORIGIN, data, loginKey);
 
-            await expect(promise).rejects.toStrictEqual(new LoginFailed('Invalid state'));
+            await expect(promise).rejects.toStrictEqual(new LoginFailed('invalid state'));
         });
 
         it('should NOT accept a state with a truncated signature', async () =>
@@ -334,7 +334,7 @@ describe('OpenID', () =>
 
             const promise = driver.login(VALUES.ORIGIN, { code, state: `${value}.` }, loginKey);
 
-            await expect(promise).rejects.toStrictEqual(new LoginFailed('Invalid state'));
+            await expect(promise).rejects.toStrictEqual(new LoginFailed('invalid state'));
         });
 
         it('should NOT accept a login of another process', async () =>
@@ -401,7 +401,7 @@ describe('OpenID', () =>
 
             const promise = driver.login(VALUES.ORIGIN, data, undefined);
 
-            await expect(promise).rejects.toStrictEqual(new LoginFailed('Invalid login key'));
+            await expect(promise).rejects.toStrictEqual(new LoginFailed('invalid login key'));
         });
 
         it('should NOT accept a login with an unknown login key', async () =>
@@ -412,7 +412,7 @@ describe('OpenID', () =>
 
             const promise = driver.login(VALUES.ORIGIN, data, VALUES.UNKNOWN_LOGIN_KEY);
 
-            await expect(promise).rejects.toStrictEqual(new LoginFailed('Invalid login key'));
+            await expect(promise).rejects.toStrictEqual(new LoginFailed('invalid login key'));
         });
 
         it('should NOT accept a login with the login key of another login', async () =>
@@ -424,7 +424,7 @@ describe('OpenID', () =>
 
             const promise = driver.login(VALUES.ORIGIN, data, loginKey);
 
-            await expect(promise).rejects.toStrictEqual(new LoginFailed('Invalid login key'));
+            await expect(promise).rejects.toStrictEqual(new LoginFailed('invalid login key'));
         });
 
         it('should NOT accept an ID token with another nonce', async () =>
@@ -433,7 +433,7 @@ describe('OpenID', () =>
 
             const promise = DRIVERS.loggedIn();
 
-            await expect(promise).rejects.toStrictEqual(new LoginFailed('Login failed: OAUTH_JWT_CLAIM_COMPARISON_FAILED', expect.objectContaining({ code: 'OAUTH_JWT_CLAIM_COMPARISON_FAILED' })));
+            await expect(promise).rejects.toStrictEqual(new LoginFailed('OAUTH_JWT_CLAIM_COMPARISON_FAILED', expect.objectContaining({ code: 'OAUTH_JWT_CLAIM_COMPARISON_FAILED' })));
         });
 
         it('should NOT accept a denied login', async () =>
@@ -444,7 +444,7 @@ describe('OpenID', () =>
 
             const promise = driver.login(VALUES.ORIGIN, data, loginKey);
 
-            await expect(promise).rejects.toStrictEqual(new LoginFailed('Login failed: access_denied', expect.objectContaining({ error: 'access_denied' })));
+            await expect(promise).rejects.toStrictEqual(new LoginFailed('access_denied', expect.objectContaining({ error: 'access_denied' })));
         });
 
         it('should NOT include an unsafe error code in the message', async () =>
@@ -455,7 +455,7 @@ describe('OpenID', () =>
 
             const promise = driver.login(VALUES.ORIGIN, data, loginKey);
 
-            await expect(promise).rejects.toStrictEqual(new LoginFailed('Login failed: OAUTH_AUTHORIZATION_RESPONSE_ERROR', expect.objectContaining({ error: VALUES.MULTILINE_ERROR_CODE })));
+            await expect(promise).rejects.toStrictEqual(new LoginFailed('OAUTH_AUTHORIZATION_RESPONSE_ERROR', expect.objectContaining({ error: VALUES.MULTILINE_ERROR_CODE })));
         });
 
         it('should NOT accept a rejected code', async () =>
@@ -466,7 +466,7 @@ describe('OpenID', () =>
 
             const promise = driver.login(VALUES.ORIGIN, data, loginKey);
 
-            await expect(promise).rejects.toStrictEqual(new LoginFailed('Login failed: invalid_grant', expect.objectContaining({ error: 'invalid_grant' })));
+            await expect(promise).rejects.toStrictEqual(new LoginFailed('invalid_grant', expect.objectContaining({ error: 'invalid_grant' })));
         });
 
         it('should NOT create a session without user info', async () =>
@@ -475,7 +475,7 @@ describe('OpenID', () =>
 
             const promise = DRIVERS.loggedIn();
 
-            await expect(promise).rejects.toStrictEqual(new LoginFailed('Login failed: OAUTH_RESPONSE_IS_NOT_CONFORM', expect.objectContaining({ code: 'OAUTH_RESPONSE_IS_NOT_CONFORM' })));
+            await expect(promise).rejects.toStrictEqual(new LoginFailed('OAUTH_RESPONSE_IS_NOT_CONFORM', expect.objectContaining({ code: 'OAUTH_RESPONSE_IS_NOT_CONFORM' })));
         });
     });
 
@@ -563,7 +563,7 @@ describe('OpenID', () =>
 
             const promise = driver.refresh(session);
 
-            await expect(promise).rejects.toStrictEqual(new RefreshFailed('Missing expiration'));
+            await expect(promise).rejects.toStrictEqual(new RefreshFailed('missing expiration'));
         });
 
         it('should NOT refresh a session without a refresh token', async () =>
@@ -572,7 +572,7 @@ describe('OpenID', () =>
 
             const promise = driver.refresh({ ...session, refreshToken: undefined });
 
-            await expect(promise).rejects.toStrictEqual(new RefreshFailed('Missing refresh token'));
+            await expect(promise).rejects.toStrictEqual(new RefreshFailed('missing refresh token'));
         });
 
         it('should NOT refresh a session with the ID token of another subject', async () =>
@@ -582,7 +582,7 @@ describe('OpenID', () =>
 
             const promise = driver.refresh(session);
 
-            await expect(promise).rejects.toStrictEqual(new RefreshFailed('Invalid subject'));
+            await expect(promise).rejects.toStrictEqual(new RefreshFailed('invalid subject'));
         });
 
         it('should NOT refresh a stored session without a subject', async () =>
@@ -592,7 +592,7 @@ describe('OpenID', () =>
 
             const promise = driver.refresh({ ...session, identity });
 
-            await expect(promise).rejects.toStrictEqual(new RefreshFailed('Missing subject'));
+            await expect(promise).rejects.toStrictEqual(new RefreshFailed('missing subject'));
         });
 
         it('should NOT refresh a session with a rejected refresh token', async () =>
@@ -601,7 +601,7 @@ describe('OpenID', () =>
 
             const promise = driver.refresh({ ...session, refreshToken: VALUES.UNKNOWN_REFRESH_TOKEN });
 
-            await expect(promise).rejects.toStrictEqual(new RefreshFailed('Refresh failed: invalid_grant', expect.objectContaining({ error: 'invalid_grant' })));
+            await expect(promise).rejects.toStrictEqual(new RefreshFailed('invalid_grant', expect.objectContaining({ error: 'invalid_grant' })));
         });
     });
 
