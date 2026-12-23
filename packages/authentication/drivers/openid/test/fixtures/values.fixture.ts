@@ -35,6 +35,15 @@ export const VALUES =
         email_verified: true
     },
 
+    EMAIL_VERIFICATIONS:
+    [
+        [true, true],
+        ['true', true],
+        [false, false],
+        ['false', false],
+        [undefined, false]
+    ],
+
     REQUESTER: { id: 'requester-id' },
 
     UNKNOWN_NONCE: 'unknown-nonce',

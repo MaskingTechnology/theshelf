@@ -36,6 +36,7 @@ export class IdentityServerMock
 
     #issuer = '';
     #nonce?: string;
+    #claims: Record<string, unknown> = {};
     #supportsPushedRequests = true;
     #issuesRefreshTokens = true;
     #issuesIdTokens = true;
@@ -81,6 +82,7 @@ export class IdentityServerMock
         this.#refreshTokens.clear();
 
         this.#nonce = undefined;
+        this.#claims = {};
         this.#supportsPushedRequests = true;
         this.#issuesRefreshTokens = true;
         this.#issuesIdTokens = true;
@@ -93,6 +95,11 @@ export class IdentityServerMock
     overrideNonce(nonce: string): void
     {
         this.#nonce = nonce;
+    }
+
+    overrideUserInfo(claims: Record<string, unknown>): void
+    {
+        this.#claims = claims;
     }
 
     disablePushedRequests(): void
@@ -229,7 +236,7 @@ export class IdentityServerMock
             return { status: 401 };
         }
 
-        return { status: 200, body: this.#userInfo };
+        return { status: 200, body: { ...this.#userInfo, ...this.#claims } };
     }
 
     #pushRequest(parameters: URLSearchParams): Result

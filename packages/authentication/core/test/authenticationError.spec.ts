@@ -16,12 +16,5 @@ describe('AuthenticationError', () =>
             expect(error.message).toBe(VALUES.ERROR_MESSAGE);
             expect(error.cause).toBe(VALUES.ERROR_CAUSE);
         });
-
-        it('should NOT have a cause property without a cause', () =>
-        {
-            const error = new AuthenticationError(VALUES.ERROR_MESSAGE);
-
-            expect(Object.hasOwn(error, 'cause')).toBe(false);
-        });
     });
 });

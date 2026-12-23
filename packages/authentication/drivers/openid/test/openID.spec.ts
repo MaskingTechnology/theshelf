@@ -179,6 +179,15 @@ describe('OpenID', () =>
             expect(session.refreshToken).toBeUndefined();
         });
 
+        it.each(VALUES.EMAIL_VERIFICATIONS)('should convert email verification claim %j to %j', async (claim, expected) =>
+        {
+            identityServer.overrideUserInfo({ email_verified: claim });
+
+            const [, session] = await DRIVERS.loggedIn();
+
+            expect(session.identity.email_verified).toBe(expected);
+        });
+
         it('should NOT accept a missing or malformed state', async () =>
         {
             const driver = await DRIVERS.connected();

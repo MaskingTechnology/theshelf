@@ -151,7 +151,7 @@ export default class OpenID implements Driver
             nickname: userInfo.nickname,
             picture: userInfo.picture,
             email: userInfo.email as string,
-            email_verified: userInfo.email_verified as boolean
+            email_verified: this.#isVerified(userInfo.email_verified)
         };
 
         return {
@@ -308,6 +308,13 @@ export default class OpenID implements Driver
         }
 
         return claims;
+    }
+
+    #isVerified(claim: unknown): boolean
+    {
+        // An IDP may send the claim as a string, and 'false' is truthy
+
+        return claim === true || claim === 'true';
     }
 
     #getRefreshedExpiration(tokens: Tokens): Date
