@@ -180,6 +180,38 @@ describe('Logger', () =>
             expect(logs[1].message).toEqual(RESULTS.ERROR_MESSAGE);
         });
 
+        it('should include the cause of an error', async () =>
+        {
+            await logger.info(VALUES.ERROR_NESTED_CAUSE);
+            await logger.info(VALUES.ERROR_VALUE_CAUSE);
+
+            const logs = driver.logs;
+
+            expect(logs).toHaveLength(2);
+            expect(logs[0].message).toEqual(RESULTS.ERROR_NESTED_CAUSE);
+            expect(logs[1].message).toEqual(RESULTS.ERROR_VALUE_CAUSE);
+        });
+
+        it('should include the inner errors of an aggregate error', async () =>
+        {
+            await logger.info(VALUES.ERROR_AGGREGATE);
+
+            const logs = driver.logs;
+
+            expect(logs).toHaveLength(1);
+            expect(logs[0].message).toEqual(RESULTS.ERROR_AGGREGATE);
+        });
+
+        it('should mark a circular cause of an error', async () =>
+        {
+            await logger.info(VALUES.ERROR_CIRCULAR_CAUSE);
+
+            const logs = driver.logs;
+
+            expect(logs).toHaveLength(1);
+            expect(logs[0].message).toEqual(RESULTS.ERROR_CIRCULAR_CAUSE);
+        });
+
         it('should mark circular references', async () =>
         {
             await logger.info(VALUES.CIRCULAR_OBJECT);

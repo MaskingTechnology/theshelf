@@ -74,7 +74,7 @@ Currently, the logger has support for the following types of values:
 
 * All primitive types
 * Null / undefined
-* Errors (its stack if available or else its message)
+* Errors (its stack if available or else its message, followed by its cause and inner errors)
 * Arrays (all values will be interpreted and concatenated with a space between them)
 * Objects (will be stringified)
 

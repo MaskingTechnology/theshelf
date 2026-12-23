@@ -33,7 +33,7 @@ function interpretObject(object: unknown, ancestors: unknown[]): string
 
         if (object instanceof Error)
         {
-            return object.stack ?? object.message;
+            return interpretError(object, ancestors);
         }
 
         return JSON.stringify(object, createReplacer());
@@ -54,6 +54,31 @@ function interpretArray(array: unknown[], ancestors: unknown[]): string
     const path = [...ancestors, array];
 
     return array.map(value => interpretValue(value, path)).join(' ');
+}
+
+function interpretError(error: Error, ancestors: unknown[]): string
+{
+    if (ancestors.includes(error))
+    {
+        return CIRCULAR;
+    }
+
+    const path = [...ancestors, error];
+    const lines = [error.stack ?? error.message];
+
+    if (error.cause !== undefined)
+    {
+        lines.push(`Caused by: ${interpretValue(error.cause, path)}`);
+    }
+
+    if (error instanceof AggregateError)
+    {
+        const errors: unknown[] = error.errors;
+
+        lines.push(...errors.map(inner => `Inner error: ${interpretValue(inner, path)}`));
+    }
+
+    return lines.join('\n');
 }
 
 function createReplacer(): Replacer
