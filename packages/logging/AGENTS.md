@@ -9,12 +9,13 @@ All drivers live in the core (`core/src/drivers`). The core has no dependencies,
 Every other facade, and `ConnectionManager`, takes an optional `Logger` and calls its level methods with mixed arguments (strings, keys, `Error` objects), without awaiting them.
 
 - Treat the `Logger` class signature as public API of the whole monorepo. Changing it means updating and reviewing all those packages.
-- A driver whose `log` rejects causes unhandled rejections in the callers.
+- `Logger.log` catches every driver failure, a rejection as well as a synchronous throw, so logging never breaks the callers. Keep all driver calls behind it.
 
 ## Logger (`core/src/Logger.ts`)
 
 - `for(source)` returns a new `Logger` with a nested source (`Unknown.CacheStore.Memory`) and a **copy** of the current log level. Set `logLevel` before passing a logger to facades; later changes do not reach existing children.
 - Filtering happens in `Logger`, not in drivers, and relies on the numeric order of `LogLevels`. Keep it ascending by severity. `fatal` and `log` are never filtered.
+- A driver failure goes to the optional error handler (third constructor parameter, shared with child loggers), together with the lost entry. Without a handler, or when it fails, the console driver writes the failure at error level, without the lost entry because of the data it may contain. If that fails too, it is ignored. There is no throttling.
 - Drivers receive a `Log` with everything already formatted, including the timestamp.
 - Arrays are space-joined, not JSON. Other objects go through `JSON.stringify`, with a `Map` as an array of entries and a `Set` as an array of values.
 - An `Error` becomes its stack, followed by its `cause` (`Caused by: ...`) and the `errors` of an `AggregateError` (`Inner error: ...`), recursively. An error inside another object becomes a JSON string with the same content.

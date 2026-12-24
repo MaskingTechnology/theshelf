@@ -1,4 +1,6 @@
 
+import { FAILURES } from './failures.fixture.js';
+
 function dummy() { return; }
 
 const stackError = new Error('Stack');
@@ -106,5 +108,6 @@ export const RESULTS =
     SET: '[1,"text"]',
     NESTED_SET: '{"set":["Message"],"id":1}',
     CIRCULAR_SET: '["text","[Circular]"]',
-    UNDEFINED_OBJECT: 'undefined'
+    UNDEFINED_OBJECT: 'undefined',
+    DRIVER_FAILURE: `[ERROR][${FAILURES.SOURCE}] Logging driver failed with error ${FAILURES.DRIVER_ERROR.stack}`
 };

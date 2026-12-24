@@ -1,9 +1,10 @@
 
-import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { MockInstance } from 'vitest';
 
-import { LogLevels } from '../src/index.js';
+import Logger, { LogLevels } from '../src/index.js';
 
-import { logger, driver, VALUES, RESULTS } from './fixtures/index.js';
+import { logger, driver, FAILURES, VALUES, RESULTS } from './fixtures/index.js';
 
 beforeEach(() =>
 {
@@ -312,6 +313,77 @@ describe('Logger', () =>
 
             expect(logs).toHaveLength(1);
             expect(logs[0].message).toEqual(RESULTS.UNDEFINED_OBJECT);
+        });
+    });
+
+    describe.each(FAILURES.DRIVERS)('failures of a driver that %s', (_, failingDriver) =>
+    {
+        const log = FAILURES.LOST_LOG;
+
+        let consoleError: MockInstance<typeof console.error>;
+
+        beforeEach(() =>
+        {
+            consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        });
+
+        afterEach(() =>
+        {
+            vi.restoreAllMocks();
+        });
+
+        it('should pass the error and the lost entry to the error handler', async () =>
+        {
+            const handleError = vi.fn();
+            const failingLogger = new Logger(failingDriver, FAILURES.SOURCE, handleError);
+
+            await failingLogger.log(log);
+
+            expect(handleError).toHaveBeenCalledExactlyOnceWith(FAILURES.DRIVER_ERROR, log);
+            expect(consoleError).not.toHaveBeenCalled();
+        });
+
+        it('should use the same error handler for child loggers', async () =>
+        {
+            const handleError = vi.fn();
+            const failingLogger = new Logger(failingDriver, FAILURES.SOURCE, handleError);
+            const childLogger = failingLogger.for(FAILURES.CHILD_SOURCE);
+
+            await childLogger.info(log.message);
+
+            const lostLog = expect.objectContaining({ source: 'MyApp.Database', message: log.message });
+
+            expect(handleError).toHaveBeenCalledExactlyOnceWith(FAILURES.DRIVER_ERROR, lostLog);
+        });
+
+        it('should write only the failure to the console without an error handler', async () =>
+        {
+            const failingLogger = new Logger(failingDriver, FAILURES.SOURCE);
+
+            await failingLogger.log(log);
+
+            expect(consoleError).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(RESULTS.DRIVER_FAILURE));
+            expect(consoleError).not.toHaveBeenCalledWith(expect.stringContaining(log.message));
+        });
+
+        it.each(FAILURES.HANDLERS)('should write only the failure to the console when the error handler %s', async (_, handleError) =>
+        {
+            const failingLogger = new Logger(failingDriver, FAILURES.SOURCE, handleError);
+
+            await failingLogger.log(log);
+
+            expect(consoleError).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(RESULTS.DRIVER_FAILURE));
+            expect(consoleError).not.toHaveBeenCalledWith(expect.stringContaining(log.message));
+        });
+
+        it('should ignore a failing console', async () =>
+        {
+            consoleError.mockImplementation(() => { throw new Error('Console down'); });
+
+            const failingLogger = new Logger(failingDriver, FAILURES.SOURCE);
+
+            await expect(failingLogger.log(log)).resolves.toBeUndefined();
+            expect(consoleError).toHaveBeenCalledOnce();
         });
     });
 });

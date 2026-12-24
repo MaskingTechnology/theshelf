@@ -7,3 +7,5 @@ export type Log = {
     source: string;
     message: string;
 };
+
+export type ErrorHandler = (error: unknown, log: Log) => void | Promise<void>;

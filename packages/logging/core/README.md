@@ -34,6 +34,23 @@ import { LogLevels } from '@theshelf/logging';
 logger.logLevel = LogLevels.DEBUG; // default level
 ```
 
+### Driver failures
+
+Logging never breaks the application. When the driver fails, by rejecting or by throwing, the logger catches the error. An awaited log call therefore resolves, even if the entry is lost.
+
+An optional error handler receives the error and the log entry that was lost. Child loggers use the same handler.
+
+```ts
+import Logger from '@theshelf/logging';
+import type { ErrorHandler } from '@theshelf/logging';
+
+const handleError: ErrorHandler = (error, log) => { /* for example, count or store the lost entry */ };
+
+const logger = new Logger(driver, 'MyApp', handleError);
+```
+
+Without a handler, or when the handler itself fails, the logger writes the error of the driver with the [console driver](#console), at error level. The lost entry is not written, because it may contain data that does not belong on the console.
+
 ## Operations
 
 ```ts
