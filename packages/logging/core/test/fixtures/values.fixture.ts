@@ -104,7 +104,7 @@ export const RESULTS =
     ARRAY: 'text true 3.14',
     NESTED_ARRAY: 'text true 3.14 {"a":["text"]}',
     EMPTY_ARRAY: '',
-    OBJECT: JSON.stringify(VALUES.OBJECT),
+    OBJECT: '{"a":"text","b":true,"c":3.14}',
     ERROR_STACK: stackError.stack,
     ERROR_MESSAGE: messageError.message,
     ERROR_NESTED_CAUSE: `${nestedCauseError.stack}\nCaused by: ${middleError.stack}\nCaused by: ${rootError.stack}`,
