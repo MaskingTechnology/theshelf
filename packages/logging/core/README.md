@@ -38,16 +38,34 @@ logger.logLevel = LogLevels.DEBUG; // default level
 
 Logging never breaks the application. When the driver fails, by rejecting or by throwing, the logger catches the error. An awaited log call therefore resolves, even if the entry is lost.
 
-An optional error handler receives the error and the log entry that was lost. Child loggers use the same handler.
+An optional error handler receives a `LogError`, with the original error of the driver as `cause` and the lost log entry as `log`. Child loggers use the same handler.
 
 ```ts
 import Logger from '@theshelf/logging';
 import type { ErrorHandler } from '@theshelf/logging';
 
-const handleError: ErrorHandler = (error, log) => { /* for example, count or store the lost entry */ };
+const handleError: ErrorHandler = (error) =>
+{
+    console.error(error.message, error.cause); // 'Logging failed' and the error of the driver
+
+    // For example, count or store the lost entry (error.log)
+};
 
 const logger = new Logger(driver, 'MyApp', handleError);
 ```
+
+The type of the error lets a generic error handler of the application recognize a logging failure.
+
+```ts
+import { LogError } from '@theshelf/logging';
+
+const handleError = (error: unknown) =>
+{
+    if (error instanceof LogError) { /* handle the logging failure */ }
+};
+```
+
+The message and the serialized form of a `LogError` do not contain the lost entry, because it may contain sensitive data. Read it from `log` when needed.
 
 Without a handler, or when the handler itself fails, the logger writes the error of the driver with the [console driver](#console), at error level. The lost entry is not written, because it may contain data that does not belong on the console.
 

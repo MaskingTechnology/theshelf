@@ -122,5 +122,6 @@ export const RESULTS =
     URL_OBJECT: '{"url":"https://example.com/path","nested":{"urls":["https://example.com/path"]}}',
     URL_MAP: '[["url","https://example.com/path"]]',
     URL_CAUSE: `${urlCauseError.stack}\nCaused by: https://example.com/path`,
+    LOG_ERROR_MESSAGE: 'Logging failed',
     DRIVER_FAILURE: `[ERROR][${FAILURES.SOURCE}] Logging driver failed with error ${FAILURES.DRIVER_ERROR.stack?.replaceAll('\n', '\n    ')}`
 };

@@ -1,8 +1,11 @@
 
+import { inspect } from 'node:util';
+
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockInstance } from 'vitest';
 
-import Logger, { LogLevels } from '../src/index.js';
+import Logger, { LogError, LogLevels } from '../src/index.js';
+import type { ErrorHandler } from '../src/index.js';
 
 import { logger, driver, FAILURES, VALUES, RESULTS } from './fixtures/index.js';
 
@@ -350,28 +353,53 @@ describe('Logger', () =>
             vi.restoreAllMocks();
         });
 
-        it('should pass the error and the lost entry to the error handler', async () =>
+        it('should pass a log error with the cause and the lost entry to the error handler', async () =>
         {
-            const handleError = vi.fn();
+            const handleError = vi.fn<ErrorHandler>();
             const failingLogger = new Logger(failingDriver, FAILURES.SOURCE, handleError);
 
             await failingLogger.log(log);
 
-            expect(handleError).toHaveBeenCalledExactlyOnceWith(FAILURES.DRIVER_ERROR, log);
+            expect(handleError).toHaveBeenCalledOnce();
+            expect(handleError.mock.calls[0]).toHaveLength(1);
+
+            const [error] = handleError.mock.calls[0];
+
+            expect(error).toBeInstanceOf(LogError);
+            expect(error.cause).toBe(FAILURES.DRIVER_ERROR);
+            expect(error.log).toBe(log);
             expect(consoleError).not.toHaveBeenCalled();
+        });
+
+        it('should not expose the lost entry when the log error is printed or serialized', async () =>
+        {
+            const handleError = vi.fn<ErrorHandler>();
+            const failingLogger = new Logger(failingDriver, FAILURES.SOURCE, handleError);
+
+            await failingLogger.log(log);
+
+            const [error] = handleError.mock.calls[0];
+
+            expect(error.message).toEqual(RESULTS.LOG_ERROR_MESSAGE);
+            expect(inspect(error)).not.toContain(log.message);
+            expect(JSON.stringify(error)).not.toContain(log.message);
         });
 
         it('should use the same error handler for child loggers', async () =>
         {
-            const handleError = vi.fn();
+            const handleError = vi.fn<ErrorHandler>();
             const failingLogger = new Logger(failingDriver, FAILURES.SOURCE, handleError);
             const childLogger = failingLogger.for(FAILURES.CHILD_SOURCE);
 
             await childLogger.info(log.message);
 
-            const lostLog = expect.objectContaining({ source: 'MyApp.Database', message: log.message });
+            expect(handleError).toHaveBeenCalledOnce();
 
-            expect(handleError).toHaveBeenCalledExactlyOnceWith(FAILURES.DRIVER_ERROR, lostLog);
+            const [error] = handleError.mock.calls[0];
+
+            expect(error).toBeInstanceOf(LogError);
+            expect(error.cause).toBe(FAILURES.DRIVER_ERROR);
+            expect(error.log).toMatchObject({ source: 'MyApp.Database', message: log.message });
         });
 
         it('should write only the failure to the console without an error handler', async () =>

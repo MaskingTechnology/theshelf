@@ -4,6 +4,8 @@ import type { LogLevel } from './definitions/constants.js';
 import type { Driver } from './definitions/interfaces.js';
 import type { ErrorHandler, Log } from './definitions/types.js';
 
+import LogError from './errors/LogError.js';
+
 import ConsoleDriver from './drivers/Console.js';
 
 import interpretValue from './utils/interpretValue.js';
@@ -122,7 +124,7 @@ export default class Logger
 
         try
         {
-            await this.#handleError(error, log);
+            await this.#handleError(new LogError(log, error));
         }
         catch
         {

@@ -1,4 +1,6 @@
 
+import type LogError from '../errors/LogError.js';
+
 import type { LogLevel } from './constants.js';
 
 export type Log = {
@@ -8,4 +10,4 @@ export type Log = {
     message: string;
 };
 
-export type ErrorHandler = (error: unknown, log: Log) => void | Promise<void>;
+export type ErrorHandler = (error: LogError) => void | Promise<void>;
