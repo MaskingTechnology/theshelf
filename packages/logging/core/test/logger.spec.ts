@@ -7,7 +7,7 @@ import type { MockInstance } from 'vitest';
 import Logger, { LogError, LogLevels } from '../src/index.js';
 import type { ErrorHandler } from '../src/index.js';
 
-import { logger, driver, FAILURES, VALUES, RESULTS } from './fixtures/index.js';
+import { logger, driver, FAILURES, SOURCES, VALUES, RESULTS } from './fixtures/index.js';
 
 beforeEach(() =>
 {
@@ -106,6 +106,96 @@ describe('Logger', () =>
 
             expect(logs).toHaveLength(1);
             expect(logs[0].level).toEqual(LogLevels.FATAL);
+        });
+    });
+
+    describe('sources', () =>
+    {
+        it('should use the default source', async () =>
+        {
+            const defaultLogger = new Logger(driver);
+
+            await defaultLogger.info(VALUES.TEXT);
+
+            expect(driver.logs).toHaveLength(1);
+            expect(driver.logs[0].source).toEqual(SOURCES.DEFAULT);
+        });
+
+        it('should use a given source', async () =>
+        {
+            const applicationLogger = new Logger(driver, SOURCES.APPLICATION);
+
+            await applicationLogger.info(VALUES.TEXT);
+
+            expect(driver.logs).toHaveLength(1);
+            expect(driver.logs[0].source).toEqual(SOURCES.APPLICATION);
+        });
+    });
+
+    describe('.for(source)', () =>
+    {
+        it('should extend the default source', async () =>
+        {
+            const childLogger = new Logger(driver).for(SOURCES.FACADE);
+
+            await childLogger.info(VALUES.TEXT);
+
+            expect(driver.logs).toHaveLength(1);
+            expect(driver.logs[0].source).toEqual(SOURCES.DEFAULT_FACADE);
+        });
+
+        it('should nest sources', async () =>
+        {
+            const childLogger = new Logger(driver, SOURCES.APPLICATION).for(SOURCES.FACADE).for(SOURCES.DRIVER);
+
+            await childLogger.info(VALUES.TEXT);
+
+            expect(driver.logs).toHaveLength(1);
+            expect(driver.logs[0].source).toEqual(SOURCES.APPLICATION_DRIVER);
+        });
+
+        it('should share the driver without changing the source of the parent', async () =>
+        {
+            const parentLogger = new Logger(driver, SOURCES.APPLICATION);
+            const childLogger = parentLogger.for(SOURCES.FACADE);
+
+            await childLogger.info(VALUES.TEXT);
+            await parentLogger.info(VALUES.TEXT);
+
+            const logs = driver.logs;
+
+            expect(logs).toHaveLength(2);
+            expect(logs[0].source).toEqual(SOURCES.APPLICATION_FACADE);
+            expect(logs[1].source).toEqual(SOURCES.APPLICATION);
+        });
+
+        it('should copy the log level of the parent', async () =>
+        {
+            const parentLogger = new Logger(driver);
+            parentLogger.logLevel = LogLevels.WARN;
+
+            const childLogger = parentLogger.for(SOURCES.FACADE);
+
+            await childLogger.info(VALUES.TEXT);
+            await childLogger.warn(VALUES.TEXT);
+
+            expect(childLogger.logLevel).toEqual(LogLevels.WARN);
+            expect(driver.logs).toHaveLength(1);
+            expect(driver.logs[0].level).toEqual(LogLevels.WARN);
+        });
+
+        it('should not follow a later log level change of the parent', async () =>
+        {
+            const parentLogger = new Logger(driver);
+            parentLogger.logLevel = LogLevels.WARN;
+
+            const childLogger = parentLogger.for(SOURCES.FACADE);
+            parentLogger.logLevel = LogLevels.DEBUG;
+
+            await childLogger.info(VALUES.TEXT);
+
+            expect(childLogger.logLevel).toEqual(LogLevels.WARN);
+            expect(driver.logs).toHaveLength(0);
         });
     });
 
