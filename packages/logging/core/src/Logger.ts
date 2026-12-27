@@ -93,15 +93,6 @@ export default class Logger
         }
     }
 
-    async #logMessage(level: LogLevel, message: unknown[]): Promise<void>
-    {
-        if (this.#logLevel > level) return;
-
-        const log = this.#createLog(level, message);
-
-        return this.log(log);
-    }
-
     async #reportFailure(error: unknown, log: Log): Promise<void>
     {
         if (this.#handleError === undefined)
@@ -132,6 +123,15 @@ export default class Logger
         {
             // There is nothing left to report the failure to.
         }
+    }
+
+    async #logMessage(level: LogLevel, message: unknown[]): Promise<void>
+    {
+        if (this.#logLevel > level) return;
+
+        const log = this.#createLog(level, message);
+
+        return this.log(log);
     }
 
     #createLog(level: LogLevel, messages: unknown[]): Log
