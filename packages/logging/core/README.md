@@ -105,15 +105,21 @@ await logger.log({ timestamp: new Date().toISOString(), level: LogLevels.INFO, s
 
 ## Value interpretation
 
-Currently, the logger has support for the following types of values:
+The logger supports the following types of values:
 
-* All primitive types
-* Null / undefined
-* Errors (its stack if available or else its message, followed by its cause and inner errors)
+* Strings (logged as they are) and all other primitive types, including null and undefined (converted to text)
+* Functions (logged as the text `function`)
+* Errors (the stack if available or else the message, followed by the cause as `Caused by: ...` and the errors of an `AggregateError` as `Inner error: ...`, all interpreted as well)
 * Arrays (all values will be interpreted and concatenated with a space between them)
-* Objects (will be stringified, including the errors, maps and sets inside them)
-* URLs (only the origin and pathname, also inside other values)
-* Maps (will be stringified as an array of entries) and sets (as an array of values)
+* URLs (only the origin and pathname)
+* Maps (written as a JSON array of entries) and sets (as a JSON array of values)
+* All other objects (written as JSON)
+
+Values inside an object, map or set become part of its JSON. They differ from values that are logged directly or in an array:
+
+* Arrays are written as JSON arrays, so `[1, 2]` is logged as `1 2`, but `{ ids: [1, 2] }` as `{"ids":[1,2]}`.
+* Errors, URLs and big integers are written as JSON strings.
+* Functions, symbols and undefined follow the rules of `JSON.stringify`: they are left out of objects, and become `null` in arrays, maps and sets.
 
 The credentials, query string and fragment of a `URL` object are left out, because they can contain secrets such as passwords and tokens. **Note** that this does not apply to a URL that is logged as a string.
 
