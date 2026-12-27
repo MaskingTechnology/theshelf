@@ -7,7 +7,7 @@ import type { MockInstance } from 'vitest';
 import Logger, { LogError, LogLevels } from '../src/index.js';
 import type { ErrorHandler } from '../src/index.js';
 
-import { logger, driver, FAILURES, SOURCES, VALUES, RESULTS } from './fixtures/index.js';
+import { logger, driver, preparedLog, FAILURES, SOURCES, TIMESTAMP, VALUES, RESULTS } from './fixtures/index.js';
 
 beforeEach(() =>
 {
@@ -106,6 +106,58 @@ describe('Logger', () =>
 
             expect(logs).toHaveLength(1);
             expect(logs[0].level).toEqual(LogLevels.FATAL);
+        });
+
+        it('should use DEBUG as the default level', async () =>
+        {
+            const defaultLogger = new Logger(driver);
+
+            await defaultLogger.debug(VALUES.TEXT);
+
+            expect(defaultLogger.logLevel).toEqual(LogLevels.DEBUG);
+            expect(driver.logs).toHaveLength(1);
+        });
+
+        it('should return the level that was set', () =>
+        {
+            const warnLogger = new Logger(driver);
+            warnLogger.logLevel = LogLevels.WARN;
+
+            expect(warnLogger.logLevel).toEqual(LogLevels.WARN);
+        });
+    });
+
+    describe('.log(log)', () =>
+    {
+        it('should pass a prepared entry unchanged, regardless of the level', async () =>
+        {
+            const fatalLogger = new Logger(driver, SOURCES.APPLICATION);
+            fatalLogger.logLevel = LogLevels.FATAL;
+
+            await fatalLogger.log(preparedLog);
+
+            expect(driver.logs).toStrictEqual([preparedLog]);
+        });
+    });
+
+    describe('timestamps', () =>
+    {
+        beforeEach(() =>
+        {
+            vi.useFakeTimers({ now: new Date(TIMESTAMP) });
+        });
+
+        afterEach(() =>
+        {
+            vi.useRealTimers();
+        });
+
+        it('should use the current time in ISO 8601 format', async () =>
+        {
+            await new Logger(driver).info(VALUES.TEXT);
+
+            expect(driver.logs).toHaveLength(1);
+            expect(driver.logs[0].timestamp).toEqual(TIMESTAMP);
         });
     });
 
@@ -206,18 +258,32 @@ describe('Logger', () =>
             logger.logLevel = LogLevels.DEBUG;
         });
 
+        it('should join several arguments with a space', async () =>
+        {
+            await logger.error(...VALUES.ARGUMENTS);
+
+            const logs = driver.logs;
+
+            expect(logs).toHaveLength(1);
+            expect(logs[0].message).toEqual(RESULTS.ARGUMENTS);
+        });
+
         it('should convert primitive values', async () =>
         {
             await logger.info(VALUES.TEXT);
             await logger.info(VALUES.BOOLEAN);
             await logger.info(VALUES.NUMBER);
+            await logger.info(VALUES.BIGINT);
+            await logger.info(VALUES.SYMBOL);
 
             const logs = driver.logs;
 
-            expect(logs).toHaveLength(3);
+            expect(logs).toHaveLength(5);
             expect(logs[0].message).toEqual(RESULTS.TEXT);
             expect(logs[1].message).toEqual(RESULTS.BOOLEAN);
             expect(logs[2].message).toEqual(RESULTS.NUMBER);
+            expect(logs[3].message).toEqual(RESULTS.BIGINT);
+            expect(logs[4].message).toEqual(RESULTS.SYMBOL);
         });
 
         it('should convert no values', async () =>
@@ -250,6 +316,18 @@ describe('Logger', () =>
             
             expect(logs).toHaveLength(1);
             expect(logs[0].message).toEqual(RESULTS.ARRAY);
+        });
+
+        it('should convert nested and empty arrays', async () =>
+        {
+            await logger.info(VALUES.NESTED_ARRAY);
+            await logger.info(VALUES.EMPTY_ARRAY);
+
+            const logs = driver.logs;
+
+            expect(logs).toHaveLength(2);
+            expect(logs[0].message).toEqual(RESULTS.NESTED_ARRAY);
+            expect(logs[1].message).toEqual(RESULTS.EMPTY_ARRAY);
         });
 
         it('should convert an object value', async () =>

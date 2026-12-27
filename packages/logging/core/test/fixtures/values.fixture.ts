@@ -53,10 +53,14 @@ export const VALUES =
     TEXT: 'text',
     NUMBER: 3.14,
     BOOLEAN: true,
+    BIGINT: 1n,
+    SYMBOL: Symbol('id'),
     FUNCTION: dummy,
     NULL: null,
     UNDEFINED: undefined,
     ARRAY: ['text', true, 3.14],
+    NESTED_ARRAY: ['text', [true, [3.14]], { a: ['text'] }],
+    EMPTY_ARRAY: [],
     OBJECT: { a: 'text', b: true, c: 3.14 },
     ERROR_STACK: stackError,
     ERROR_MESSAGE: messageError,
@@ -83,7 +87,8 @@ export const VALUES =
     URL_ARRAY: ['text', secretUrl],
     URL_OBJECT: { url: secretUrl, nested: { urls: [secretUrl] } },
     URL_MAP: new Map([['url', secretUrl]]),
-    URL_CAUSE: urlCauseError
+    URL_CAUSE: urlCauseError,
+    ARGUMENTS: ['Read file', 'hello.txt', 'failed with error', stackError]
 } as const;
 
 export const RESULTS =
@@ -91,10 +96,14 @@ export const RESULTS =
     TEXT: 'text',
     NUMBER: '3.14',
     BOOLEAN: 'true',
+    BIGINT: '1',
+    SYMBOL: 'Symbol(id)',
     FUNCTION: 'function',
     NULL: 'null',
     UNDEFINED: 'undefined',
     ARRAY: 'text true 3.14',
+    NESTED_ARRAY: 'text true 3.14 {"a":["text"]}',
+    EMPTY_ARRAY: '',
     OBJECT: JSON.stringify(VALUES.OBJECT),
     ERROR_STACK: stackError.stack,
     ERROR_MESSAGE: messageError.message,
@@ -122,6 +131,7 @@ export const RESULTS =
     URL_OBJECT: '{"url":"https://example.com/path","nested":{"urls":["https://example.com/path"]}}',
     URL_MAP: '[["url","https://example.com/path"]]',
     URL_CAUSE: `${urlCauseError.stack}\nCaused by: https://example.com/path`,
+    ARGUMENTS: `Read file hello.txt failed with error ${stackError.stack}`,
     LOG_ERROR_MESSAGE: 'Logging failed',
     DRIVER_FAILURE: `[ERROR][${FAILURES.SOURCE}] Logging driver failed with error ${FAILURES.DRIVER_ERROR.stack?.replaceAll('\n', '\n    ')}`
 };
