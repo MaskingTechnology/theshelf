@@ -1,5 +1,5 @@
 
-import type LogError from '../errors/LogError.js';
+import type LogFailed from '../errors/LogFailed.js';
 
 import type { LogLevel } from './constants.js';
 
@@ -10,4 +10,4 @@ export type Log = {
     message: string;
 };
 
-export type ErrorHandler = (error: LogError) => void | Promise<void>;
+export type ErrorHandler = (error: LogFailed) => void | Promise<void>;

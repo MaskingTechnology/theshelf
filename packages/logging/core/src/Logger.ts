@@ -4,7 +4,8 @@ import type { LogLevel } from './definitions/constants.js';
 import type { Driver } from './definitions/interfaces.js';
 import type { ErrorHandler, Log } from './definitions/types.js';
 
-import LogError from './errors/LogError.js';
+import InvalidLogLevel from './errors/InvalidLogLevel.js';
+import LogFailed from './errors/LogFailed.js';
 
 import ConsoleDriver from './drivers/Console.js';
 
@@ -29,6 +30,8 @@ export default class Logger
 
     set logLevel(level: LogLevel)
     {
+        this.#validateLogLevel(level);
+
         this.#logLevel = level;
     }
 
@@ -85,6 +88,14 @@ export default class Logger
         return this.#logMessage(LogLevels.FATAL, message);
     }
 
+    #validateLogLevel(level: LogLevel): void
+    {
+        if (Object.values(LogLevels).includes(level) === false)
+        {
+            throw new InvalidLogLevel();
+        }
+    }
+
     async #logMessage(level: LogLevel, message: unknown[]): Promise<void>
     {
         if (this.#logLevel > level) return;
@@ -103,7 +114,7 @@ export default class Logger
 
         try
         {
-            await this.#handleError(new LogError(log, error));
+            await this.#handleError(new LogFailed(log, error));
         }
         catch
         {

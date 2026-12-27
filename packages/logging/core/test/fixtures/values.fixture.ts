@@ -132,6 +132,6 @@ export const RESULTS =
     URL_MAP: '[["url","https://example.com/path"]]',
     URL_CAUSE: `${urlCauseError.stack}\nCaused by: https://example.com/path`,
     ARGUMENTS: `Read file hello.txt failed with error ${stackError.stack}`,
-    LOG_ERROR_MESSAGE: 'Logging failed',
+    LOG_FAILED_MESSAGE: 'Logging failed',
     DRIVER_FAILURE: `[ERROR][${FAILURES.SOURCE}] Logging driver failed with error ${FAILURES.DRIVER_ERROR.stack?.replaceAll('\n', '\n    ')}`
 };

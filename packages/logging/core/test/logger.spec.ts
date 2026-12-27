@@ -4,10 +4,10 @@ import { inspect } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockInstance } from 'vitest';
 
-import Logger, { LogError, LogLevels } from '../src/index.js';
+import Logger, { InvalidLogLevel, LogError, LogFailed, LogLevels } from '../src/index.js';
 import type { ErrorHandler } from '../src/index.js';
 
-import { logger, driver, preparedLog, FAILURES, SOURCES, TIMESTAMP, VALUES, RESULTS } from './fixtures/index.js';
+import { logger, driver, preparedLog, FAILURES, INVALID_LEVELS, SOURCES, TIMESTAMP, VALUES, RESULTS } from './fixtures/index.js';
 
 beforeEach(() =>
 {
@@ -124,6 +124,18 @@ describe('Logger', () =>
             const warnLogger = new Logger(driver);
             warnLogger.logLevel = LogLevels.WARN;
 
+            expect(warnLogger.logLevel).toEqual(LogLevels.WARN);
+        });
+
+        it.each(INVALID_LEVELS)('should reject %s and keep the current level', (_, level) =>
+        {
+            const warnLogger = new Logger(driver);
+            warnLogger.logLevel = LogLevels.WARN;
+
+            const setLevel = () => { warnLogger.logLevel = level; };
+
+            expect(setLevel).toThrow(new InvalidLogLevel());
+            expect(setLevel).toThrow(LogError);
             expect(warnLogger.logLevel).toEqual(LogLevels.WARN);
         });
     });
@@ -517,7 +529,7 @@ describe('Logger', () =>
             vi.restoreAllMocks();
         });
 
-        it('should pass a log error with the cause and the lost entry to the error handler', async () =>
+        it('should pass a log failure with the cause and the lost entry to the error handler', async () =>
         {
             const handleError = vi.fn<ErrorHandler>();
             const failingLogger = new Logger(failingDriver, FAILURES.SOURCE, handleError);
@@ -529,13 +541,14 @@ describe('Logger', () =>
 
             const [error] = handleError.mock.calls[0];
 
+            expect(error).toBeInstanceOf(LogFailed);
             expect(error).toBeInstanceOf(LogError);
             expect(error.cause).toBe(FAILURES.DRIVER_ERROR);
             expect(error.log).toBe(log);
             expect(consoleError).not.toHaveBeenCalled();
         });
 
-        it('should not expose the lost entry when the log error is printed or serialized', async () =>
+        it('should not expose the lost entry when the log failure is printed or serialized', async () =>
         {
             const handleError = vi.fn<ErrorHandler>();
             const failingLogger = new Logger(failingDriver, FAILURES.SOURCE, handleError);
@@ -544,7 +557,7 @@ describe('Logger', () =>
 
             const [error] = handleError.mock.calls[0];
 
-            expect(error.message).toEqual(RESULTS.LOG_ERROR_MESSAGE);
+            expect(error.message).toEqual(RESULTS.LOG_FAILED_MESSAGE);
             expect(inspect(error)).not.toContain(log.message);
             expect(JSON.stringify(error)).not.toContain(log.message);
         });
@@ -561,6 +574,7 @@ describe('Logger', () =>
 
             const [error] = handleError.mock.calls[0];
 
+            expect(error).toBeInstanceOf(LogFailed);
             expect(error).toBeInstanceOf(LogError);
             expect(error.cause).toBe(FAILURES.DRIVER_ERROR);
             expect(error.log).toMatchObject({ source: 'MyApp.Database', message: log.message });

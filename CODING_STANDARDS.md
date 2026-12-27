@@ -129,7 +129,7 @@ async readFile(path: string): Promise<Buffer>
 - The base error of a package ends in `Error` (`CachingError`). The others are named after what went wrong, without that suffix: `NotConnected`, `FileNotFound`, `InvalidTTL`.
 - The base error sets `name` and the stack trace; copy its constructor from another core. A subclass only sets the message.
 - A subclass takes the relevant value, not a finished message: `new FileNotFound(path)`.
-- An error that wraps another one takes it as its last parameter, `cause: unknown`, instead of `ErrorOptions`: `new LogError(log, error)`. It passes the cause on with `super(message, { cause })`.
+- An error that wraps another one takes it as its last parameter, `cause: unknown`, instead of `ErrorOptions`: `new LogFailed(log, error)`. The base error passes the cause on with `super(message, { cause })`.
 - Messages are short, without a full stop: `Cache store not connected`, `File not found: hello.txt`.
 
 ## Comments

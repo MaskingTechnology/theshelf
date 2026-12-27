@@ -34,11 +34,23 @@ import { LogLevels } from '@theshelf/logging';
 logger.logLevel = LogLevels.DEBUG; // default level
 ```
 
+To configure the level from the environment, look it up by its name. Give a default for a missing variable.
+
+```ts
+const levelName = process.env.LOG_LEVEL;
+
+logger.logLevel = levelName === undefined
+    ? LogLevels.INFO
+    : LogLevels[levelName as keyof typeof LogLevels];
+```
+
+The names are in uppercase: `DEBUG`, `INFO`, `WARN`, `ERROR` and `FATAL`. Any other name, including a lowercase one, gives an invalid level. Setting an invalid level throws an `InvalidLogLevel` error, so that a configuration mistake shows at startup. Do not add the default after the lookup (`LogLevels[...] ?? LogLevels.INFO`), because that hides a misspelled name.
+
 ### Driver failures
 
 Logging never breaks the application. When the driver fails, by rejecting or by throwing, the logger catches the error. An awaited log call therefore resolves, even if the entry is lost.
 
-An optional error handler receives a `LogError`, with the original error of the driver as `cause` and the lost log entry as `log`. Child loggers use the same handler.
+An optional error handler receives a `LogFailed` error, with the original error of the driver as `cause` and the lost log entry as `log`. Child loggers use the same handler.
 
 ```ts
 import Logger from '@theshelf/logging';
@@ -54,18 +66,19 @@ const handleError: ErrorHandler = (error) =>
 const logger = new Logger(driver, 'MyApp', handleError);
 ```
 
-The type of the error lets a generic error handler of the application recognize a logging failure.
+All errors of this package extend `LogError`. Their types let a generic error handler of the application recognize them.
 
 ```ts
-import { LogError } from '@theshelf/logging';
+import { LogError, LogFailed } from '@theshelf/logging';
 
 const handleError = (error: unknown) =>
 {
-    if (error instanceof LogError) { /* handle the logging failure */ }
+    if (error instanceof LogFailed) { /* handle the lost entry (error.log) */ }
+    else if (error instanceof LogError) { /* handle any other logging error */ }
 };
 ```
 
-The message and the serialized form of a `LogError` do not contain the lost entry, because it may contain sensitive data. Read it from `log` when needed.
+The message and the serialized form of a `LogFailed` error do not contain the lost entry, because it may contain sensitive data. Read it from `log` when needed.
 
 Without a handler, or when the handler itself fails, the logger writes the error of the driver with the [console driver](#console), at error level. The lost entry is not written, because it may contain data that does not belong on the console.
 

@@ -9,19 +9,21 @@ All drivers live in the core (`core/src/drivers`). The core has no dependencies,
 Every other facade, and `ConnectionManager`, takes an optional `Logger` and calls its level methods with mixed arguments (strings, keys, `Error` objects), without awaiting them.
 
 - Treat the `Logger` class signature as public API of the whole monorepo. Changing it means updating and reviewing all those packages.
-- `Logger.log` catches every driver failure, a rejection as well as a synchronous throw, so logging never breaks the callers. Keep all driver calls behind it.
+- `Logger.log` catches every driver failure, a rejection as well as a synchronous throw, so logging never breaks the callers. Keep all driver calls behind it. Setting an invalid log level is the one place where logging deliberately throws.
 
 ## Logger (`core/src/Logger.ts`)
 
+- The `logLevel` setter throws `InvalidLogLevel` for a value that is not in `LogLevels`, such as the `undefined` of a failed lookup by name. Without it every level would be logged, including debug in production. It is a configuration mistake that has to show at startup.
 - `for(source)` returns a new `Logger` with a nested source (`Unknown.CacheStore.Memory`) and a **copy** of the current log level. Set `logLevel` before passing a logger to facades; later changes do not reach existing children.
 - Filtering happens in `Logger`, not in drivers, and relies on the numeric order of `LogLevels`. Keep it ascending by severity. `fatal` and `log` are never filtered.
-- A driver failure goes to the optional error handler (third constructor parameter, shared with child loggers), as a `LogError` with the original error as `cause` and the lost entry as `log`. Without a handler, or when it fails, the console driver writes the original error at error level, without the lost entry because of the data it may contain. If that fails too, it is ignored. There is no throttling.
+- A driver failure goes to the optional error handler (third constructor parameter, shared with child loggers), as a `LogFailed` with the original error as `cause` and the lost entry as `log`. Without a handler, or when it fails, the console driver writes the original error at error level, without the lost entry because of the data it may contain. If that fails too, it is ignored. There is no throttling.
 - Drivers receive a `Log` with everything already formatted, including the timestamp.
 - Arrays are space-joined, not JSON. Other objects go through `JSON.stringify`, with a `Map` as an array of entries and a `Set` as an array of values.
 - An `Error` becomes its stack, followed by its `cause` (`Caused by: ...`) and the `errors` of an `AggregateError` (`Inner error: ...`), recursively. An error inside another object becomes a JSON string with the same content.
 - A `URL` object becomes its `origin` and `pathname`, at every depth, because its credentials, query string and fragment can put secrets in the log files. `JSON.stringify` converts a nested `URL` to text before calling the replacer, so the replacer reads the original from the holder (`this[key]`). A URL in a string is not changed.
 - Formatting (`core/src/utils/interpretValue.ts`) must never throw, because that would break the operation around the log line. A circular reference becomes `[Circular]`, a nested `BigInt` a string, and an object that cannot be serialized `[Unserializable]`.
-- `LogError` is the base error of the core, and what the error handler receives, so that an application can use one generic handler and recognize a logging failure by its type. `Logger` creates it; it is never thrown to the caller. The lost entry is in a private field behind the `log` getter, and never in the message, so that it does not show up when the error is printed or serialized.
+- `LogError` is the base error of the core, so that an application can use one generic handler and recognize every logging error by its type. It has no `log`, because not every error has a lost entry.
+- `LogFailed` is what the error handler receives. `Logger` creates it; it is never thrown to the caller. The lost entry is in a private field behind the `log` getter, and never in the message, so that it does not show up when the error is printed or serialized.
 
 ## Drivers
 
