@@ -73,6 +73,8 @@ Give magic numbers and strings a named constant at the top of the file.
 - Private members use `#name`, not the `private` keyword. Expose state through getters, not public fields.
 - Fields are `readonly` unless they are reassigned. `readonly` fields come first.
 - Members are ordered: fields, constructor, getters and setters, public methods, private methods.
+- Put a getter directly before the setter of the same name.
+- Write a getter that only returns a value on one line: `get logLevel() { return this.#logLevel; }`.
 - Refer to the name of a class with `CacheStore.name`, not `this.constructor.name`. The base error classes are the exception, because there the name must be that of the subclass.
 
 ## Control flow
