@@ -1,6 +1,6 @@
 # Logging
 
-Specifics of the logging concern. Shared conventions are in the root [AGENTS.md](../../AGENTS.md).
+Specifics of the logging concern. Shared conventions are in the root [AGENTS.md](../../AGENTS.md). Read [ARCHITECTURE.md](./ARCHITECTURE.md) before changing the structure, model or flows.
 
 All drivers live in the core (`core/src/drivers`). The core has no dependencies, and comes first in the root `workspaces` because the other packages build against it.
 
