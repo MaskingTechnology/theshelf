@@ -28,16 +28,13 @@ export default class Logger
         this.#handleError = handleError;
     }
 
+    get logLevel() { return this.#logLevel; }
+
     set logLevel(level: LogLevel)
     {
         this.#validateLogLevel(level);
 
         this.#logLevel = level;
-    }
-
-    get logLevel(): LogLevel
-    {
-        return this.#logLevel;
     }
 
     for(source: string): Logger
