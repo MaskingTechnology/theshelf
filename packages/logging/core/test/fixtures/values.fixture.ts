@@ -109,5 +109,5 @@ export const RESULTS =
     NESTED_SET: '{"set":["Message"],"id":1}',
     CIRCULAR_SET: '["text","[Circular]"]',
     UNDEFINED_OBJECT: 'undefined',
-    DRIVER_FAILURE: `[ERROR][${FAILURES.SOURCE}] Logging driver failed with error ${FAILURES.DRIVER_ERROR.stack}`
+    DRIVER_FAILURE: `[ERROR][${FAILURES.SOURCE}] Logging driver failed with error ${FAILURES.DRIVER_ERROR.stack?.replaceAll('\n', '\n    ')}`
 };

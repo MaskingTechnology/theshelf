@@ -26,6 +26,7 @@ Every other facade, and `ConnectionManager`, takes an optional `Logger` and call
 
 - Logging drivers have no `name` and no `connect`/`disconnect`.
 - `Console.ts` is the only file allowed to use `console`.
+- The console driver indents the continuation lines of a message and writes control characters other than line breaks and tabs as text, so that logged user input cannot forge an entry or control the terminal. This is deliberately not done in `Logger`: writing entries as lines of text is what causes the problem, so the driver that does so solves it, and structured drivers keep the original text. Any other text-based driver has to do the same.
 - The memory driver's `logs` getter returns the live array, not a copy.
 
 ## Tests

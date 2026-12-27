@@ -123,3 +123,10 @@ driver.clear();
 ### Console
 
 Driver based on the Node.js console. It doesn't have any configuration options or additional operations.
+
+Every entry starts on a new line. To prevent logged values, such as user input, from forging entries or controlling the terminal:
+
+* Continuation lines of a message, such as those of a stack trace, are indented with four spaces.
+* Control characters other than line breaks and tabs are written as text, for example `\u001b` for the escape character. This includes a carriage return that is not part of a line break, and the Unicode line and paragraph separators.
+
+**Note** that the logger passes the original message to every driver. A custom driver that writes entries as lines of text has to handle line breaks and control characters itself.
