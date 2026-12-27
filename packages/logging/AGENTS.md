@@ -31,4 +31,4 @@ Every other facade, and `ConnectionManager`, takes an optional `Logger` and call
 
 ## Tests
 
-The tests set `logger.logLevel` on one shared logger, so the level carries over from one test to the next.
+The logger tests share one logger. Its entries are cleared and its level is reset to the default (`DEBUG`) before each test, so a test that needs another level sets it itself.

@@ -1,7 +1,7 @@
 
 import { inspect } from 'node:util';
 
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockInstance } from 'vitest';
 
 import Logger, { LogError, LogLevels } from '../src/index.js';
@@ -12,6 +12,7 @@ import { logger, driver, preparedLog, FAILURES, SOURCES, TIMESTAMP, VALUES, RESU
 beforeEach(() =>
 {
     driver.clear();
+    logger.logLevel = LogLevels.DEBUG;
 });
 
 describe('Logger', () =>
@@ -253,11 +254,6 @@ describe('Logger', () =>
 
     describe('messages', () =>
     {
-        beforeAll(() =>
-        {
-            logger.logLevel = LogLevels.DEBUG;
-        });
-
         it('should join several arguments with a space', async () =>
         {
             await logger.error(...VALUES.ARGUMENTS);
