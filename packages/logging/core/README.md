@@ -116,7 +116,7 @@ Dummy driver that doesn't log anything (suited for testing). It doesn't have any
 In-memory logging (suited for testing). It doesn't have any configuration options, but has some additional operations.
 
 ```ts
-// Access the logged entries
+// Get a copy of the list of logged entries
 const logs: Log[] = driver.logs;
 
 // Clear the memory
