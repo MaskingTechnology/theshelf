@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MockInstance } from 'vitest';
 
-import { consoleDriver, CONSOLE_LOGS, CONSOLE_RESULTS } from './fixtures/index.js';
+import { consoleDriver, CONSOLE_LEVELS, CONSOLE_LOGS, CONSOLE_METHODS, CONSOLE_RESULTS } from './fixtures/index.js';
 
 describe('Console', () =>
 {
@@ -20,6 +20,20 @@ describe('Console', () =>
 
     describe('.log(log)', () =>
     {
+        it.each(CONSOLE_LEVELS)('should write a %s entry with only console.%s', async (_, method, log, result) =>
+        {
+            const write = vi.fn();
+
+            CONSOLE_METHODS.forEach(name =>
+            {
+                vi.spyOn(console, name).mockImplementation(message => { write(name, message); });
+            });
+
+            await consoleDriver.log(log);
+
+            expect(write).toHaveBeenCalledExactlyOnceWith(method, result);
+        });
+
         it('should not let a message forge an entry', async () =>
         {
             await consoleDriver.log(CONSOLE_LOGS.FORGED);
