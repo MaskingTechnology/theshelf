@@ -62,7 +62,7 @@ Run from the root for all packages, or add `-w <path>` (for example `-w packages
 |---|---|
 | `npm run build` | Compile `src/` to `dist/` |
 | `npm run review` | Build and lint, plus the tests in most packages that have them. This is what CI runs |
-| `npm run test` | Tests. Needed next to `review`, which skips them for the `caching` and `logging` cores |
+| `npm run test` | Tests. Needed next to `review`, which skips them for the `caching` core |
 | `npm run test-coverage -w <path>` | Coverage, for one package that has tests |
 
 Packages resolve each other through `dist/`, so rebuild a package before building or testing what depends on it. A root build does this in the right order.
