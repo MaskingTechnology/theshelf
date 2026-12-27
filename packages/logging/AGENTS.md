@@ -19,6 +19,7 @@ Every other facade, and `ConnectionManager`, takes an optional `Logger` and call
 - Drivers receive a `Log` with everything already formatted, including the timestamp.
 - Arrays are space-joined, not JSON. Other objects go through `JSON.stringify`, with a `Map` as an array of entries and a `Set` as an array of values.
 - An `Error` becomes its stack, followed by its `cause` (`Caused by: ...`) and the `errors` of an `AggregateError` (`Inner error: ...`), recursively. An error inside another object becomes a JSON string with the same content.
+- A `URL` object becomes its `origin` and `pathname`, at every depth, because its credentials, query string and fragment can put secrets in the log files. `JSON.stringify` converts a nested `URL` to text before calling the replacer, so the replacer reads the original from the holder (`this[key]`). A URL in a string is not changed.
 - Formatting (`core/src/utils/interpretValue.ts`) must never throw, because that would break the operation around the log line. A circular reference becomes `[Circular]`, a nested `BigInt` a string, and an object that cannot be serialized `[Unserializable]`.
 - `LogError` is exported but never thrown.
 

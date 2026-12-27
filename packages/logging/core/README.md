@@ -94,7 +94,10 @@ Currently, the logger has support for the following types of values:
 * Errors (its stack if available or else its message, followed by its cause and inner errors)
 * Arrays (all values will be interpreted and concatenated with a space between them)
 * Objects (will be stringified, including the errors, maps and sets inside them)
+* URLs (only the origin and pathname, also inside other values)
 * Maps (will be stringified as an array of entries) and sets (as an array of values)
+
+The credentials, query string and fragment of a `URL` object are left out, because they can contain secrets such as passwords and tokens. **Note** that this does not apply to a URL that is logged as a string.
 
 Logging a value never throws. Circular references are logged as `[Circular]`, and objects that cannot be serialized as `[Unserializable]`.
 

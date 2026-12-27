@@ -1,5 +1,5 @@
 
-type Replacer = (this: unknown, key: string, value: unknown) => unknown;
+type Replacer = (this: Record<string, unknown>, key: string, value: unknown) => unknown;
 
 const CIRCULAR = '[Circular]';
 const UNSERIALIZABLE = '[Unserializable]';
@@ -41,6 +41,11 @@ function interpretObject(object: unknown, ancestors: unknown[]): string
             return interpretError(object, ancestors);
         }
 
+        if (object instanceof URL)
+        {
+            return interpretUrl(object);
+        }
+
         return stringifyObject(object, ancestors);
     }
     catch
@@ -76,6 +81,12 @@ function interpretError(error: Error, ancestors: unknown[]): string
     return lines.join('\n');
 }
 
+// The other parts can contain secrets, such as a password or a token, which must not end up in the logs.
+function interpretUrl(url: URL): string
+{
+    return `${url.origin}${url.pathname}`;
+}
+
 function stringifyObject(object: unknown, ancestors: unknown[]): string
 {
     // The result is undefined when a toJSON method returns undefined, which the type does not tell.
@@ -90,6 +101,14 @@ function createReplacer(outerAncestors: unknown[]): Replacer
 
     return function (key: string, value: unknown): unknown
     {
+        // The value of a URL is already converted to its full text here, so the original is read from its holder.
+        const original = this[key];
+
+        if (original instanceof URL)
+        {
+            return interpretUrl(original);
+        }
+
         if (typeof value === 'bigint')
         {
             return value.toString();

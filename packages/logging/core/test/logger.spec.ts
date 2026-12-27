@@ -314,6 +314,24 @@ describe('Logger', () =>
             expect(logs).toHaveLength(1);
             expect(logs[0].message).toEqual(RESULTS.UNDEFINED_OBJECT);
         });
+
+        it('should convert only the origin and pathname of a URL value', async () =>
+        {
+            await logger.info(VALUES.URL);
+            await logger.info(VALUES.URL_ARRAY);
+            await logger.info(VALUES.URL_OBJECT);
+            await logger.info(VALUES.URL_MAP);
+            await logger.info(VALUES.URL_CAUSE);
+
+            const logs = driver.logs;
+
+            expect(logs).toHaveLength(5);
+            expect(logs[0].message).toEqual(RESULTS.URL);
+            expect(logs[1].message).toEqual(RESULTS.URL_ARRAY);
+            expect(logs[2].message).toEqual(RESULTS.URL_OBJECT);
+            expect(logs[3].message).toEqual(RESULTS.URL_MAP);
+            expect(logs[4].message).toEqual(RESULTS.URL_CAUSE);
+        });
     });
 
     describe.each(FAILURES.DRIVERS)('failures of a driver that %s', (_, failingDriver) =>

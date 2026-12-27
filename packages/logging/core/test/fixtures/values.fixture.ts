@@ -41,6 +41,9 @@ const contextError = new Error('Context');
 const errorContext = { error: contextError };
 contextError.cause = errorContext;
 
+const secretUrl = new URL('https://user:pw@example.com/path?token=secret#fragment');
+const urlCauseError = new Error('Outer', { cause: secretUrl });
+
 function returnUndefined() { return undefined; }
 
 function throwError() { throw new Error('Not serializable'); }
@@ -75,7 +78,12 @@ export const VALUES =
     SET: new Set([1, 'text']),
     NESTED_SET: { set: new Set([messageError]), id: 1 },
     CIRCULAR_SET: circularSet,
-    UNDEFINED_OBJECT: { toJSON: returnUndefined }
+    UNDEFINED_OBJECT: { toJSON: returnUndefined },
+    URL: secretUrl,
+    URL_ARRAY: ['text', secretUrl],
+    URL_OBJECT: { url: secretUrl, nested: { urls: [secretUrl] } },
+    URL_MAP: new Map([['url', secretUrl]]),
+    URL_CAUSE: urlCauseError
 } as const;
 
 export const RESULTS =
@@ -109,5 +117,10 @@ export const RESULTS =
     NESTED_SET: '{"set":["Message"],"id":1}',
     CIRCULAR_SET: '["text","[Circular]"]',
     UNDEFINED_OBJECT: 'undefined',
+    URL: 'https://example.com/path',
+    URL_ARRAY: 'text https://example.com/path',
+    URL_OBJECT: '{"url":"https://example.com/path","nested":{"urls":["https://example.com/path"]}}',
+    URL_MAP: '[["url","https://example.com/path"]]',
+    URL_CAUSE: `${urlCauseError.stack}\nCaused by: https://example.com/path`,
     DRIVER_FAILURE: `[ERROR][${FAILURES.SOURCE}] Logging driver failed with error ${FAILURES.DRIVER_ERROR.stack?.replaceAll('\n', '\n    ')}`
 };
