@@ -62,55 +62,34 @@ export default class Logger
 
     debug(...message: unknown[]): Promise<void>
     {
-        if (this.#logLevel > LogLevels.DEBUG)
-        {
-            return Promise.resolve();
-        }
-
-        const log = this.#createLog(LogLevels.DEBUG, message);
-
-        return this.log(log);
+        return this.#logMessage(LogLevels.DEBUG, message);
     }
 
     info(...message: unknown[]): Promise<void>
     {
-        if (this.#logLevel > LogLevels.INFO)
-        {
-            return Promise.resolve();
-        }
-
-        const log = this.#createLog(LogLevels.INFO, message);
-
-        return this.log(log);
+        return this.#logMessage(LogLevels.INFO, message);
     }
 
     warn(...message: unknown[]): Promise<void>
     {
-        if (this.#logLevel > LogLevels.WARN)
-        {
-            return Promise.resolve();
-        }
-
-        const log = this.#createLog(LogLevels.WARN, message);
-
-        return this.log(log);
+        return this.#logMessage(LogLevels.WARN, message);
     }
 
     error(...message: unknown[]): Promise<void>
     {
-        if (this.#logLevel > LogLevels.ERROR)
-        {
-            return Promise.resolve();
-        }
-
-        const log = this.#createLog(LogLevels.ERROR, message);
-
-        return this.log(log);
+        return this.#logMessage(LogLevels.ERROR, message);
     }
 
     fatal(...message: unknown[]): Promise<void>
     {
-        const log = this.#createLog(LogLevels.FATAL, message);
+        return this.#logMessage(LogLevels.FATAL, message);
+    }
+
+    async #logMessage(level: LogLevel, message: unknown[]): Promise<void>
+    {
+        if (this.#logLevel > level) return;
+
+        const log = this.#createLog(level, message);
 
         return this.log(log);
     }
