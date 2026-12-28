@@ -74,7 +74,7 @@ The following types are supported:
 * **ARRAY**
   * `minLength?: number`
   * `maxLength?: number`
-  * the item type, as a type key directly on the constraints (for example `ARRAY: { maxLength: 10, STRING: { maxLength: 20 } }`)
+  * the item type, as a type key directly on the constraints (for example `ARRAY: { maxLength: 10, STRING: { maxLength: 20 } }`); it is required
   * items are always required, so an array with an `undefined` item or a gap is invalid
 * **BOOLEAN**
   * (no additional properties)
@@ -94,10 +94,19 @@ The following types are supported:
 * **URL**
   * (no additional properties)
 * **URL_STRING**
-  * `protocols?: string[]`
+  * `protocols?: string[]`, not empty
   * without `protocols`, only `http` and `https` URLs are valid, so `javascript:` and `data:` URLs are rejected; any other scheme must be listed in `protocols` explicitly
 * **ENUM**
-  * `values?: string[]`
+  * `values: string[]`, not empty
+
+## Schema errors
+
+The schema is part of the program, so a mistake in it throws on every `validate` call, whatever the data:
+
+* `UnknownValidator` for a field without a supported type key, or an `ARRAY` without an item type.
+* `InvalidSchema` for an invalid `pattern`, an `ENUM` without `values` or with an empty list, and a `URL_STRING` with an empty `protocols` list.
+
+Both extend `ValidationError`. Data never makes `validate` throw: invalid data always gives a validation result.
 
 ## Validation result
 

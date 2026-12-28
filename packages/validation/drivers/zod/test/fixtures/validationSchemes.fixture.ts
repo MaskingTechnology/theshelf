@@ -212,3 +212,62 @@ export const VALIDATION_SCHEMES: Record<string, ValidationSchema<unknown>> =
         }
     }
 };
+
+export const INVALID_VALIDATION_SCHEMES: Record<string, ValidationSchema<unknown>> =
+{
+    NO_TYPE: {
+        string: {
+            required: false
+        }
+    },
+
+    MISSPELLED_TYPE: {
+        string: {
+            required: false,
+            STRNG: { }
+        }
+    },
+
+    ARRAY_WITHOUT_ITEM_TYPE: {
+        list: {
+            required: false,
+            ARRAY: {
+                minLength: 1
+            }
+        }
+    },
+
+    STRING_INVALID_PATTERN: {
+        string: {
+            required: false,
+            STRING: {
+                pattern: '['
+            }
+        }
+    },
+
+    ENUM_WITHOUT_VALUES: {
+        enum: {
+            required: false,
+            ENUM: { }
+        }
+    },
+
+    ENUM_EMPTY_VALUES: {
+        enum: {
+            required: false,
+            ENUM: {
+                values: []
+            }
+        }
+    },
+
+    URL_STRING_EMPTY_PROTOCOLS: {
+        url: {
+            required: false,
+            URL_STRING: {
+                protocols: []
+            }
+        }
+    }
+};

@@ -28,7 +28,7 @@ export type URLStringConstraints = {
 };
 
 export type EnumConstraints = {
-    values?: string[];
+    values: string[];
 };
 
 export type ValidationProperties = {

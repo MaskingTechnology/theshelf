@@ -4,6 +4,8 @@ Specifics of the validation concern. Shared conventions are in the root [AGENTS.
 
 Validation is synchronous and stateless: there is no connection, and invalid input gives a `ValidationResult`, not an exception. The tests live in `drivers/zod/test`.
 
+The schema is part of the program and is tested by its developer, so a mistake in it throws a core error. The data is the opposite: whatever data is passed, validation never throws on it and always returns a `ValidationResult`. The facade has no catch-all that turns schema errors into results.
+
 ## Core (`core/src`)
 
 - Each `FieldTypes` value **must be its key in lowercase** (`DATE_TIME_STRING` -> `'date_time_string'`), because the Zod driver looks validators up with `key.toLowerCase()`.
@@ -11,7 +13,7 @@ Validation is synchronous and stateless: there is no connection, and invalid inp
 - A `Validation` holds at most one type key. Fields are optional unless `required: true`.
 - `ArrayConstraints` has the item type key directly on the same object (`ARRAY: { minLength: 1, STRING: { maxLength: 5 } }`), without a per-item `message` or `required`.
 - `Validator` logs the schema, never the data.
-- `ValidationError` and `UnknownValidator` are exported but never thrown.
+- `ValidationError` is the base error. Drivers throw `UnknownValidator` for a field without a recognised type key, and `InvalidSchema` for invalid constraints.
 
 Adding a field type touches: `FieldTypes`, a `*Constraints` type, `ValidationTypes`, the `index.ts` exports, a validator registered in the Zod driver's constructor, a test, and `core/README.md`.
 
@@ -19,7 +21,8 @@ Adding a field type touches: `FieldTypes`, a `*Constraints` type, `ValidationTyp
 
 - Every `validate` call builds a new Zod schema; nothing is cached.
 - The object is strict: a key that is not in the schema makes the result invalid.
-- The first recognised type key of a field wins. Without one, the field always fails (`z.never()`).
+- The schema is checked while the Zod schema is built, so a schema mistake throws on every `validate` call, before the data is looked at.
+- The first recognised type key of a field wins. A field without one, or an `ARRAY` without an item type, throws `UnknownValidator`.
 - Optional fields accept `undefined`, but **not `null`**.
 - Array items are always required, so `[undefined]` and sparse arrays are rejected. The array's own `required` decides whether the array may be left out, and an empty array is valid unless `minLength` says otherwise.
 - There is one message per top-level field: its `message`, or `'Invalid field'`. Issues inside an array item are reported under the array field, and Zod's own messages are discarded.
@@ -27,12 +30,12 @@ Adding a field type touches: `FieldTypes`, a `*Constraints` type, `ValidationTyp
 
 Type specifics:
 
-- `STRING`: `pattern` is unanchored; add `^`/`$` yourself. An invalid pattern throws.
+- `STRING`: `pattern` is unanchored; add `^`/`$` yourself. An invalid pattern throws `InvalidSchema`.
 - `NUMBER`: no coercion, so numeric strings are rejected.
 - `DATE` and `URL`: require a `Date` or `URL` instance. The `*_STRING` types take strings.
 - `DATE_TIME_STRING`: seconds and an offset (`Z` or `±HH:MM`) are required; fractional seconds are optional. `±HHMM`, `±HH` and local date-times without an offset are rejected.
-- `URL_STRING`: without `protocols`, only `http` and `https` are accepted, to keep `javascript:` and `data:` URLs out. Other schemes must be listed in `protocols`. `protocols` are matched case-sensitively.
-- `ENUM`: without `values`, every value is rejected.
+- `URL_STRING`: without `protocols`, only `http` and `https` are accepted, to keep `javascript:` and `data:` URLs out. Other schemes must be listed in `protocols`. `protocols` are matched case-sensitively, and an empty list throws `InvalidSchema`.
+- `ENUM`: without `values`, or with an empty list, it throws `InvalidSchema`.
 
 ## Tests
 

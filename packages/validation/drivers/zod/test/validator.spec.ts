@@ -1,10 +1,10 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { DATA_FIELD, INVALID_DATA_MESSAGE } from '@theshelf/validation';
+import { DATA_FIELD, INVALID_DATA_MESSAGE, InvalidSchema, UnknownValidator } from '@theshelf/validation';
 import type { ValidationSchema } from '@theshelf/validation';
 
-import { validator, VALIDATION_SCHEMES, VALUES } from './fixtures/index.js';
+import { validator, INVALID_VALIDATION_SCHEMES, VALIDATION_SCHEMES, VALUES } from './fixtures/index.js';
 
 describe('Validator', () =>
 {
@@ -536,6 +536,44 @@ describe('Validator', () =>
         });
     });
 
+    describe('Invalid schemas', () =>
+    {
+        it('should throw for a field without a type', () =>
+        {
+            performSchemaErrorCheck(INVALID_VALIDATION_SCHEMES.NO_TYPE, new UnknownValidator('string'));
+        });
+
+        it('should throw for a field with a misspelled type', () =>
+        {
+            performSchemaErrorCheck(INVALID_VALIDATION_SCHEMES.MISSPELLED_TYPE, new UnknownValidator('string'));
+        });
+
+        it('should throw for an array without an item type', () =>
+        {
+            performSchemaErrorCheck(INVALID_VALIDATION_SCHEMES.ARRAY_WITHOUT_ITEM_TYPE, new UnknownValidator('list'));
+        });
+
+        it('should throw for an invalid string pattern', () =>
+        {
+            performSchemaErrorCheck(INVALID_VALIDATION_SCHEMES.STRING_INVALID_PATTERN, new InvalidSchema('string', 'pattern'));
+        });
+
+        it('should throw for an enum without values', () =>
+        {
+            performSchemaErrorCheck(INVALID_VALIDATION_SCHEMES.ENUM_WITHOUT_VALUES, new InvalidSchema('enum', 'values'));
+        });
+
+        it('should throw for an enum with empty values', () =>
+        {
+            performSchemaErrorCheck(INVALID_VALIDATION_SCHEMES.ENUM_EMPTY_VALUES, new InvalidSchema('enum', 'values'));
+        });
+
+        it('should throw for an url string with empty protocols', () =>
+        {
+            performSchemaErrorCheck(INVALID_VALIDATION_SCHEMES.URL_STRING_EMPTY_PROTOCOLS, new InvalidSchema('url', 'protocols'));
+        });
+    });
+
     describe('Strict value', () =>
     {
         it('should reject data with unexpected fields', () =>
@@ -635,6 +673,29 @@ function performInvalidDataCheck(input: unknown, validationScheme = VALIDATION_S
     expect(result.invalid).toBe(true);
     expect(messages.size).toBe(1);
     expect(messages.get(DATA_FIELD)).toBe(INVALID_DATA_MESSAGE);
+}
+
+function performSchemaErrorCheck(validationScheme: ValidationSchema<unknown>, expectedError: Error): void
+{
+    const input = {};
+
+    const error = captureError(() => validator.validate(input, validationScheme));
+
+    expect(error).toStrictEqual(expectedError);
+}
+
+function captureError(action: () => unknown): unknown
+{
+    try
+    {
+        action();
+    }
+    catch (error)
+    {
+        return error;
+    }
+
+    return undefined;
 }
 
 function performValidResultCheck(input: unknown, validationScheme: ValidationSchema<unknown>): void

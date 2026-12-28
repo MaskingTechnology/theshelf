@@ -2,13 +2,13 @@
 import { z } from 'zod';
 import type { $ZodIssue, $ZodIssueUnrecognizedKeys } from 'zod/v4/core';
 
-import { ValidationResult, FieldTypes, MAX_EMAIL_LENGTH, MAX_URL_LENGTH, DATA_FIELD, INVALID_DATA_MESSAGE } from '@theshelf/validation';
+import { ValidationResult, FieldTypes, InvalidSchema, UnknownValidator, MAX_EMAIL_LENGTH, MAX_URL_LENGTH, DATA_FIELD, INVALID_DATA_MESSAGE } from '@theshelf/validation';
 import type { Driver, ValidationProperties, Validation, ValidationSchema, ValidationTypes } from '@theshelf/validation';
 
 type ValidationType = keyof ValidationTypes;
 type GenericConstraints = ValidationTypes[ValidationType] & ValidationProperties;
 type Constraints<T extends ValidationType> = ValidationTypes[T] & ValidationProperties;
-type ValidatorFunction = (constraints: GenericConstraints, required: boolean) => z.ZodTypeAny;
+type ValidatorFunction = (constraints: GenericConstraints, required: boolean, field: string) => z.ZodTypeAny;
 
 const DEFAULT_URL_PROTOCOLS = ['http', 'https'];
 
@@ -21,7 +21,7 @@ export default class Zod implements Driver
 
     constructor()
     {
-        this.#validators.set(FieldTypes.STRING, (constraints: Constraints<'STRING'>, required: boolean) => this.#validateString(constraints, required));
+        this.#validators.set(FieldTypes.STRING, (constraints: Constraints<'STRING'>, required: boolean, field: string) => this.#validateString(constraints, required, field));
         this.#validators.set(FieldTypes.NUMBER, (constraints: Constraints<'NUMBER'>, required: boolean) => this.#validateNumber(constraints, required));
         this.#validators.set(FieldTypes.BOOLEAN, (constraints: Constraints<'BOOLEAN'>, required: boolean) => this.#validateBoolean(constraints, required));
         this.#validators.set(FieldTypes.DATE, (constraints: Constraints<'DATE'>, required: boolean) => this.#validateDate(constraints, required));
@@ -30,10 +30,10 @@ export default class Zod implements Driver
         this.#validators.set(FieldTypes.TIME_STRING, (constraints: Constraints<'TIME_STRING'>, required: boolean) => this.#validateTimeString(constraints, required));
         this.#validators.set(FieldTypes.UUID, (constraints: Constraints<'UUID'>, required: boolean) => this.#validateUuid(constraints, required));
         this.#validators.set(FieldTypes.EMAIL, (constraints: Constraints<'EMAIL'>, required: boolean) => this.#validateEmail(constraints, required));
-        this.#validators.set(FieldTypes.ARRAY, (constraints: Constraints<'ARRAY'>, required: boolean) => this.#validateArray(constraints, required));
+        this.#validators.set(FieldTypes.ARRAY, (constraints: Constraints<'ARRAY'>, required: boolean, field: string) => this.#validateArray(constraints, required, field));
         this.#validators.set(FieldTypes.URL, (constraints: Constraints<'URL'>, required: boolean) => this.#validateUrl(constraints, required));
-        this.#validators.set(FieldTypes.URL_STRING, (constraints: Constraints<'URL_STRING'>, required: boolean) => this.#validateUrlString(constraints, required));
-        this.#validators.set(FieldTypes.ENUM, (constraints: Constraints<'ENUM'>, required: boolean) => this.#validateEnum(constraints, required));
+        this.#validators.set(FieldTypes.URL_STRING, (constraints: Constraints<'URL_STRING'>, required: boolean, field: string) => this.#validateUrlString(constraints, required, field));
+        this.#validators.set(FieldTypes.ENUM, (constraints: Partial<Constraints<'ENUM'>>, required: boolean, field: string) => this.#validateEnum(constraints, required, field));
     }
 
     get name(): string { return Zod.name; }
@@ -64,7 +64,7 @@ export default class Zod implements Driver
                 const validation = value as Validation;
                 const required = validation.required === true;
 
-                const fieldValidator = this.#getFieldValidator(validation, required);
+                const fieldValidator = this.#getFieldValidator(validation, required, key);
 
                 return partialSchema.extend({ [key]: fieldValidator });
 
@@ -72,7 +72,7 @@ export default class Zod implements Driver
             ).strict();
     }
 
-    #getFieldValidator(validation: Validation, required: boolean)
+    #getFieldValidator(validation: Validation, required: boolean, field: string)
     {
         for (const key of Object.keys(validation))
         {
@@ -84,13 +84,13 @@ export default class Zod implements Driver
 
             const constraints = validation[key as ValidationType] as GenericConstraints;
 
-            return validator(constraints, required);
+            return validator(constraints, required, field);
         }
 
-        return z.never();
+        throw new UnknownValidator(field);
     }
 
-    #validateString(constraints: Constraints<'STRING'>, required: boolean)
+    #validateString(constraints: Constraints<'STRING'>, required: boolean, field: string)
     {
         let validation = z.string();
 
@@ -106,7 +106,9 @@ export default class Zod implements Driver
 
         if (constraints.pattern !== undefined)
         {
-            validation = validation.regex(new RegExp(constraints.pattern));
+            const pattern = this.#createPattern(constraints.pattern, field);
+
+            validation = validation.regex(pattern);
         }
 
         return this.#checkRequired(validation, required);
@@ -178,10 +180,10 @@ export default class Zod implements Driver
         return this.#checkRequired(validation, required);
     }
 
-    #validateArray(constraints: Constraints<'ARRAY'>, required: boolean)
+    #validateArray(constraints: Constraints<'ARRAY'>, required: boolean, field: string)
     {
         // An array of optional values is rarely intended, so items are always required.
-        const itemValidator = this.#getFieldValidator(constraints, true);
+        const itemValidator = this.#getFieldValidator(constraints, true, field);
 
         let validation: z.ZodArray<z.ZodTypeAny> = z.array(itemValidator);
 
@@ -205,10 +207,16 @@ export default class Zod implements Driver
         return this.#checkRequired(validation, required);
     }
 
-    #validateUrlString(constraints: Constraints<'URL_STRING'>, required: boolean)
+    #validateUrlString(constraints: Constraints<'URL_STRING'>, required: boolean, field: string)
     {
         // Accepting every scheme by default would let javascript: and data: URLs through.
         const protocols = constraints.protocols ?? DEFAULT_URL_PROTOCOLS;
+
+        if (protocols.length === 0)
+        {
+            throw new InvalidSchema(field, 'protocols');
+        }
+
         const escapedProtocols = protocols.map((p: string) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
         const expression = escapedProtocols.join('|');
 
@@ -217,13 +225,28 @@ export default class Zod implements Driver
         return this.#checkRequired(validation, required);
     }
 
-    #validateEnum(constraints: Constraints<'ENUM'>, required: boolean)
+    #validateEnum(constraints: Partial<Constraints<'ENUM'>>, required: boolean, field: string)
     {
-        const validation = constraints.values === undefined
-            ? z.enum([])
-            : z.enum(constraints.values);
+        if (constraints.values === undefined || constraints.values.length === 0)
+        {
+            throw new InvalidSchema(field, 'values');
+        }
+
+        const validation = z.enum(constraints.values);
 
         return this.#checkRequired(validation, required);
+    }
+
+    #createPattern(pattern: string, field: string): RegExp
+    {
+        try
+        {
+            return new RegExp(pattern);
+        }
+        catch
+        {
+            throw new InvalidSchema(field, 'pattern');
+        }
     }
 
     #checkRequired<T>(validation: z.ZodType<T>, required: boolean)
