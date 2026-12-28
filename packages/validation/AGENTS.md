@@ -2,7 +2,7 @@
 
 Specifics of the validation concern. Shared conventions are in the root [AGENTS.md](../../AGENTS.md).
 
-Validation is synchronous and stateless: there is no connection, and invalid input gives a `ValidationResult`, not an exception. The tests live in `drivers/zod/test`.
+Validation is synchronous and stateless: there is no connection, and invalid input gives a `ValidationResult`, not an exception.
 
 The schema is part of the program and is tested by its developer, so a mistake in it throws a core error. The data is the opposite: whatever data is passed, validation never throws on it and always returns a `ValidationResult`. The facade has no catch-all that turns schema errors into results.
 
@@ -39,4 +39,5 @@ Type specifics:
 
 ## Tests
 
-`performInvalidResultCheck` expects exactly one message, keyed by the schema's first field. Use single-field schemas with it.
+- `core/test` tests the `Validator` facade against driver mocks (`test/mocks/`): one returns a fixed `ValidationResult`, the other throws. They cover the logging and the passing on of results and errors, not validation itself.
+- `drivers/zod/test` tests the validation behaviour. `performInvalidResultCheck` expects exactly one message, keyed by the schema's first field. Use single-field schemas with it.
