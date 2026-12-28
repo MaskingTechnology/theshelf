@@ -95,6 +95,7 @@ The following types are supported:
   * (no additional properties)
 * **URL_STRING**
   * `protocols?: string[]`
+  * without `protocols`, only `http` and `https` URLs are valid, so `javascript:` and `data:` URLs are rejected; any other scheme must be listed in `protocols` explicitly
 * **ENUM**
   * `values?: string[]`
 

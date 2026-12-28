@@ -33,5 +33,14 @@ export const VALUES =
         SPARSE: Object.assign(new Array<string>(2), { 1: 'abcde' })
     },
 
+    URLS:
+    {
+        HTTP: 'http://example.com/folder/file.ext',
+        HTTPS: 'https://example.com/folder/file.ext',
+        JAVASCRIPT: 'javascript:alert(1)',
+        DATA: 'data:text/html,<script>alert(1)</script>',
+        CUSTOM_PROTOCOL: 'someprotocol://example.com/folder/file.ext'
+    },
+
     TOO_LONG_URL: 'https://example.com/' + 'very_long_folder_name/'.repeat(115)
 };

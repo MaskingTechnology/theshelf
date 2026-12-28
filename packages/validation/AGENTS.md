@@ -31,7 +31,7 @@ Type specifics:
 - `NUMBER`: no coercion, so numeric strings are rejected.
 - `DATE` and `URL`: require a `Date` or `URL` instance. The `*_STRING` types take strings.
 - `DATE_TIME_STRING`: seconds and an offset (`Z` or `±HH:MM`) are required; fractional seconds are optional. `±HHMM`, `±HH` and local date-times without an offset are rejected.
-- `URL_STRING`: `protocols` are matched case-sensitively.
+- `URL_STRING`: without `protocols`, only `http` and `https` are accepted, to keep `javascript:` and `data:` URLs out. Other schemes must be listed in `protocols`. `protocols` are matched case-sensitively.
 - `ENUM`: without `values`, every value is rejected.
 
 ## Tests

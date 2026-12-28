@@ -10,6 +10,8 @@ type GenericConstraints = ValidationTypes[ValidationType] & ValidationProperties
 type Constraints<T extends ValidationType> = ValidationTypes[T] & ValidationProperties;
 type ValidatorFunction = (constraints: GenericConstraints, required: boolean) => z.ZodTypeAny;
 
+const DEFAULT_URL_PROTOCOLS = ['http', 'https'];
+
 // Zod is so type heavy that we've chosen for inferred types to be used.
 // This is a trade-off between readability and verbosity.
 
@@ -205,15 +207,12 @@ export default class Zod implements Driver
 
     #validateUrlString(constraints: Constraints<'URL_STRING'>, required: boolean)
     {
-        let validation = z.url().max(MAX_URL_LENGTH);
+        // Accepting every scheme by default would let javascript: and data: URLs through.
+        const protocols = constraints.protocols ?? DEFAULT_URL_PROTOCOLS;
+        const escapedProtocols = protocols.map((p: string) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+        const expression = escapedProtocols.join('|');
 
-        if (constraints.protocols !== undefined)
-        {
-            const escapedProtocols = constraints.protocols.map((p: string) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-            const expression = escapedProtocols.join('|');
-
-            validation = validation.regex(new RegExp(`^(${expression}):.*`));
-        }
+        const validation = z.url().max(MAX_URL_LENGTH).regex(new RegExp(`^(${expression}):.*`));
 
         return this.#checkRequired(validation, required);
     }

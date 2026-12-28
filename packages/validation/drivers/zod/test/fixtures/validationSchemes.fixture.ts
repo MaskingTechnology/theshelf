@@ -126,6 +126,16 @@ export const VALIDATION_SCHEMES: Record<string, ValidationSchema<unknown>> =
         }
     },
 
+    URL_STRING_CUSTOM_PROTOCOL: {
+        url: {
+            message: VALUES.MESSAGES.INVALID_URL_STRING,
+            required: true,
+            URL_STRING: {
+                protocols: ['someprotocol']
+            }
+        }
+    },
+
     ENUM: {
         enum: {
             message: VALUES.MESSAGES.INVALID_ENUM,

@@ -362,11 +362,41 @@ describe('Validator', () =>
             performInvalidResultCheck(input, VALIDATION_SCHEMES.URL_STRING_HTTPS_FTP, VALUES.MESSAGES.INVALID_URL_STRING);
         });
 
-        it('should accept a valid url when no protocols are configured', () =>
+        it('should accept http and https urls when no protocols are configured', () =>
         {
-            const input = { url: 'someprotocol://example.com/folder/file.ext' };
+            const httpInput = { url: VALUES.URLS.HTTP };
+            const httpsInput = { url: VALUES.URLS.HTTPS };
 
-            performValidResultCheck(input, VALIDATION_SCHEMES.URL_STRING_NO_PROTOCOL);
+            performValidResultCheck(httpInput, VALIDATION_SCHEMES.URL_STRING_NO_PROTOCOL);
+            performValidResultCheck(httpsInput, VALIDATION_SCHEMES.URL_STRING_NO_PROTOCOL);
+        });
+
+        it('should reject a javascript url when no protocols are configured', () =>
+        {
+            const input = { url: VALUES.URLS.JAVASCRIPT };
+
+            performInvalidResultCheck(input, VALIDATION_SCHEMES.URL_STRING_NO_PROTOCOL, VALUES.MESSAGES.INVALID_URL_STRING);
+        });
+
+        it('should reject a data url when no protocols are configured', () =>
+        {
+            const input = { url: VALUES.URLS.DATA };
+
+            performInvalidResultCheck(input, VALIDATION_SCHEMES.URL_STRING_NO_PROTOCOL, VALUES.MESSAGES.INVALID_URL_STRING);
+        });
+
+        it('should reject a custom protocol url when no protocols are configured', () =>
+        {
+            const input = { url: VALUES.URLS.CUSTOM_PROTOCOL };
+
+            performInvalidResultCheck(input, VALIDATION_SCHEMES.URL_STRING_NO_PROTOCOL, VALUES.MESSAGES.INVALID_URL_STRING);
+        });
+
+        it('should accept a custom protocol url when it is configured', () =>
+        {
+            const input = { url: VALUES.URLS.CUSTOM_PROTOCOL };
+
+            performValidResultCheck(input, VALIDATION_SCHEMES.URL_STRING_CUSTOM_PROTOCOL);
         });
 
         it('should accept valid urls with configured protocols', () =>
