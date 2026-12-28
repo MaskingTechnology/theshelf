@@ -61,7 +61,7 @@ export default class Zod implements Driver
     #buildValidator<T>(schema: ValidationSchema<T>)
     {
         return Object.entries(schema)
-            .reduce((partialSchema, [key, value]) => 
+            .reduce((partialSchema, [key, value]) =>
             {
                 const validation = value as Validation;
                 const required = validation.required === true;

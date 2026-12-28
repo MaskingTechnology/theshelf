@@ -4,13 +4,13 @@ import type { FieldTypes } from './constants.js';
 export type ValidationType = keyof typeof FieldTypes;
 
 export type StringConstraints = {
-    minLength?: number,
+    minLength?: number;
     maxLength?: number;
     pattern?: string;
 };
 
 export type NumberConstraints = {
-    minValue?: number,
+    minValue?: number;
     maxValue?: number;
 };
 
