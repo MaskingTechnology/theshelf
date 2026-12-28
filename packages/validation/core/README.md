@@ -96,6 +96,9 @@ The following types are supported:
 * **URL_STRING**
   * `protocols?: string[]`, not empty
   * without `protocols`, only `http` and `https` URLs are valid, so `javascript:` and `data:` URLs are rejected; any other scheme must be listed in `protocols` explicitly
+  * the caller normalises (for example trims) the data before validating it
+  * rejected: control characters (tabs and newlines included) anywhere in the string, and `http`, `https`, `ws`, `wss` and `ftp` URLs without `://`
+  * protocols are matched case-insensitively; `localhost` and IP addresses are accepted
 * **ENUM**
   * `values: string[]`, not empty
 

@@ -34,7 +34,7 @@ Type specifics:
 - `NUMBER`: no coercion, so numeric strings are rejected.
 - `DATE` and `URL`: require a `Date` or `URL` instance. The `*_STRING` types take strings.
 - `DATE_TIME_STRING`: seconds and an offset (`Z` or `±HH:MM`) are required; fractional seconds are optional. `±HHMM`, `±HH` and local date-times without an offset are rejected.
-- `URL_STRING`: without `protocols`, only `http` and `https` are accepted, to keep `javascript:` and `data:` URLs out. Other schemes must be listed in `protocols`. `protocols` are matched case-sensitively, and an empty list throws `InvalidSchema`.
+- `URL_STRING`: without `protocols`, only `http` and `https` are accepted, to keep `javascript:` and `data:` URLs out. Other schemes must be listed in `protocols`, and an empty list throws `InvalidSchema`. Protocols go through Zod's `protocol` option and are matched case-insensitively, because the URL parser lowercases the scheme. There is no `hostname` check, so `localhost` and IP addresses are accepted. Surrounding whitespace is accepted; normalising is the caller's job. Control characters anywhere, and a missing `://` for `http`, `https`, `ws`, `wss` and `ftp`, are rejected with `.regex()` checks before the URL check, `.check(z.url({ protocol }))`, because the URL check passes a trimmed and stripped value on and the URL parser silently adds the missing slashes. `file` and other schemes may go without `//`.
 - `ENUM`: without `values`, or with an empty list, it throws `InvalidSchema`.
 
 ## Tests

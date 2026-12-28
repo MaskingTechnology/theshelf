@@ -126,6 +126,26 @@ export const VALIDATION_SCHEMES: Record<string, ValidationSchema<unknown>> =
         }
     },
 
+    URL_STRING_WEBSOCKET: {
+        url: {
+            message: VALUES.MESSAGES.INVALID_URL_STRING,
+            required: true,
+            URL_STRING: {
+                protocols: ['ws']
+            }
+        }
+    },
+
+    URL_STRING_MAILTO: {
+        url: {
+            message: VALUES.MESSAGES.INVALID_URL_STRING,
+            required: true,
+            URL_STRING: {
+                protocols: ['mailto']
+            }
+        }
+    },
+
     URL_STRING_CUSTOM_PROTOCOL: {
         url: {
             message: VALUES.MESSAGES.INVALID_URL_STRING,

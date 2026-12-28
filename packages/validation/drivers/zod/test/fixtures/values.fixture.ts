@@ -39,7 +39,17 @@ export const VALUES =
         HTTPS: 'https://example.com/folder/file.ext',
         JAVASCRIPT: 'javascript:alert(1)',
         DATA: 'data:text/html,<script>alert(1)</script>',
-        CUSTOM_PROTOCOL: 'someprotocol://example.com/folder/file.ext'
+        CUSTOM_PROTOCOL: 'someprotocol://example.com/folder/file.ext',
+        WITHOUT_SLASHES: 'https:example.com',
+        WITH_ONE_SLASH: 'https:/folder/file.ext',
+        SURROUNDED_BY_SPACES: '  https://example.com  ',
+        WITH_TRAILING_NEWLINE: 'https://example.com\n',
+        WITH_INNER_NEWLINE: 'https://exa\nmple.com',
+        WITH_CONTROL_CHARACTER: 'https://example.com\x01',
+        UPPERCASE_PROTOCOL: 'HTTPS://example.com',
+        WEBSOCKET_WITHOUT_SLASHES: 'ws:example.com',
+        MAILTO: 'mailto:someone@example.com',
+        LOCALHOST: 'http://localhost:3000'
     },
 
     TOO_LONG_URL: 'https://example.com/' + 'very_long_folder_name/'.repeat(115)

@@ -10,7 +10,9 @@ type GenericConstraints = ValidationTypes[ValidationType] & ValidationProperties
 type Constraints<T extends ValidationType> = ValidationTypes[T] & ValidationProperties;
 type ValidatorFunction = (constraints: GenericConstraints, required: boolean, field: string) => z.ZodTypeAny;
 
-const DEFAULT_URL_PROTOCOLS = ['http', 'https'];
+const DEFAULT_URL_PROTOCOL = /^https?$/;
+const WITHOUT_CONTROL_CHARACTERS = /^[ -~\u0080-\u{10FFFF}]*$/u;
+const WITH_HOST_SLASHES = /^(?!\s*(?:https?|wss?|ftp):(?!\/\/))/i;
 
 // Zod is so type heavy that we've chosen for inferred types to be used.
 // This is a trade-off between readability and verbosity.
@@ -209,18 +211,15 @@ export default class Zod implements Driver
 
     #validateUrlString(constraints: Constraints<'URL_STRING'>, required: boolean, field: string)
     {
-        // Accepting every scheme by default would let javascript: and data: URLs through.
-        const protocols = constraints.protocols ?? DEFAULT_URL_PROTOCOLS;
+        const protocol = this.#createProtocolPattern(constraints.protocols, field);
 
-        if (protocols.length === 0)
-        {
-            throw new InvalidSchema(field, 'protocols');
-        }
-
-        const escapedProtocols = protocols.map((p: string) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-        const expression = escapedProtocols.join('|');
-
-        const validation = z.url().max(MAX_URL_LENGTH).regex(new RegExp(`^(${expression}):.*`));
+        // The URL check passes a trimmed and stripped value on to later checks, and the URL parser
+        // silently repairs a missing // for these schemes, so the raw string is checked before it.
+        const validation = z.string()
+            .regex(WITHOUT_CONTROL_CHARACTERS)
+            .regex(WITH_HOST_SLASHES)
+            .check(z.url({ protocol }))
+            .max(MAX_URL_LENGTH);
 
         return this.#checkRequired(validation, required);
     }
@@ -235,6 +234,23 @@ export default class Zod implements Driver
         const validation = z.enum(constraints.values);
 
         return this.#checkRequired(validation, required);
+    }
+
+    #createProtocolPattern(protocols: string[] | undefined, field: string): RegExp
+    {
+        // Accepting every scheme by default would let javascript: and data: URLs through.
+        if (protocols === undefined) return DEFAULT_URL_PROTOCOL;
+
+        if (protocols.length === 0)
+        {
+            throw new InvalidSchema(field, 'protocols');
+        }
+
+        const escapedProtocols = protocols.map((protocol: string) => protocol.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+        const expression = escapedProtocols.join('|');
+
+        // The URL parser lowercases the scheme, so configured protocols are matched case-insensitively.
+        return new RegExp(`^(${expression})$`, 'i');
     }
 
     #createPattern(pattern: string, field: string): RegExp

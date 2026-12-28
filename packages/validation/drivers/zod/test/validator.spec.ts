@@ -415,9 +415,121 @@ describe('Validator', () =>
             performInvalidResultCheck(input, VALIDATION_SCHEMES.URL_STRING_HTTPS_FTP, VALUES.MESSAGES.INVALID_URL_STRING);
         });
 
+        it('should accept an uppercase protocol when no protocols are configured', () =>
+        {
+            const input = { url: VALUES.URLS.UPPERCASE_PROTOCOL };
+
+            performValidResultCheck(input, VALIDATION_SCHEMES.URL_STRING_NO_PROTOCOL);
+        });
+
+        it('should accept a localhost url when no protocols are configured', () =>
+        {
+            const input = { url: VALUES.URLS.LOCALHOST };
+
+            performValidResultCheck(input, VALIDATION_SCHEMES.URL_STRING_NO_PROTOCOL);
+        });
+
+        it('should reject a websocket url without slashes when its protocol is configured', () =>
+        {
+            const input = { url: VALUES.URLS.WEBSOCKET_WITHOUT_SLASHES };
+
+            performInvalidResultCheck(input, VALIDATION_SCHEMES.URL_STRING_WEBSOCKET, VALUES.MESSAGES.INVALID_URL_STRING);
+        });
+
+        it('should accept a custom protocol url without slashes when it is configured', () =>
+        {
+            const input = { url: VALUES.URLS.MAILTO };
+
+            performValidResultCheck(input, VALIDATION_SCHEMES.URL_STRING_MAILTO);
+        });
+
         it('should reject an url that is too long', () =>
         {
             const input = { url: VALUES.TOO_LONG_URL };
+
+            performInvalidResultCheck(input, VALIDATION_SCHEMES.URL_STRING_HTTPS_FTP, VALUES.MESSAGES.INVALID_URL_STRING);
+        });
+
+        it('should reject an http url without slashes when no protocols are configured', () =>
+        {
+            const input = { url: VALUES.URLS.WITHOUT_SLASHES };
+
+            performInvalidResultCheck(input, VALIDATION_SCHEMES.URL_STRING_NO_PROTOCOL, VALUES.MESSAGES.INVALID_URL_STRING);
+        });
+
+        it('should reject an http url without slashes when its protocol is configured', () =>
+        {
+            const input = { url: VALUES.URLS.WITHOUT_SLASHES };
+
+            performInvalidResultCheck(input, VALIDATION_SCHEMES.URL_STRING_HTTPS_FTP, VALUES.MESSAGES.INVALID_URL_STRING);
+        });
+
+        it('should reject an http url with one slash when no protocols are configured', () =>
+        {
+            const input = { url: VALUES.URLS.WITH_ONE_SLASH };
+
+            performInvalidResultCheck(input, VALIDATION_SCHEMES.URL_STRING_NO_PROTOCOL, VALUES.MESSAGES.INVALID_URL_STRING);
+        });
+
+        it('should reject an http url with one slash when its protocol is configured', () =>
+        {
+            const input = { url: VALUES.URLS.WITH_ONE_SLASH };
+
+            performInvalidResultCheck(input, VALIDATION_SCHEMES.URL_STRING_HTTPS_FTP, VALUES.MESSAGES.INVALID_URL_STRING);
+        });
+
+        it('should accept an url surrounded by spaces when no protocols are configured', () =>
+        {
+            const input = { url: VALUES.URLS.SURROUNDED_BY_SPACES };
+
+            performValidResultCheck(input, VALIDATION_SCHEMES.URL_STRING_NO_PROTOCOL);
+        });
+
+        it('should accept an url surrounded by spaces when its protocol is configured', () =>
+        {
+            const input = { url: VALUES.URLS.SURROUNDED_BY_SPACES };
+
+            performValidResultCheck(input, VALIDATION_SCHEMES.URL_STRING_HTTPS_FTP);
+        });
+
+        it('should reject an url with a trailing newline when no protocols are configured', () =>
+        {
+            const input = { url: VALUES.URLS.WITH_TRAILING_NEWLINE };
+
+            performInvalidResultCheck(input, VALIDATION_SCHEMES.URL_STRING_NO_PROTOCOL, VALUES.MESSAGES.INVALID_URL_STRING);
+        });
+
+        it('should reject an url with a trailing newline when its protocol is configured', () =>
+        {
+            const input = { url: VALUES.URLS.WITH_TRAILING_NEWLINE };
+
+            performInvalidResultCheck(input, VALIDATION_SCHEMES.URL_STRING_HTTPS_FTP, VALUES.MESSAGES.INVALID_URL_STRING);
+        });
+
+        it('should reject an url with a newline inside when no protocols are configured', () =>
+        {
+            const input = { url: VALUES.URLS.WITH_INNER_NEWLINE };
+
+            performInvalidResultCheck(input, VALIDATION_SCHEMES.URL_STRING_NO_PROTOCOL, VALUES.MESSAGES.INVALID_URL_STRING);
+        });
+
+        it('should reject an url with a newline inside when its protocol is configured', () =>
+        {
+            const input = { url: VALUES.URLS.WITH_INNER_NEWLINE };
+
+            performInvalidResultCheck(input, VALIDATION_SCHEMES.URL_STRING_HTTPS_FTP, VALUES.MESSAGES.INVALID_URL_STRING);
+        });
+
+        it('should reject an url with a control character when no protocols are configured', () =>
+        {
+            const input = { url: VALUES.URLS.WITH_CONTROL_CHARACTER };
+
+            performInvalidResultCheck(input, VALIDATION_SCHEMES.URL_STRING_NO_PROTOCOL, VALUES.MESSAGES.INVALID_URL_STRING);
+        });
+
+        it('should reject an url with a control character when its protocol is configured', () =>
+        {
+            const input = { url: VALUES.URLS.WITH_CONTROL_CHARACTER };
 
             performInvalidResultCheck(input, VALIDATION_SCHEMES.URL_STRING_HTTPS_FTP, VALUES.MESSAGES.INVALID_URL_STRING);
         });
