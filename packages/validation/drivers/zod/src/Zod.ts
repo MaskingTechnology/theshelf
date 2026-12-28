@@ -170,7 +170,7 @@ export default class Zod implements Driver
 
     #validateUuid(constraints: Constraints<'UUID'>, required: boolean)
     {
-        const validation = z.uuid(); // String or UUID object?
+        const validation = z.uuid();
 
         return this.#checkRequired(validation, required);
     }
