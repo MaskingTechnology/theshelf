@@ -150,7 +150,7 @@ export default class Zod implements Driver
 
     #validateDateTimeString(constraints: Constraints<'DATE_TIME_STRING'>, required: boolean)
     {
-        const validation = z.iso.datetime();
+        const validation = z.iso.datetime({ offset: true });
 
         return this.#checkRequired(validation, required);
     }

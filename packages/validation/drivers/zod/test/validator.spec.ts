@@ -186,6 +186,13 @@ describe('Validator', () =>
             performValidResultCheck(input, VALIDATION_SCHEMES.DATE_TIME_STRING);
         });
 
+        it('should accept a valid date time with an offset', () =>
+        {
+            const input = { dateTimeString: '2000-01-01T15:15:15+01:00' };
+
+            performValidResultCheck(input, VALIDATION_SCHEMES.DATE_TIME_STRING);
+        });
+
         it('should reject a missing required date time', () =>
         {
             const input = { dateTimeString: undefined };

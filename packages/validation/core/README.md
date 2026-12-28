@@ -84,6 +84,7 @@ The following types are supported:
   * (no additional properties)
 * **DATE_TIME_STRING**
   * (no additional properties)
+  * an ISO 8601 date-time with seconds and a `Z` or `±HH:MM` offset, such as `2026-01-01T10:00:00Z` or `2026-01-01T10:00:00.123+01:00`; fractional seconds are optional, a value without seconds or without an offset is invalid
 * **TIME_STRING**
   * (no additional properties)
 * **UUID**
