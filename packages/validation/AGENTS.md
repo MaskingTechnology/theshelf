@@ -22,6 +22,7 @@ Adding a field type touches: `FieldTypes`, a `*Constraints` type, `ValidationTyp
 - The first recognised type key of a field wins. Without one, the field always fails (`z.never()`).
 - Optional fields accept `undefined`, but **not `null`**. Array items are always optional, so `[undefined]` passes the item check.
 - There is one message per top-level field: its `message`, or `'Invalid field'`. Issues inside an array item are reported under the array field, and Zod's own messages are discarded.
+- Data that is not an object (`null`, an array, a string, `undefined`) gives one message, `INVALID_DATA_MESSAGE`, under the `DATA_FIELD` key (`'$data'`). Invalid data never throws, whatever its structure.
 
 Type specifics:
 

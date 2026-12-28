@@ -2,7 +2,7 @@
 import { z } from 'zod';
 import type { $ZodIssue, $ZodIssueUnrecognizedKeys } from 'zod/v4/core';
 
-import { ValidationResult, FieldTypes, MAX_EMAIL_LENGTH, MAX_URL_LENGTH } from '@theshelf/validation';
+import { ValidationResult, FieldTypes, MAX_EMAIL_LENGTH, MAX_URL_LENGTH, DATA_FIELD, INVALID_DATA_MESSAGE } from '@theshelf/validation';
 import type { Driver, ValidationProperties, Validation, ValidationSchema, ValidationTypes } from '@theshelf/validation';
 
 type ValidationType = keyof ValidationTypes;
@@ -243,7 +243,13 @@ export default class Zod implements Driver
                 continue;
             }
 
-            if (issue.path.length === 0) continue;
+            if (issue.path.length === 0)
+            {
+                // The object check is on the root object, and thus has no path.
+                messages.set(DATA_FIELD, INVALID_DATA_MESSAGE);
+
+                continue;
+            }
 
             const field = String(issue.path[0]);
             const message = this.#getMessageByField(field, schema);

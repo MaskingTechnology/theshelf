@@ -19,5 +19,13 @@ export const VALUES =
         INVALID_FIELD: 'Invalid field'
     },
 
+    NON_OBJECTS:
+    {
+        NULL: null,
+        ARRAY: ['abc'],
+        STRING: 'abc',
+        UNDEFINED: undefined
+    },
+
     TOO_LONG_URL: 'https://example.com/' + 'very_long_folder_name/'.repeat(115)
 };

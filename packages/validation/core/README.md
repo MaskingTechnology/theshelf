@@ -102,3 +102,13 @@ The validation result has two fields:
 
 * **invalid** - boolean indicating if at least one of the fields is invalid.
 * **messages** - map containing the validation error messages per field.
+
+Data that is not an object, such as `null`, an array or a string, is invalid as a whole. Its message is reported under the `DATA_FIELD` key instead of under a field.
+
+```ts
+import { DATA_FIELD } from '@theshelf/validation';
+
+const result = validator.validate(null, schema);
+
+result.messages.get(DATA_FIELD); // 'Data must be an object' (INVALID_DATA_MESSAGE)
+```

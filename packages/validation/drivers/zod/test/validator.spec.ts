@@ -1,6 +1,7 @@
 
 import { describe, expect, it } from 'vitest';
 
+import { DATA_FIELD, INVALID_DATA_MESSAGE } from '@theshelf/validation';
 import type { ValidationSchema } from '@theshelf/validation';
 
 import { validator, VALIDATION_SCHEMES, VALUES } from './fixtures/index.js';
@@ -461,6 +462,29 @@ describe('Validator', () =>
         });
     });
 
+    describe('Non-object data', () =>
+    {
+        it('should reject null', () =>
+        {
+            performInvalidDataCheck(VALUES.NON_OBJECTS.NULL);
+        });
+
+        it('should reject an array', () =>
+        {
+            performInvalidDataCheck(VALUES.NON_OBJECTS.ARRAY);
+        });
+
+        it('should reject a string', () =>
+        {
+            performInvalidDataCheck(VALUES.NON_OBJECTS.STRING);
+        });
+
+        it('should reject undefined with an all optional schema', () =>
+        {
+            performInvalidDataCheck(VALUES.NON_OBJECTS.UNDEFINED, VALIDATION_SCHEMES.OPTIONAL);
+        });
+    });
+
     describe('Strict value', () =>
     {
         it('should reject data with unexpected fields', () =>
@@ -550,6 +574,16 @@ function performInvalidResultCheck(input: unknown, validationScheme: ValidationS
     expect(result.invalid).toBe(true);
     expect(messages.size).toBe(1);
     expect(message).toBe(expectedMessage);
+}
+
+function performInvalidDataCheck(input: unknown, validationScheme = VALIDATION_SCHEMES.URL_STRING_NO_PROTOCOL): void
+{
+    const result = validator.validate(input, validationScheme);
+    const messages = result.messages;
+
+    expect(result.invalid).toBe(true);
+    expect(messages.size).toBe(1);
+    expect(messages.get(DATA_FIELD)).toBe(INVALID_DATA_MESSAGE);
 }
 
 function performValidResultCheck(input: unknown, validationScheme: ValidationSchema<unknown>): void

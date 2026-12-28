@@ -18,4 +18,7 @@ const FieldTypes = {
 const MAX_EMAIL_LENGTH = 320;
 const MAX_URL_LENGTH = 2083;
 
-export { FieldTypes, MAX_EMAIL_LENGTH, MAX_URL_LENGTH };
+const DATA_FIELD = '$data';
+const INVALID_DATA_MESSAGE = 'Data must be an object';
+
+export { FieldTypes, MAX_EMAIL_LENGTH, MAX_URL_LENGTH, DATA_FIELD, INVALID_DATA_MESSAGE };

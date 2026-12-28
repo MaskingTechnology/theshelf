@@ -1,5 +1,5 @@
 
-export { FieldTypes, MAX_EMAIL_LENGTH, MAX_URL_LENGTH } from './definitions/constants.js';
+export { FieldTypes, MAX_EMAIL_LENGTH, MAX_URL_LENGTH, DATA_FIELD, INVALID_DATA_MESSAGE } from './definitions/constants.js';
 export type { Driver } from './definitions/interfaces.js';
 export type {
     ValidationType, 
