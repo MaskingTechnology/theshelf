@@ -460,6 +460,20 @@ describe('Validator', () =>
 
             performInvalidResultCheck(input, VALIDATION_SCHEMES.ARRAY, VALUES.MESSAGES.INVALID_LIST);
         });
+
+        it('should reject an array with an undefined item', () =>
+        {
+            const input = { list: VALUES.ARRAYS.UNDEFINED_ITEM };
+
+            performInvalidResultCheck(input, VALIDATION_SCHEMES.ARRAY, VALUES.MESSAGES.INVALID_LIST);
+        });
+
+        it('should reject a sparse array', () =>
+        {
+            const input = { list: VALUES.ARRAYS.SPARSE };
+
+            performInvalidResultCheck(input, VALIDATION_SCHEMES.ARRAY, VALUES.MESSAGES.INVALID_LIST);
+        });
     });
 
     describe('Non-object data', () =>

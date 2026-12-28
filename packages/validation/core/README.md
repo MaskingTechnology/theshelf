@@ -75,6 +75,7 @@ The following types are supported:
   * `minLength?: number`
   * `maxLength?: number`
   * the item type, as a type key directly on the constraints (for example `ARRAY: { maxLength: 10, STRING: { maxLength: 20 } }`)
+  * items are always required, so an array with an `undefined` item or a gap is invalid
 * **BOOLEAN**
   * (no additional properties)
 * **DATE**

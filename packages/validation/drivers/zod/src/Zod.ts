@@ -59,7 +59,10 @@ export default class Zod implements Driver
         return Object.entries(schema)
             .reduce((partialSchema, [key, value]) => 
             {
-                const fieldValidator = this.#getFieldValidator(value as Validation);
+                const validation = value as Validation;
+                const required = validation.required === true;
+
+                const fieldValidator = this.#getFieldValidator(validation, required);
 
                 return partialSchema.extend({ [key]: fieldValidator });
 
@@ -67,10 +70,8 @@ export default class Zod implements Driver
             ).strict();
     }
 
-    #getFieldValidator(validation: Validation)
+    #getFieldValidator(validation: Validation, required: boolean)
     {
-        const required = validation.required === true;
-
         for (const key of Object.keys(validation))
         {
             const type = key.toLowerCase();
@@ -177,7 +178,8 @@ export default class Zod implements Driver
 
     #validateArray(constraints: Constraints<'ARRAY'>, required: boolean)
     {
-        const itemValidator = this.#getFieldValidator(constraints);
+        // An array of optional values is rarely intended, so items are always required.
+        const itemValidator = this.#getFieldValidator(constraints, true);
 
         let validation: z.ZodArray<z.ZodTypeAny> = z.array(itemValidator);
 

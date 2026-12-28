@@ -20,7 +20,8 @@ Adding a field type touches: `FieldTypes`, a `*Constraints` type, `ValidationTyp
 - Every `validate` call builds a new Zod schema; nothing is cached.
 - The object is strict: a key that is not in the schema makes the result invalid.
 - The first recognised type key of a field wins. Without one, the field always fails (`z.never()`).
-- Optional fields accept `undefined`, but **not `null`**. Array items are always optional, so `[undefined]` passes the item check.
+- Optional fields accept `undefined`, but **not `null`**.
+- Array items are always required, so `[undefined]` and sparse arrays are rejected. The array's own `required` decides whether the array may be left out, and an empty array is valid unless `minLength` says otherwise.
 - There is one message per top-level field: its `message`, or `'Invalid field'`. Issues inside an array item are reported under the array field, and Zod's own messages are discarded.
 - Data that is not an object (`null`, an array, a string, `undefined`) gives one message, `INVALID_DATA_MESSAGE`, under the `DATA_FIELD` key (`'$data'`). Invalid data never throws, whatever its structure.
 

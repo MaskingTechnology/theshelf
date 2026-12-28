@@ -27,5 +27,11 @@ export const VALUES =
         UNDEFINED: undefined
     },
 
+    ARRAYS:
+    {
+        UNDEFINED_ITEM: [undefined],
+        SPARSE: Object.assign(new Array<string>(2), { 1: 'abcde' })
+    },
+
     TOO_LONG_URL: 'https://example.com/' + 'very_long_folder_name/'.repeat(115)
 };
