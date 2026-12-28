@@ -29,7 +29,7 @@ export default class Validator
         }
         catch (error)
         {
-            this.#logger?.error('Validating schema', schema, 'failed with error', error);
+            this.#logger?.error('Validate schema', schema, 'failed with error', error);
 
             throw error;
         }
