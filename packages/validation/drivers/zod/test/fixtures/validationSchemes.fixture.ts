@@ -146,12 +146,38 @@ export const VALIDATION_SCHEMES: Record<string, ValidationSchema<unknown>> =
         }
     },
 
+    URL_STRING_UPPERCASE_PROTOCOL: {
+        url: {
+            message: VALUES.MESSAGES.INVALID_URL_STRING,
+            required: true,
+            URL_STRING: {
+                protocols: ['HTTPS']
+            }
+        }
+    },
+
     URL_STRING_CUSTOM_PROTOCOL: {
         url: {
             message: VALUES.MESSAGES.INVALID_URL_STRING,
             required: true,
             URL_STRING: {
                 protocols: ['someprotocol']
+            }
+        }
+    },
+
+    NESTED_ARRAY: {
+        matrix: {
+            message: VALUES.MESSAGES.INVALID_MATRIX,
+            required: true,
+            ARRAY: {
+                minLength: 1,
+                ARRAY: {
+                    maxLength: 2,
+                    NUMBER: {
+                        minValue: 0
+                    }
+                }
             }
         }
     },
@@ -178,6 +204,64 @@ export const VALIDATION_SCHEMES: Record<string, ValidationSchema<unknown>> =
             NUMBER: {
                 minValue: 18
             }
+        }
+    },
+
+    OPTIONAL_OTHER_TYPES: {
+        boolean: {
+            required: false,
+            BOOLEAN: { }
+        },
+        date: {
+            required: false,
+            DATE: { }
+        },
+        dateString: {
+            required: false,
+            DATE_STRING: { }
+        },
+        dateTimeString: {
+            required: false,
+            DATE_TIME_STRING: { }
+        },
+        timeString: {
+            required: false,
+            TIME_STRING: { }
+        },
+        id: {
+            required: false,
+            UUID: { }
+        },
+        email: {
+            required: false,
+            EMAIL: { }
+        },
+        list: {
+            required: false,
+            ARRAY: {
+                STRING: { }
+            }
+        },
+        url: {
+            required: false,
+            URL: { }
+        },
+        urlString: {
+            required: false,
+            URL_STRING: { }
+        },
+        enum: {
+            required: false,
+            ENUM: {
+                values: ['A', 'B', 'C']
+            }
+        }
+    },
+
+    DEFAULT_MESSAGE: {
+        string: {
+            required: true,
+            STRING: { }
         }
     },
 

@@ -13,6 +13,7 @@ export const VALUES =
         INVALID_ID: 'Invalid id',
         INVALID_EMAIL: 'Invalid email',
         INVALID_LIST: 'Invalid list',
+        INVALID_MATRIX: 'Invalid matrix',
         INVALID_URL: 'Invalid url',
         INVALID_URL_STRING: 'Invalid url string',
         INVALID_ENUM: 'Unknown value',
@@ -31,6 +32,14 @@ export const VALUES =
     {
         UNDEFINED_ITEM: [undefined],
         SPARSE: Object.assign(new Array<string>(2), { 1: 'abcde' })
+    },
+
+    NESTED_ARRAYS:
+    {
+        VALID: [[0, 1], [2]],
+        INVALID_ITEM: [[0], [-1]],
+        TOO_MANY_ITEMS: [[0, 1, 2]],
+        NOT_NESTED: [0, 1]
     },
 
     URLS:

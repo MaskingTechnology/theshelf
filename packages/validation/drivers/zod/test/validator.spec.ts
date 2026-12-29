@@ -344,6 +344,13 @@ describe('Validator', () =>
 
             performValidResultCheck(input, VALIDATION_SCHEMES.URL);
         });
+
+        it('should reject a missing required url', () =>
+        {
+            const input = { url: undefined };
+
+            performInvalidResultCheck(input, VALIDATION_SCHEMES.URL, VALUES.MESSAGES.INVALID_URL);
+        });
     });
 
     describe('Url string values', () =>
@@ -420,6 +427,20 @@ describe('Validator', () =>
             const input = { url: VALUES.URLS.UPPERCASE_PROTOCOL };
 
             performValidResultCheck(input, VALIDATION_SCHEMES.URL_STRING_NO_PROTOCOL);
+        });
+
+        it('should accept an uppercase protocol when its protocol is configured', () =>
+        {
+            const input = { url: VALUES.URLS.UPPERCASE_PROTOCOL };
+
+            performValidResultCheck(input, VALIDATION_SCHEMES.URL_STRING_HTTPS_FTP);
+        });
+
+        it('should accept a lowercase protocol when it is configured in uppercase', () =>
+        {
+            const input = { url: VALUES.URLS.HTTPS };
+
+            performValidResultCheck(input, VALIDATION_SCHEMES.URL_STRING_UPPERCASE_PROTOCOL);
         });
 
         it('should accept a localhost url when no protocols are configured', () =>
@@ -623,6 +644,34 @@ describe('Validator', () =>
 
             performInvalidResultCheck(input, VALIDATION_SCHEMES.ARRAY, VALUES.MESSAGES.INVALID_LIST);
         });
+
+        it('should accept a valid nested array', () =>
+        {
+            const input = { matrix: VALUES.NESTED_ARRAYS.VALID };
+
+            performValidResultCheck(input, VALIDATION_SCHEMES.NESTED_ARRAY);
+        });
+
+        it('should reject a nested array with an invalid item', () =>
+        {
+            const input = { matrix: VALUES.NESTED_ARRAYS.INVALID_ITEM };
+
+            performInvalidResultCheck(input, VALIDATION_SCHEMES.NESTED_ARRAY, VALUES.MESSAGES.INVALID_MATRIX);
+        });
+
+        it('should reject a nested array with too many items', () =>
+        {
+            const input = { matrix: VALUES.NESTED_ARRAYS.TOO_MANY_ITEMS };
+
+            performInvalidResultCheck(input, VALIDATION_SCHEMES.NESTED_ARRAY, VALUES.MESSAGES.INVALID_MATRIX);
+        });
+
+        it('should reject a flat array for a nested array', () =>
+        {
+            const input = { matrix: VALUES.NESTED_ARRAYS.NOT_NESTED };
+
+            performInvalidResultCheck(input, VALIDATION_SCHEMES.NESTED_ARRAY, VALUES.MESSAGES.INVALID_MATRIX);
+        });
     });
 
     describe('Non-object data', () =>
@@ -718,6 +767,30 @@ describe('Validator', () =>
             const input = { number: 18 };
 
             performValidResultCheck(input, VALIDATION_SCHEMES.OPTIONAL);
+        });
+
+        it('should accept missing optional values of all other types', () =>
+        {
+            const input = {};
+
+            performValidResultCheck(input, VALIDATION_SCHEMES.OPTIONAL_OTHER_TYPES);
+        });
+
+        it('should reject null for an optional value', () =>
+        {
+            const input = { string: null };
+
+            performInvalidResultCheck(input, VALIDATION_SCHEMES.OPTIONAL, VALUES.MESSAGES.INVALID_STRING);
+        });
+    });
+
+    describe('Default message', () =>
+    {
+        it('should use the default message for a field without a message', () =>
+        {
+            const input = { string: 123 };
+
+            performInvalidResultCheck(input, VALIDATION_SCHEMES.DEFAULT_MESSAGE, VALUES.MESSAGES.INVALID_FIELD);
         });
     });
 
