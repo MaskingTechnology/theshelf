@@ -154,7 +154,8 @@ export const VALUES =
         WITHOUT_PROTOCOL: 'example.com/folder/file.ext',
         WITH_SPACES: 'https://this is an invalid url',
         LOCALHOST: 'http://localhost:3000',
-        TOO_LONG: 'https://example.com/' + 'very_long_folder_name/'.repeat(115)
+        TOO_LONG: 'https://example.com/' + 'very_long_folder_name/'.repeat(115),
+        TOO_LONG_WITH_SPACES: ' https://example.com/' + 'a'.repeat(2063) + ' '
     },
 
     URL_OBJECTS:

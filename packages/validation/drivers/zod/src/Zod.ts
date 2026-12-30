@@ -228,13 +228,13 @@ export default class Zod implements Driver
 
         // The URL check passes a trimmed and stripped value on to later checks, and the URL parser
         // silently repairs a missing // for http, https, ws, wss and ftp, and turns a relative file path into an
-        // absolute one, so the raw string is checked before it. A file URL only needs one slash (RFC 8089).
+        // absolute one, so the raw string, including its length, is checked before it. A file URL only needs one slash (RFC 8089).
         const validation = z.string()
+            .max(MAX_URL_LENGTH)
             .regex(WITHOUT_CONTROL_CHARACTERS)
             .regex(WITH_HOST_SLASHES)
             .regex(WITH_ABSOLUTE_FILE_PATH)
-            .check(z.url({ protocol }))
-            .max(MAX_URL_LENGTH);
+            .check(z.url({ protocol }));
 
         return this.#checkRequired(validation, required);
     }

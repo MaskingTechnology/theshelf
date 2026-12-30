@@ -485,6 +485,13 @@ describe('Validator', () =>
             performInvalidResultCheck(input, VALIDATION_SCHEMES.URL_STRING_HTTPS_FTP, VALUES.MESSAGES.INVALID_URL_STRING);
         });
 
+        it('should reject an url that is too long including its surrounding spaces', () =>
+        {
+            const input = { url: VALUES.URLS.TOO_LONG_WITH_SPACES };
+
+            performInvalidResultCheck(input, VALIDATION_SCHEMES.URL_STRING_HTTPS_FTP, VALUES.MESSAGES.INVALID_URL_STRING);
+        });
+
         it('should reject an http url without slashes when no protocols are configured', () =>
         {
             const input = { url: VALUES.URLS.WITHOUT_SLASHES };
