@@ -741,7 +741,7 @@ describe('Validator', () =>
         {
             const input = { string: 'abcd', age: 10, length: 10 };
 
-            const result = validator.validate(input, VALIDATION_SCHEMES.STRING);
+            const result = validator.validate<unknown>(input, VALIDATION_SCHEMES.STRING);
             const messages = result.messages;
             const messageAge = messages.get('age');
             const messageLength = messages.get('length');
@@ -850,7 +850,7 @@ function performInvalidResultCheck(input: unknown, validationScheme: ValidationS
     expect(message).toBe(expectedMessage);
 }
 
-function performInvalidDataCheck(input: unknown, validationScheme = VALIDATION_SCHEMES.URL_STRING_NO_PROTOCOL): void
+function performInvalidDataCheck(input: unknown, validationScheme: ValidationSchema<unknown> = VALIDATION_SCHEMES.URL_STRING_NO_PROTOCOL): void
 {
     const result = validator.validate(input, validationScheme);
     const messages = result.messages;

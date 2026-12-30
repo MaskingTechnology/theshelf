@@ -3,7 +3,9 @@ import type { ValidationSchema } from '@theshelf/validation';
 
 import { VALUES } from './values.fixture.js';
 
-export const VALIDATION_SCHEMES: Record<string, ValidationSchema<unknown>> =
+type TestSchemes = Record<string, ValidationSchema<Record<string, unknown>>>;
+
+export const VALIDATION_SCHEMES =
 {
     STRING: {
         string: {
@@ -315,7 +317,7 @@ export const VALIDATION_SCHEMES: Record<string, ValidationSchema<unknown>> =
             }
         }
     }
-};
+} satisfies TestSchemes;
 
 export const INVALID_VALIDATION_SCHEMES: Record<string, ValidationSchema<unknown>> =
 {
