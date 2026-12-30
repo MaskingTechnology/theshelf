@@ -334,6 +334,13 @@ export const INVALID_VALIDATION_SCHEMES: Record<string, ValidationSchema<unknown
         }
     },
 
+    LOWERCASE_TYPE: {
+        string: {
+            required: false,
+            string: { }
+        }
+    },
+
     ARRAY_WITHOUT_ITEM_TYPE: {
         list: {
             required: false,

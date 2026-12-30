@@ -3,9 +3,8 @@ import { z } from 'zod';
 import type { $ZodIssue, $ZodIssueUnrecognizedKeys } from 'zod/v4/core';
 
 import { ValidationResult, FieldTypes, InvalidSchema, UnknownValidator, MAX_EMAIL_LENGTH, MAX_URL_LENGTH, DATA_FIELD, INVALID_DATA_MESSAGE } from '@theshelf/validation';
-import type { Driver, ValidationProperties, Validation, ValidationSchema, ValidationTypes } from '@theshelf/validation';
+import type { Driver, ValidationProperties, Validation, ValidationSchema, ValidationType, ValidationTypes } from '@theshelf/validation';
 
-type ValidationType = keyof ValidationTypes;
 type GenericConstraints = ValidationTypes[ValidationType] & ValidationProperties;
 type Constraints<T extends ValidationType> = ValidationTypes[T] & ValidationProperties;
 type ValidatorFunction = (constraints: GenericConstraints, required: boolean, field: string) => z.ZodTypeAny;
@@ -19,7 +18,7 @@ const WITH_HOST_SLASHES = /^(?!\s*(?:https?|wss?|ftp):(?!\/\/))/i;
 
 export default class Zod implements Driver
 {
-    readonly #validators = new Map<string, ValidatorFunction>();
+    readonly #validators = new Map<ValidationType, ValidatorFunction>();
     readonly #schemaValidators = new WeakMap<object, z.ZodObject>();
 
     constructor()
@@ -91,13 +90,13 @@ export default class Zod implements Driver
     {
         for (const key of Object.keys(validation))
         {
-            const type = key.toLowerCase();
+            const type = key as ValidationType;
 
             const validator = this.#validators.get(type);
 
             if (validator === undefined) continue;
 
-            const constraints = validation[key as ValidationType] as GenericConstraints;
+            const constraints = validation[type] as GenericConstraints;
 
             return validator(constraints, required, field);
         }

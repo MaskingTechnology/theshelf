@@ -709,6 +709,11 @@ describe('Validator', () =>
             performSchemaErrorCheck(INVALID_VALIDATION_SCHEMES.MISSPELLED_TYPE, new UnknownValidator('string'));
         });
 
+        it('should throw for a field with a lowercase type', () =>
+        {
+            performSchemaErrorCheck(INVALID_VALIDATION_SCHEMES.LOWERCASE_TYPE, new UnknownValidator('string'));
+        });
+
         it('should throw for an array without an item type', () =>
         {
             performSchemaErrorCheck(INVALID_VALIDATION_SCHEMES.ARRAY_WITHOUT_ITEM_TYPE, new UnknownValidator('list'));
@@ -798,7 +803,7 @@ describe('Validator', () =>
     {
         it('should not rebuild the validator for the same schema object', () =>
         {
-            const schema = { ...VALIDATION_SCHEMES.NUMBER };
+            const schema: ValidationSchema<{ number: number }> = { ...VALIDATION_SCHEMES.NUMBER };
             const input = { number: VALUES.NUMBERS.VALID };
             const firstResult = validator.validate(input, schema);
 

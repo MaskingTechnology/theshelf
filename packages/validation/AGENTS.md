@@ -8,7 +8,7 @@ The schema is part of the program and is tested by its developer, so a mistake i
 
 ## Core (`core/src`)
 
-- Each `FieldTypes` value **must be its key in lowercase** (`DATE_TIME_STRING` -> `'date_time_string'`), because the Zod driver looks validators up with `key.toLowerCase()`.
+- Each `FieldTypes` value **must be its key** (`DATE_TIME_STRING: 'DATE_TIME_STRING'`), because the Zod driver registers validators under the values and looks them up by the type key in the schema.
 - `ValidationSchema<T>` needs an entry for every property of `T`, optional ones included.
 - A `Validation` holds at most one type key. Fields are optional unless `required: true`.
 - `ArrayConstraints` has the item type key directly on the same object (`ARRAY: { minLength: 1, STRING: { maxLength: 5 } }`), without a per-item `message` or `required`.
@@ -19,10 +19,10 @@ Adding a field type touches: `FieldTypes`, a `*Constraints` type, `ValidationTyp
 
 ## Zod driver (`drivers/zod/src/Zod.ts`)
 
-- Every `validate` call builds a new Zod schema; nothing is cached.
+- The Zod schema built for a schema object is cached in a `WeakMap` keyed by that object, so changing a schema object after its first `validate` has no effect. Pass a new object instead. A schema that fails to build is not cached.
 - The object is strict: a key that is not in the schema makes the result invalid.
 - The schema is checked while the Zod schema is built, so a schema mistake throws on every `validate` call, before the data is looked at.
-- The first recognised type key of a field wins. A field without one, or an `ARRAY` without an item type, throws `UnknownValidator`.
+- Validators are looked up by type key as written (`STRING`), so a lowercase key (`string`) is not recognised. The first recognised type key of a field wins. A field without one, or an `ARRAY` without an item type, throws `UnknownValidator`.
 - Optional fields accept `undefined`, but **not `null`**.
 - Array items are always required, so `[undefined]` and sparse arrays are rejected. The array's own `required` decides whether the array may be left out, and an empty array is valid unless `minLength` says otherwise.
 - There is one message per top-level field: its `message`, or `'Invalid field'`. Issues inside an array item are reported under the array field, and Zod's own messages are discarded.

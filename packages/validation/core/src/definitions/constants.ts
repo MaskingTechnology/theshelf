@@ -1,18 +1,18 @@
 
 const FieldTypes = {
-    STRING: 'string',
-    NUMBER: 'number',
-    BOOLEAN: 'boolean',
-    DATE: 'date',
-    DATE_STRING: 'date_string',
-    DATE_TIME_STRING: 'date_time_string',
-    TIME_STRING: 'time_string',
-    UUID: 'uuid',
-    EMAIL: 'email',
-    ARRAY: 'array',
-    URL: 'url',
-    URL_STRING: 'url_string',
-    ENUM: 'enum'
+    STRING: 'STRING',
+    NUMBER: 'NUMBER',
+    BOOLEAN: 'BOOLEAN',
+    DATE: 'DATE',
+    DATE_STRING: 'DATE_STRING',
+    DATE_TIME_STRING: 'DATE_TIME_STRING',
+    TIME_STRING: 'TIME_STRING',
+    UUID: 'UUID',
+    EMAIL: 'EMAIL',
+    ARRAY: 'ARRAY',
+    URL: 'URL',
+    URL_STRING: 'URL_STRING',
+    ENUM: 'ENUM'
 } as const;
 
 const MAX_EMAIL_LENGTH = 320;
