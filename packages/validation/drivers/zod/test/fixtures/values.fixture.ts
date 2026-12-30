@@ -20,6 +20,88 @@ export const VALUES =
         INVALID_FIELD: 'Invalid field'
     },
 
+    EMPTY_VALUES:
+    {
+        UNDEFINED: undefined,
+        NULL: null
+    },
+
+    STRINGS:
+    {
+        VALID: 'abcd',
+        UPPERCASE: 'ABCD',
+        TOO_SHORT: 'abc',
+        TOO_LONG: 'abcdefgh',
+        WITH_DIGIT: 'abcd 1',
+        NUMERIC: '10',
+        TRUE: 'true',
+        FALSE: 'false'
+    },
+
+    NUMBERS:
+    {
+        VALID: 10,
+        TOO_SMALL: 9,
+        TOO_BIG: 21,
+        ADULT_AGE: 18,
+        ARBITRARY: 123
+    },
+
+    BOOLEANS:
+    {
+        TRUE: true,
+        FALSE: false
+    },
+
+    DATES:
+    {
+        NOW: new Date(),
+        INVALID: new Date('invalid')
+    },
+
+    DATE_STRINGS:
+    {
+        VALID: '2000-12-31',
+        INVALID_MONTH: '2000-13-01',
+        TEXT: 'not a date'
+    },
+
+    DATE_TIME_STRINGS:
+    {
+        UTC: '2000-01-01T15:15:15.015Z',
+        WITH_OFFSET: '2000-01-01T15:15:15+01:00',
+        INVALID: '2001-02-29T12:12:12:012',
+        TEXT: 'not a date time'
+    },
+
+    TIME_STRINGS:
+    {
+        WITH_MILLISECONDS: '18:30:00.123',
+        WITH_SECONDS: '18:30:00',
+        WITHOUT_SECONDS: '00:30',
+        INVALID_HOUR: '25:01:01',
+        TEXT: 'not a time'
+    },
+
+    UUIDS:
+    {
+        VALID: '123e4567-e89b-12d3-a456-426614174000',
+        TOO_SHORT: '123e'
+    },
+
+    EMAILS:
+    {
+        VALID: 'abc@def.com',
+        WITHOUT_DOMAIN: 'abcd@',
+        TOO_LONG: 'abcd'.repeat(80) + '@def.com'
+    },
+
+    ENUMS:
+    {
+        VALID: 'A',
+        UNKNOWN: 'D'
+    },
+
     NON_OBJECTS:
     {
         NULL: null,
@@ -30,6 +112,11 @@ export const VALUES =
 
     ARRAYS:
     {
+        VALID: ['abcde', 'abcd'],
+        EMPTY: [],
+        TOO_MANY_ITEMS: ['abcde', 'abcd', 'xyz'],
+        ITEM_TOO_SHORT: ['ab'],
+        ITEM_TOO_LONG: ['abcde', 'abcdef'],
         UNDEFINED_ITEM: [undefined],
         SPARSE: Object.assign(new Array<string>(2), { 1: 'abcde' })
     },
@@ -58,8 +145,15 @@ export const VALUES =
         UPPERCASE_PROTOCOL: 'HTTPS://example.com',
         WEBSOCKET_WITHOUT_SLASHES: 'ws:example.com',
         MAILTO: 'mailto:someone@example.com',
-        LOCALHOST: 'http://localhost:3000'
+        FTP: 'ftp://example.com/folder/file.ext',
+        WITHOUT_PROTOCOL: 'example.com/folder/file.ext',
+        WITH_SPACES: 'https://this is an invalid url',
+        LOCALHOST: 'http://localhost:3000',
+        TOO_LONG: 'https://example.com/' + 'very_long_folder_name/'.repeat(115)
     },
 
-    TOO_LONG_URL: 'https://example.com/' + 'very_long_folder_name/'.repeat(115)
+    URL_OBJECTS:
+    {
+        HTTPS: new URL('https://example.com')
+    }
 };

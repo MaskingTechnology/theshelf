@@ -12,42 +12,42 @@ describe('Validator', () =>
     {
         it('should accept a valid string', () =>
         {
-            const input = { string: 'abcd' };
+            const input = { string: VALUES.STRINGS.VALID };
 
             performValidResultCheck(input, VALIDATION_SCHEMES.STRING);
         });
 
         it('should reject a missing required string', () =>
         {
-            const input = { string: undefined };
+            const input = { string: VALUES.EMPTY_VALUES.UNDEFINED };
 
             performInvalidResultCheck(input, VALIDATION_SCHEMES.STRING, VALUES.MESSAGES.INVALID_STRING);
         });
 
         it('should reject a value that is too short', () =>
         {
-            const input = { string: 'abc' };
+            const input = { string: VALUES.STRINGS.TOO_SHORT };
 
             performInvalidResultCheck(input, VALIDATION_SCHEMES.STRING, VALUES.MESSAGES.INVALID_STRING);
         });
 
         it('should reject a value that is too long', () =>
         {
-            const input = { string: 'abcd ef' };
+            const input = { string: VALUES.STRINGS.TOO_LONG };
 
             performInvalidResultCheck(input, VALIDATION_SCHEMES.STRING, VALUES.MESSAGES.INVALID_STRING);
         });
 
         it('should reject a value that does not match a pattern', () =>
         {
-            const input = { string: 'abcd 1' };
+            const input = { string: VALUES.STRINGS.WITH_DIGIT };
 
             performInvalidResultCheck(input, VALIDATION_SCHEMES.STRING, VALUES.MESSAGES.INVALID_STRING);
         });
 
         it('should reject a value that is not a string', () =>
         {
-            const input = { string: true };
+            const input = { string: VALUES.BOOLEANS.TRUE };
 
             performInvalidResultCheck(input, VALIDATION_SCHEMES.STRING, VALUES.MESSAGES.INVALID_STRING);
         });
@@ -57,35 +57,35 @@ describe('Validator', () =>
     {
         it('should accept a valid number', () =>
         {
-            const input = { number: 10 };
+            const input = { number: VALUES.NUMBERS.VALID };
 
             performValidResultCheck(input, VALIDATION_SCHEMES.NUMBER);
         });
 
         it('should reject a missing required number', () =>
         {
-            const input = { number: undefined };
+            const input = { number: VALUES.EMPTY_VALUES.UNDEFINED };
 
             performInvalidResultCheck(input, VALIDATION_SCHEMES.NUMBER, VALUES.MESSAGES.INVALID_NUMBER);
         });
 
         it('should reject a value that is too small', () =>
         {
-            const input = { number: 9 };
+            const input = { number: VALUES.NUMBERS.TOO_SMALL };
 
             performInvalidResultCheck(input, VALIDATION_SCHEMES.NUMBER, VALUES.MESSAGES.INVALID_NUMBER);
         });
 
         it('should reject a value that is too big', () =>
         {
-            const input = { number: 21 };
+            const input = { number: VALUES.NUMBERS.TOO_BIG };
 
             performInvalidResultCheck(input, VALIDATION_SCHEMES.NUMBER, VALUES.MESSAGES.INVALID_NUMBER);
         });
 
         it('should reject a value that is not a number', () =>
         {
-            const input = { number: '10' };
+            const input = { number: VALUES.STRINGS.NUMERIC };
 
             performInvalidResultCheck(input, VALIDATION_SCHEMES.NUMBER, VALUES.MESSAGES.INVALID_NUMBER);
         });
@@ -95,21 +95,21 @@ describe('Validator', () =>
     {
         it('should accept a valid boolean', () =>
         {
-            const input = { boolean: true };
+            const input = { boolean: VALUES.BOOLEANS.TRUE };
 
             performValidResultCheck(input, VALIDATION_SCHEMES.BOOLEAN);
         });
 
         it('should reject a missing required boolean', () =>
         {
-            const input = { boolean: undefined };
+            const input = { boolean: VALUES.EMPTY_VALUES.UNDEFINED };
 
             performInvalidResultCheck(input, VALIDATION_SCHEMES.BOOLEAN, VALUES.MESSAGES.INVALID_BOOLEAN);
         });
 
         it('should reject a value that is not a boolean', () =>
         {
-            const input = { boolean: 'true' };
+            const input = { boolean: VALUES.STRINGS.TRUE };
 
             performInvalidResultCheck(input, VALIDATION_SCHEMES.BOOLEAN, VALUES.MESSAGES.INVALID_BOOLEAN);
         });
@@ -119,28 +119,28 @@ describe('Validator', () =>
     {
         it('should accept a valid date', () =>
         {
-            const input = { date: new Date() };
+            const input = { date: VALUES.DATES.NOW };
 
             performValidResultCheck(input, VALIDATION_SCHEMES.DATE);
         });
 
         it('should reject a missing required date', () =>
         {
-            const input = { date: undefined };
+            const input = { date: VALUES.EMPTY_VALUES.UNDEFINED };
 
             performInvalidResultCheck(input, VALIDATION_SCHEMES.DATE, VALUES.MESSAGES.INVALID_DATE);
         });
 
         it('should reject a value that is not a valid date', () =>
         {
-            const input = { date: new Date('invalid') };
+            const input = { date: VALUES.DATES.INVALID };
 
             performInvalidResultCheck(input, VALIDATION_SCHEMES.DATE, VALUES.MESSAGES.INVALID_DATE);
         });
 
         it('should reject a value that is not a date', () =>
         {
-            const input = { date: 'not a date' };
+            const input = { date: VALUES.DATE_STRINGS.TEXT };
 
             performInvalidResultCheck(input, VALIDATION_SCHEMES.DATE, VALUES.MESSAGES.INVALID_DATE);
         });
@@ -150,28 +150,28 @@ describe('Validator', () =>
     {
         it('should accept a valid date', () =>
         {
-            const input = { dateString: '2000-12-31' };
+            const input = { dateString: VALUES.DATE_STRINGS.VALID };
 
             performValidResultCheck(input, VALIDATION_SCHEMES.DATE_STRING);
         });
 
         it('should reject a missing required date', () =>
         {
-            const input = { dateString: undefined };
+            const input = { dateString: VALUES.EMPTY_VALUES.UNDEFINED };
 
             performInvalidResultCheck(input, VALIDATION_SCHEMES.DATE_STRING, VALUES.MESSAGES.INVALID_DATE_STRING);
         });
 
         it('should reject a value that is not a valid date', () =>
         {
-            const input = { dateString: '2000-13-01' };
+            const input = { dateString: VALUES.DATE_STRINGS.INVALID_MONTH };
 
             performInvalidResultCheck(input, VALIDATION_SCHEMES.DATE_STRING, VALUES.MESSAGES.INVALID_DATE_STRING);
         });
 
         it('should reject a value that is not a date', () =>
         {
-            const input = { dateString: 'not a date' };
+            const input = { dateString: VALUES.DATE_STRINGS.TEXT };
 
             performInvalidResultCheck(input, VALIDATION_SCHEMES.DATE_STRING, VALUES.MESSAGES.INVALID_DATE_STRING);
         });
@@ -181,35 +181,35 @@ describe('Validator', () =>
     {
         it('should accept a valid date time', () =>
         {
-            const input = { dateTimeString: '2000-01-01T15:15:15.015Z' };
+            const input = { dateTimeString: VALUES.DATE_TIME_STRINGS.UTC };
 
             performValidResultCheck(input, VALIDATION_SCHEMES.DATE_TIME_STRING);
         });
 
         it('should accept a valid date time with an offset', () =>
         {
-            const input = { dateTimeString: '2000-01-01T15:15:15+01:00' };
+            const input = { dateTimeString: VALUES.DATE_TIME_STRINGS.WITH_OFFSET };
 
             performValidResultCheck(input, VALIDATION_SCHEMES.DATE_TIME_STRING);
         });
 
         it('should reject a missing required date time', () =>
         {
-            const input = { dateTimeString: undefined };
+            const input = { dateTimeString: VALUES.EMPTY_VALUES.UNDEFINED };
 
             performInvalidResultCheck(input, VALIDATION_SCHEMES.DATE_TIME_STRING, VALUES.MESSAGES.INVALID_DATE_TIME_STRING);
         });
 
         it('should reject a value that is not a valid date time', () =>
         {
-            const input = { dateTimeString: '2001-02-29T12:12:12:012' };
+            const input = { dateTimeString: VALUES.DATE_TIME_STRINGS.INVALID };
 
             performInvalidResultCheck(input, VALIDATION_SCHEMES.DATE_TIME_STRING, VALUES.MESSAGES.INVALID_DATE_TIME_STRING);
         });
 
         it('should reject a value that is not a date time', () =>
         {
-            const input = { dateTimeString: 'not a date time' };
+            const input = { dateTimeString: VALUES.DATE_TIME_STRINGS.TEXT };
 
             performInvalidResultCheck(input, VALIDATION_SCHEMES.DATE_TIME_STRING, VALUES.MESSAGES.INVALID_DATE_TIME_STRING);
         });
@@ -219,42 +219,42 @@ describe('Validator', () =>
     {
         it('should accept a valid time (HH:mm:ss.SSS)', () =>
         {
-            const input = { timeString: '18:30:00.123' };
+            const input = { timeString: VALUES.TIME_STRINGS.WITH_MILLISECONDS };
 
             performValidResultCheck(input, VALIDATION_SCHEMES.TIME_STRING);
         });
 
         it('should accept a valid time (HH:mm:ss)', () =>
         {
-            const input = { timeString: '18:30:00' };
+            const input = { timeString: VALUES.TIME_STRINGS.WITH_SECONDS };
 
             performValidResultCheck(input, VALIDATION_SCHEMES.TIME_STRING);
         });
 
         it('should accept a valid time (HH:mm)', () =>
         {
-            const input = { timeString: '00:30' };
+            const input = { timeString: VALUES.TIME_STRINGS.WITHOUT_SECONDS };
 
             performValidResultCheck(input, VALIDATION_SCHEMES.TIME_STRING);
         });
 
         it('should reject a missing required time', () =>
         {
-            const input = { timeString: undefined };
+            const input = { timeString: VALUES.EMPTY_VALUES.UNDEFINED };
 
             performInvalidResultCheck(input, VALIDATION_SCHEMES.TIME_STRING, VALUES.MESSAGES.INVALID_TIME_STRING);
         });
 
         it('should reject a value that is not a valid time', () =>
         {
-            const input = { timeString: '25:01:01' };
+            const input = { timeString: VALUES.TIME_STRINGS.INVALID_HOUR };
 
             performInvalidResultCheck(input, VALIDATION_SCHEMES.TIME_STRING, VALUES.MESSAGES.INVALID_TIME_STRING);
         });
 
         it('should reject a value that is not a time', () =>
         {
-            const input = { timeString: 'not a time' };
+            const input = { timeString: VALUES.TIME_STRINGS.TEXT };
 
             performInvalidResultCheck(input, VALIDATION_SCHEMES.TIME_STRING, VALUES.MESSAGES.INVALID_TIME_STRING);
         });
@@ -264,28 +264,28 @@ describe('Validator', () =>
     {
         it('should accept a valid uuid', () =>
         {
-            const input = { id: '123e4567-e89b-12d3-a456-426614174000' };
+            const input = { id: VALUES.UUIDS.VALID };
 
             performValidResultCheck(input, VALIDATION_SCHEMES.UUID);
         });
 
         it('should reject a missing required uuid', () =>
         {
-            const input = { id: undefined };
+            const input = { id: VALUES.EMPTY_VALUES.UNDEFINED };
 
             performInvalidResultCheck(input, VALIDATION_SCHEMES.UUID, VALUES.MESSAGES.INVALID_ID);
         });
 
         it('should reject a value that is not a valid UUID', () =>
         {
-            const input = { id: '123e' };
+            const input = { id: VALUES.UUIDS.TOO_SHORT };
 
             performInvalidResultCheck(input, VALIDATION_SCHEMES.UUID, VALUES.MESSAGES.INVALID_ID);
         });
 
         it('should reject a value that is not a uuid', () =>
         {
-            const input = { id: 123 };
+            const input = { id: VALUES.NUMBERS.ARBITRARY };
 
             performInvalidResultCheck(input, VALIDATION_SCHEMES.UUID, VALUES.MESSAGES.INVALID_ID);
         });
@@ -295,35 +295,35 @@ describe('Validator', () =>
     {
         it('should accept a valid email', () =>
         {
-            const input = { email: 'abc@def.com' };
+            const input = { email: VALUES.EMAILS.VALID };
 
             performValidResultCheck(input, VALIDATION_SCHEMES.EMAIL);
         });
 
         it('should reject a missing required email', () =>
         {
-            const input = { email: undefined };
+            const input = { email: VALUES.EMPTY_VALUES.UNDEFINED };
 
             performInvalidResultCheck(input, VALIDATION_SCHEMES.EMAIL, VALUES.MESSAGES.INVALID_EMAIL);
         });
 
         it('should reject a value that is not a valid email', () =>
         {
-            const input = { email: 'abcd@' };
+            const input = { email: VALUES.EMAILS.WITHOUT_DOMAIN };
 
             performInvalidResultCheck(input, VALIDATION_SCHEMES.EMAIL, VALUES.MESSAGES.INVALID_EMAIL);
         });
 
         it('should reject a value that is too long', () =>
         {
-            const input = { email: 'abcd'.repeat(80) + '@def.com' };
+            const input = { email: VALUES.EMAILS.TOO_LONG };
 
             performInvalidResultCheck(input, VALIDATION_SCHEMES.EMAIL, VALUES.MESSAGES.INVALID_EMAIL);
         });
 
         it('should reject a value that is not an email', () =>
         {
-            const input = { email: 123 };
+            const input = { email: VALUES.NUMBERS.ARBITRARY };
 
             performInvalidResultCheck(input, VALIDATION_SCHEMES.EMAIL, VALUES.MESSAGES.INVALID_EMAIL);
         });
@@ -333,21 +333,21 @@ describe('Validator', () =>
     {
         it('should reject an invalid url', () =>
         {
-            const input = { url: new Date() };
+            const input = { url: VALUES.DATES.NOW };
 
             performInvalidResultCheck(input, VALIDATION_SCHEMES.URL, VALUES.MESSAGES.INVALID_URL);
         });
 
         it('should accept a valid url', () =>
         {
-            const input = { url: new URL('https://example.com') };
+            const input = { url: VALUES.URL_OBJECTS.HTTPS };
 
             performValidResultCheck(input, VALIDATION_SCHEMES.URL);
         });
 
         it('should reject a missing required url', () =>
         {
-            const input = { url: undefined };
+            const input = { url: VALUES.EMPTY_VALUES.UNDEFINED };
 
             performInvalidResultCheck(input, VALIDATION_SCHEMES.URL, VALUES.MESSAGES.INVALID_URL);
         });
@@ -357,14 +357,14 @@ describe('Validator', () =>
     {
         it('should reject an invalid url with protocol', () =>
         {
-            const input = { url: 'https://this is an invalid url' };
+            const input = { url: VALUES.URLS.WITH_SPACES };
 
             performInvalidResultCheck(input, VALIDATION_SCHEMES.URL_STRING_HTTPS_FTP, VALUES.MESSAGES.INVALID_URL_STRING);
         });
 
         it('should reject an url without protocol', () =>
         {
-            const input = { url: 'example.com/folder/file.ext' };
+            const input = { url: VALUES.URLS.WITHOUT_PROTOCOL };
 
             performInvalidResultCheck(input, VALIDATION_SCHEMES.URL_STRING_HTTPS_FTP, VALUES.MESSAGES.INVALID_URL_STRING);
         });
@@ -408,8 +408,8 @@ describe('Validator', () =>
 
         it('should accept valid urls with configured protocols', () =>
         {
-            const httpsInput = { url: 'https://example.com/folder/file.ext' };
-            const ftpInput = { url: 'ftp://example.com/folder/file.ext' };
+            const httpsInput = { url: VALUES.URLS.HTTPS };
+            const ftpInput = { url: VALUES.URLS.FTP };
 
             performValidResultCheck(httpsInput, VALIDATION_SCHEMES.URL_STRING_HTTPS_FTP);
             performValidResultCheck(ftpInput, VALIDATION_SCHEMES.URL_STRING_HTTPS_FTP);
@@ -417,7 +417,7 @@ describe('Validator', () =>
 
         it('should reject an url with a protocol that is not configured', () =>
         {
-            const input = { url: 'http://example.com/folder/file.ext' };
+            const input = { url: VALUES.URLS.HTTP };
 
             performInvalidResultCheck(input, VALIDATION_SCHEMES.URL_STRING_HTTPS_FTP, VALUES.MESSAGES.INVALID_URL_STRING);
         });
@@ -466,7 +466,7 @@ describe('Validator', () =>
 
         it('should reject an url that is too long', () =>
         {
-            const input = { url: VALUES.TOO_LONG_URL };
+            const input = { url: VALUES.URLS.TOO_LONG };
 
             performInvalidResultCheck(input, VALIDATION_SCHEMES.URL_STRING_HTTPS_FTP, VALUES.MESSAGES.INVALID_URL_STRING);
         });
@@ -560,21 +560,21 @@ describe('Validator', () =>
     {
         it('should accept a valid value', () =>
         {
-            const input = { enum: 'A' };
+            const input = { enum: VALUES.ENUMS.VALID };
 
             performValidResultCheck(input, VALIDATION_SCHEMES.ENUM);
         });
 
         it('should reject a missing required value', () =>
         {
-            const input = { enum: undefined };
+            const input = { enum: VALUES.EMPTY_VALUES.UNDEFINED };
 
             performInvalidResultCheck(input, VALIDATION_SCHEMES.ENUM, VALUES.MESSAGES.INVALID_ENUM);
         });
 
         it('should reject a value not part of the enum', () =>
         {
-            const input = { enum: 'D' };
+            const input = { enum: VALUES.ENUMS.UNKNOWN };
 
             performInvalidResultCheck(input, VALIDATION_SCHEMES.ENUM, VALUES.MESSAGES.INVALID_ENUM);
         });
@@ -584,49 +584,49 @@ describe('Validator', () =>
     {
         it('should accept a valid array', () =>
         {
-            const input = { list: ['abcde', 'abcd'] };
+            const input = { list: VALUES.ARRAYS.VALID };
 
             performValidResultCheck(input, VALIDATION_SCHEMES.ARRAY);
         });
 
         it('should reject a missing required array', () =>
         {
-            const input = { list: undefined };
+            const input = { list: VALUES.EMPTY_VALUES.UNDEFINED };
 
             performInvalidResultCheck(input, VALIDATION_SCHEMES.ARRAY, VALUES.MESSAGES.INVALID_LIST);
         });
 
         it('should reject an array that has too little items', () =>
         {
-            const input = { list: [] };
+            const input = { list: VALUES.ARRAYS.EMPTY };
 
             performInvalidResultCheck(input, VALIDATION_SCHEMES.ARRAY, VALUES.MESSAGES.INVALID_LIST);
         });
 
         it('should reject an array with too many items', () =>
         {
-            const input = { list: ['abcde', 'abcd', 'xyz'] };
+            const input = { list: VALUES.ARRAYS.TOO_MANY_ITEMS };
 
             performInvalidResultCheck(input, VALIDATION_SCHEMES.ARRAY, VALUES.MESSAGES.INVALID_LIST);
         });
 
         it('should reject an array with items that are too short', () =>
         {
-            const input = { list: ['ab'] };
+            const input = { list: VALUES.ARRAYS.ITEM_TOO_SHORT };
 
             performInvalidResultCheck(input, VALIDATION_SCHEMES.ARRAY, VALUES.MESSAGES.INVALID_LIST);
         });
 
         it('should reject an array with items that are too long', () =>
         {
-            const input = { list: ['abcde', 'abcdef'] };
+            const input = { list: VALUES.ARRAYS.ITEM_TOO_LONG };
 
             performInvalidResultCheck(input, VALIDATION_SCHEMES.ARRAY, VALUES.MESSAGES.INVALID_LIST);
         });
 
         it('should reject a value that is not an array', () =>
         {
-            const input = { list: 'abcde' };
+            const input = { list: VALUES.STRINGS.VALID };
 
             performInvalidResultCheck(input, VALIDATION_SCHEMES.ARRAY, VALUES.MESSAGES.INVALID_LIST);
         });
@@ -739,7 +739,7 @@ describe('Validator', () =>
     {
         it('should reject data with unexpected fields', () =>
         {
-            const input = { string: 'abcd', age: 10, length: 10 };
+            const input = { string: VALUES.STRINGS.VALID, age: VALUES.NUMBERS.VALID, length: VALUES.NUMBERS.VALID };
 
             const result = validator.validate<unknown>(input, VALIDATION_SCHEMES.STRING);
             const messages = result.messages;
@@ -764,7 +764,7 @@ describe('Validator', () =>
 
         it('should accept one optional value', () =>
         {
-            const input = { number: 18 };
+            const input = { number: VALUES.NUMBERS.ADULT_AGE };
 
             performValidResultCheck(input, VALIDATION_SCHEMES.OPTIONAL);
         });
@@ -778,7 +778,7 @@ describe('Validator', () =>
 
         it('should reject null for an optional value', () =>
         {
-            const input = { string: null };
+            const input = { string: VALUES.EMPTY_VALUES.NULL };
 
             performInvalidResultCheck(input, VALIDATION_SCHEMES.OPTIONAL, VALUES.MESSAGES.INVALID_STRING);
         });
@@ -788,7 +788,7 @@ describe('Validator', () =>
     {
         it('should use the default message for a field without a message', () =>
         {
-            const input = { string: 123 };
+            const input = { string: VALUES.NUMBERS.ARBITRARY };
 
             performInvalidResultCheck(input, VALIDATION_SCHEMES.DEFAULT_MESSAGE, VALUES.MESSAGES.INVALID_FIELD);
         });
@@ -799,13 +799,13 @@ describe('Validator', () =>
         it('should accept valid values', () =>
         {
             const input = {
-                id: '123e4567-e89b-12d3-a456-426614174001',
-                string: 'ABCD',
-                number: 10,
-                email: 'xyz@def.com',
-                date: '2026-09-18',
-                dateTime: new Date().toISOString(),
-                boolean: false
+                id: VALUES.UUIDS.VALID,
+                string: VALUES.STRINGS.UPPERCASE,
+                number: VALUES.NUMBERS.VALID,
+                email: VALUES.EMAILS.VALID,
+                date: VALUES.DATE_STRINGS.VALID,
+                dateTime: VALUES.DATE_TIME_STRINGS.UTC,
+                boolean: VALUES.BOOLEANS.FALSE
             };
 
             const result = validator.validate(input, VALIDATION_SCHEMES.MIXED_SCHEMA);
@@ -816,12 +816,12 @@ describe('Validator', () =>
         it('should reject invalid values', () =>
         {
             const input = {
-                id: '123e4567-e89b-12d3-a456-426614174002',
-                string: 'abcd',
-                email: 'def@def.com',
-                dateTime: '2026-09-18T19:11:12.012Z',
-                boolean: 'false',
-                list: ['abcd', 'abcdefghij']
+                id: VALUES.UUIDS.VALID,
+                string: VALUES.STRINGS.VALID,
+                email: VALUES.EMAILS.VALID,
+                dateTime: VALUES.DATE_TIME_STRINGS.UTC,
+                boolean: VALUES.STRINGS.FALSE,
+                list: VALUES.ARRAYS.ITEM_TOO_LONG
             };
 
             const result = validator.validate(input, VALIDATION_SCHEMES.MIXED_SCHEMA);
