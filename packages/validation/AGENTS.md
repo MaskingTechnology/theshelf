@@ -12,7 +12,7 @@ Adding a field type touches: `FieldTypes`, a `*Constraints` type, `ValidationTyp
 ## Zod driver (`drivers/zod/src/Zod.ts`)
 
 - The built Zod object is cached per schema object in a `WeakMap`, so changing a schema object after its first `validate` has no effect. A schema that throws while building is not cached.
-- The first key of a field with a registered validator decides its type, and keys are matched as written: a lowercase `string` is not a type.
+- The first key of a field with a registered validator decides its type, and keys are matched as written: a lowercase `string` is not a type. A type key whose value is `undefined` (`STRING: rules.name` with a missing value) is skipped as if it were absent.
 - `URL_STRING` runs its `.max()` and `.regex()` checks on the raw string, **before** `.check(z.url({ protocol }))`: the URL check passes a trimmed value on, and the URL parser silently adds a missing `//`.
 
 ## Security rules

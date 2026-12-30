@@ -135,7 +135,7 @@ flowchart TD
 
 ### Validator registry (`ZodDriver`)
 
-- The constructor registers one builder per `FieldTypes` value in a `Map`. A field's first key that has a builder decides its type; keys without one, such as `message`, are skipped.
+- The constructor registers one builder per `FieldTypes` value in a `Map`. A field's first key that has a builder decides its type; keys without one, such as `message`, and type keys whose value is `undefined` are skipped.
 - `ARRAY` reuses the same lookup for its item type, which makes nested arrays work without extra code.
 - Adding a type means adding a key, a constraints type and a builder; the steps are in [AGENTS.md](./AGENTS.md).
 

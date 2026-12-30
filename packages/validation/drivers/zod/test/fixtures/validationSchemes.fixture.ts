@@ -360,6 +360,22 @@ export const INVALID_VALIDATION_SCHEMES: Record<string, ValidationSchema<unknown
         }
     },
 
+    UNDEFINED_TYPE: {
+        string: {
+            required: false,
+            STRING: undefined
+        }
+    },
+
+    ARRAY_WITH_UNDEFINED_ITEM_TYPE: {
+        list: {
+            required: false,
+            ARRAY: {
+                STRING: undefined
+            }
+        }
+    },
+
     STRING_INVALID_PATTERN: {
         string: {
             required: false,
@@ -382,6 +398,13 @@ export const INVALID_VALIDATION_SCHEMES: Record<string, ValidationSchema<unknown
             ENUM: {
                 values: []
             }
+        }
+    },
+
+    ENUM_UNDEFINED: {
+        enum: {
+            required: false,
+            ENUM: undefined
         }
     },
 

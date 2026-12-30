@@ -761,6 +761,21 @@ describe('Validator', () =>
             performSchemaErrorCheck(INVALID_VALIDATION_SCHEMES.ARRAY_WITHOUT_ITEM_TYPE, new UnknownValidator('list'));
         });
 
+        it('should throw for a field with an undefined type', () =>
+        {
+            performSchemaErrorCheck(INVALID_VALIDATION_SCHEMES.UNDEFINED_TYPE, new UnknownValidator('string'));
+        });
+
+        it('should throw for an array with an undefined item type', () =>
+        {
+            performSchemaErrorCheck(INVALID_VALIDATION_SCHEMES.ARRAY_WITH_UNDEFINED_ITEM_TYPE, new UnknownValidator('list'));
+        });
+
+        it('should throw for an undefined enum', () =>
+        {
+            performSchemaErrorCheck(INVALID_VALIDATION_SCHEMES.ENUM_UNDEFINED, new UnknownValidator('enum'));
+        });
+
         it('should throw for an invalid string pattern', () =>
         {
             performSchemaErrorCheck(INVALID_VALIDATION_SCHEMES.STRING_INVALID_PATTERN, new InvalidSchema('string', 'pattern'));

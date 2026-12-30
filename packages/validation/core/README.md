@@ -120,7 +120,7 @@ The following types are supported:
 
 The schema is part of the program, so a mistake in it throws on every `validate` call, whatever the data:
 
-* `UnknownValidator` for a field without a supported type key, or an `ARRAY` without an item type.
+* `UnknownValidator` for a field without a supported type key, or an `ARRAY` without an item type. A type key whose value is `undefined` counts as missing.
 * `InvalidSchema` for an invalid `pattern`, an `ENUM` without `values` or with an empty list, and a `URL_STRING` with an empty `protocols` list.
 
 Both extend `ValidationError`, and all three errors are exported. Data never makes `validate` throw: invalid data always gives a validation result.
