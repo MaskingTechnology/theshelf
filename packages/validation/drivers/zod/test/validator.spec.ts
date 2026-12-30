@@ -51,6 +51,13 @@ describe('Validator', () =>
 
             performInvalidResultCheck(input, VALIDATION_SCHEMES.STRING, VALUES.MESSAGES.INVALID_STRING);
         });
+
+        it('should accept a value that matches an unanchored pattern in part', () =>
+        {
+            const input = { string: VALUES.STRINGS.WITH_DIGIT };
+
+            performValidResultCheck(input, VALIDATION_SCHEMES.STRING_UNANCHORED_PATTERN);
+        });
     });
 
     describe('Number values', () =>
@@ -213,6 +220,20 @@ describe('Validator', () =>
 
             performInvalidResultCheck(input, VALIDATION_SCHEMES.DATE_TIME_STRING, VALUES.MESSAGES.INVALID_DATE_TIME_STRING);
         });
+
+        it('should reject a date time without seconds', () =>
+        {
+            const input = { dateTimeString: VALUES.DATE_TIME_STRINGS.WITHOUT_SECONDS };
+
+            performInvalidResultCheck(input, VALIDATION_SCHEMES.DATE_TIME_STRING, VALUES.MESSAGES.INVALID_DATE_TIME_STRING);
+        });
+
+        it('should reject a date time without an offset', () =>
+        {
+            const input = { dateTimeString: VALUES.DATE_TIME_STRINGS.WITHOUT_OFFSET };
+
+            performInvalidResultCheck(input, VALIDATION_SCHEMES.DATE_TIME_STRING, VALUES.MESSAGES.INVALID_DATE_TIME_STRING);
+        });
     });
 
     describe('Time string values', () =>
@@ -258,6 +279,13 @@ describe('Validator', () =>
 
             performInvalidResultCheck(input, VALIDATION_SCHEMES.TIME_STRING, VALUES.MESSAGES.INVALID_TIME_STRING);
         });
+
+        it('should reject a time with an offset', () =>
+        {
+            const input = { timeString: VALUES.TIME_STRINGS.WITH_OFFSET };
+
+            performInvalidResultCheck(input, VALIDATION_SCHEMES.TIME_STRING, VALUES.MESSAGES.INVALID_TIME_STRING);
+        });
     });
 
     describe('UUID values', () =>
@@ -296,6 +324,13 @@ describe('Validator', () =>
         it('should accept a valid email', () =>
         {
             const input = { email: VALUES.EMAILS.VALID };
+
+            performValidResultCheck(input, VALIDATION_SCHEMES.EMAIL);
+        });
+
+        it('should accept an email of the maximum length', () =>
+        {
+            const input = { email: VALUES.EMAILS.MAX_LENGTH };
 
             performValidResultCheck(input, VALIDATION_SCHEMES.EMAIL);
         });
@@ -794,6 +829,12 @@ describe('Validator', () =>
         it('should throw for an url string with empty protocols', () =>
         {
             performSchemaErrorCheck(INVALID_VALIDATION_SCHEMES.URL_STRING_EMPTY_PROTOCOLS, new InvalidSchema('url', 'protocols'));
+        });
+
+        it('should throw on every call with the same schema', () =>
+        {
+            performSchemaErrorCheck(INVALID_VALIDATION_SCHEMES.NO_TYPE, new UnknownValidator('string'));
+            performSchemaErrorCheck(INVALID_VALIDATION_SCHEMES.NO_TYPE, new UnknownValidator('string'));
         });
     });
 

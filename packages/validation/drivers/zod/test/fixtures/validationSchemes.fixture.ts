@@ -19,6 +19,16 @@ export const VALIDATION_SCHEMES =
         }
     },
 
+    STRING_UNANCHORED_PATTERN: {
+        string: {
+            message: VALUES.MESSAGES.INVALID_STRING,
+            required: true,
+            STRING: {
+                pattern: '[0-9]'
+            }
+        }
+    },
+
     NUMBER: {
         number: {
             message: VALUES.MESSAGES.INVALID_NUMBER,

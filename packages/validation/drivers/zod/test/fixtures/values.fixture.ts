@@ -1,4 +1,8 @@
 
+import { MAX_EMAIL_LENGTH } from '@theshelf/validation';
+
+const MAX_LENGTH_EMAIL_DOMAIN = '@def.com';
+
 export const VALUES =
 {
     MESSAGES:
@@ -71,6 +75,8 @@ export const VALUES =
         UTC: '2000-01-01T15:15:15.015Z',
         WITH_OFFSET: '2000-01-01T15:15:15+01:00',
         INVALID: '2001-02-29T12:12:12:012',
+        WITHOUT_SECONDS: '2026-01-01T10:00Z',
+        WITHOUT_OFFSET: '2026-01-01T10:00:00',
         TEXT: 'not a date time'
     },
 
@@ -79,6 +85,7 @@ export const VALUES =
         WITH_MILLISECONDS: '18:30:00.123',
         WITH_SECONDS: '18:30:00',
         WITHOUT_SECONDS: '00:30',
+        WITH_OFFSET: '18:30:00+01:00',
         INVALID_HOUR: '25:01:01',
         TEXT: 'not a time'
     },
@@ -93,6 +100,7 @@ export const VALUES =
     {
         VALID: 'abc@def.com',
         WITHOUT_DOMAIN: 'abcd@',
+        MAX_LENGTH: 'a'.repeat(MAX_EMAIL_LENGTH - MAX_LENGTH_EMAIL_DOMAIN.length) + MAX_LENGTH_EMAIL_DOMAIN,
         TOO_LONG: 'abcd'.repeat(80) + '@def.com'
     },
 
