@@ -23,11 +23,6 @@ export default class NotificationService
         return this.#driver.connected;
     }
 
-    get subscriptions(): Map<string, unknown>
-    {
-        return new Map(this.#driver.subscriptions);
-    }
-
     async connect(): Promise<void>
     {
         if (this.connected === true)
@@ -70,55 +65,19 @@ export default class NotificationService
         }
     }
 
-    async subscribe(recipientId: string, subscription: unknown): Promise<void>
+    async sendNotification(subscription: unknown, title: string, body: string): Promise<void>
     {
-        this.#logger?.debug('Subscribing with id', recipientId);
+        this.#logger?.debug('Sending notification');
 
         try
         {
             this.#validateConnection();
 
-            return await this.#driver.subscribe(recipientId, subscription);
+            return await this.#driver.sendNotification(subscription, title, body);
         }
         catch (error)
         {
-            this.#logger?.error('Subscribe with id', recipientId, 'failed with error', error);
-
-            throw error;
-        }
-    }
-
-    async unsubscribe(recipientId: string): Promise<void>
-    {
-        this.#logger?.debug('Unsubscribing with id', recipientId);
-
-        try
-        {
-            this.#validateConnection();
-
-            return await this.#driver.unsubscribe(recipientId);
-        }
-        catch (error)
-        {
-            this.#logger?.error('Unsubscribe with id', recipientId, 'failed with error', error);
-
-            throw error;
-        }
-    }
-
-    async sendNotification(recipientId: string, title: string, body: string): Promise<void>
-    {
-        this.#logger?.debug('Sending notification to id', recipientId);
-
-        try
-        {
-            this.#validateConnection();
-
-            return await this.#driver.sendNotification(recipientId, title, body);
-        }
-        catch (error)
-        {
-            this.#logger?.error('Send notification to id', recipientId, 'failed with error', error);
+            this.#logger?.error('Send notification failed with error', error);
 
             throw error;
         }

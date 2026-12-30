@@ -1,9 +1,7 @@
 
 import { beforeAll, afterAll, beforeEach, describe, expect, it } from 'vitest';
 
-import { SubscriptionNotFound } from '../src/index.js';
-
-import { notificationService, SEEDS, VALUES } from './fixtures/index.js';
+import { driver, notificationService, SEEDS, VALUES } from './fixtures/index.js';
 
 beforeAll(async () =>
 {
@@ -17,68 +15,20 @@ afterAll(async () =>
 
 beforeEach(async () =>
 {
-    await SEEDS.withRecipient();
+    await SEEDS.empty();
 });
 
 describe('NotificationService', () =>
 {
-    describe('.subscribe(path)', () =>
+    describe('.sendNotification(subscription, title, body)', () =>
     {
-        it('should create a new subscription', async () =>
+        it('should send a notification to the given subscription', async () =>
         {
-            await notificationService.subscribe(VALUES.RECIPIENTS.SECOND, undefined);
+            await notificationService.sendNotification(VALUES.SUBSCRIPTION, VALUES.NOTIFICATION.TITLE, VALUES.NOTIFICATION.BODY);
 
-            const subscriptions = notificationService.subscriptions;
-
-            expect(subscriptions.has(VALUES.RECIPIENTS.SECOND)).toBeTruthy();
-        });
-
-        it('should override an existing subscription', async () =>
-        {
-            await notificationService.subscribe(VALUES.RECIPIENTS.FIRST, undefined);
-
-            const subscriptions = notificationService.subscriptions;
-
-            expect(subscriptions.has(VALUES.RECIPIENTS.FIRST)).toBeTruthy();
-        });
-    });
-
-    describe('.unsubscribe(path)', () =>
-    {
-        it('should remove an existing subscription', async () =>
-        {
-            await notificationService.unsubscribe(VALUES.RECIPIENTS.FIRST);
-
-            const subscriptions = notificationService.subscriptions;
-
-            expect(subscriptions.has(VALUES.RECIPIENTS.FIRST)).toBeFalsy();
-        });
-
-        it('should not remove a non-existing subscription', async () =>
-        {
-            const promise = notificationService.unsubscribe(VALUES.RECIPIENTS.UNKNOWN);
-
-            await expect(promise).rejects.toStrictEqual(new SubscriptionNotFound(VALUES.RECIPIENTS.UNKNOWN));
-        });
-    });
-
-    describe('.sendNotification(path)', () =>
-    {
-        it('should send a notification to an existing subscription', async () =>
-        {
-            const subscriptions = notificationService.subscriptions;
-            const notifications = subscriptions.get(VALUES.RECIPIENTS.FIRST) as unknown[];
-
-            await notificationService.sendNotification(VALUES.RECIPIENTS.FIRST, VALUES.NOTIFICATION.TITLE, VALUES.NOTIFICATION.BODY);
-
-            expect(notifications).toHaveLength(1);
-        });
-
-        it('should not send a notification to a non-existing subscription', async () =>
-        {
-            const promise = notificationService.sendNotification(VALUES.RECIPIENTS.UNKNOWN, VALUES.NOTIFICATION.TITLE, VALUES.NOTIFICATION.BODY);
-
-            await expect(promise).rejects.toStrictEqual(new SubscriptionNotFound(VALUES.RECIPIENTS.UNKNOWN));
+            expect(driver.notifications).toStrictEqual([
+                { subscription: VALUES.SUBSCRIPTION, title: VALUES.NOTIFICATION.TITLE, body: VALUES.NOTIFICATION.BODY }
+            ]);
         });
     });
 });

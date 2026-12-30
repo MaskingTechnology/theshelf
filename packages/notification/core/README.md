@@ -22,6 +22,10 @@ const notificationService = new NotificationService(driver);
 // Perform operations with the notificationService instance
 ```
 
+## Storing subscriptions
+
+The service and its drivers do not store subscriptions. The application keeps them, for example with the database concern, and passes the subscription of the recipient on every send. This way they survive a restart and are shared between instances of the application.
+
 ## Operations
 
 ```ts
@@ -34,21 +38,9 @@ await notificationService.disconnect();
 // Check the connection state
 const connected: boolean = notificationService.connected;
 
-// Get a copy of all subscriptions, keyed by recipient id
-// The value type depends on the driver (a web push driver stores the PushSubscription)
-const subscriptions: Map<string, unknown> = notificationService.subscriptions;
-
-// Subscribe to receive notifications
+// Send a notification to a subscription
 // The subscription is driver specific (for example a PushSubscription from the browser)
-await notificationService.subscribe(recipientId, subscription);
-
-// Unsubscribe from receiving notifications
-// Throws SubscriptionNotFound if subscription not found.
-await notificationService.unsubscribe(recipientId);
-
-// Send a notification to a recipient
-// Throws SubscriptionNotFound if subscription not found.
-await notificationService.sendNotification(recipientId, title, body);
+await notificationService.sendNotification(subscription, title, body);
 ```
 
 ## Drivers
@@ -57,9 +49,12 @@ There is one driver included in this package. Other drivers are available in sep
 
 ### Memory
 
-This driver is a non-persistent in-memory implementation (suitable for testing purposes). It doesn't have any configuration options, but has an additional operation.
+This driver is a non-persistent in-memory implementation (suitable for testing purposes). Instead of sending notifications, it records them. It doesn't have any configuration options, but has additional operations.
 
 ```ts
-// Clear the subscriptions
+// Get a copy of the sent notifications, as { subscription, title, body } objects
+const notifications = driver.notifications;
+
+// Clear the sent notifications
 driver.clear();
 ```

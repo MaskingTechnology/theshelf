@@ -32,3 +32,11 @@ type WebPushConfiguration = { // Vapid details
     privateKey: string;
 };
 ```
+
+## Subscriptions
+
+The driver does not store subscriptions. Pass the `PushSubscription` that the browser sent to the application on every send:
+
+```ts
+await notificationService.sendNotification(pushSubscription, title, body);
+```

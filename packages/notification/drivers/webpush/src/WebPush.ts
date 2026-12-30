@@ -2,7 +2,7 @@
 import type { PushSubscription } from 'web-push';
 import { sendNotification, setVapidDetails } from 'web-push';
 
-import { NotConnected, SubscriptionNotFound } from '@theshelf/notification';
+import { NotConnected } from '@theshelf/notification';
 import type { Driver } from '@theshelf/notification';
 
 type WebPushConfiguration = { // Vapid details
@@ -11,13 +11,11 @@ type WebPushConfiguration = { // Vapid details
     privateKey: string;
 };
 
-const STATUS_GONE = 410;
-
 export default class WebPush implements Driver
 {
     readonly #configuration: WebPushConfiguration;
-    
-    #subscriptions?: Map<string, PushSubscription>;
+
+    #connected = false;
 
     constructor(configuration: WebPushConfiguration)
     {
@@ -26,15 +24,7 @@ export default class WebPush implements Driver
 
     get name(): string { return WebPush.name; }
 
-    get connected(): boolean
-    {
-        return this.#subscriptions !== undefined;
-    }
-
-    get subscriptions(): Map<string, PushSubscription>
-    {
-        return this.#getSubscriptions();
-    }
+    get connected(): boolean { return this.#connected; }
 
     async connect(): Promise<void>
     {
@@ -43,74 +33,23 @@ export default class WebPush implements Driver
             return;
         }
 
-        this.#subscriptions = new Map();
+        this.#connected = true;
 
         setVapidDetails(this.#configuration.subject, this.#configuration.publicKey, this.#configuration.privateKey);
     }
 
     async disconnect(): Promise<void>
     {
-        this.#subscriptions = undefined;
+        this.#connected = false;
     }
 
-    async subscribe(recipientId: string, subscription: PushSubscription): Promise<void>
+    async sendNotification(subscription: PushSubscription, title: string, body: string): Promise<void>
     {
-        const subscriptions = this.#getSubscriptions();
-
-        subscriptions.set(recipientId, subscription);
-    }
-
-    async unsubscribe(recipientId: string): Promise<void>
-    {
-        const subscriptions = this.#getSubscriptions();
-
-        if (subscriptions.has(recipientId) === false)
-        {
-            throw new SubscriptionNotFound(recipientId);
-        }
-
-        subscriptions.delete(recipientId);
-    }
-
-    async sendNotification(recipientId: string, title: string, body: string): Promise<void>
-    {
-        try
-        {
-            const subscription = this.#getSubscription(recipientId);
-
-            await sendNotification(subscription, JSON.stringify({ title, body }));
-        }
-        catch (error)
-        {
-            if (error instanceof Error && 'statusCode' in error && error.statusCode === STATUS_GONE)
-            {
-                this.#subscriptions?.delete(recipientId);
-            }
-
-            throw error;
-        }
-    }
-
-    #getSubscriptions(): Map<string, PushSubscription>
-    {
-        if (this.#subscriptions === undefined)
+        if (this.#connected === false)
         {
             throw new NotConnected();
         }
 
-        return this.#subscriptions;
-    }
-
-    #getSubscription(recipientId: string): PushSubscription
-    {
-        const subscriptions = this.#getSubscriptions();
-        const subscription = subscriptions.get(recipientId);
-
-        if (subscription === undefined)
-        {
-            throw new SubscriptionNotFound(recipientId);
-        }
-
-        return subscription;
+        await sendNotification(subscription, JSON.stringify({ title, body }));
     }
 }

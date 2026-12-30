@@ -3,11 +3,8 @@ export interface Driver
 {
     get name(): string;
     get connected(): boolean;
-    get subscriptions(): Map<string, unknown>;
 
     connect(): Promise<void>;
     disconnect(): Promise<void>;
-    subscribe(recipientId: string, subscription: unknown): Promise<void>;
-    unsubscribe(recipientId: string): Promise<void>;
-    sendNotification(recipientId: string, title: string, body: string): Promise<void>;
+    sendNotification(subscription: unknown, title: string, body: string): Promise<void>;
 }

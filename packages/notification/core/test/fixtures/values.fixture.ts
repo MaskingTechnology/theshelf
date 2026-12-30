@@ -1,11 +1,10 @@
 
 export const VALUES =
 {
-    RECIPIENTS:
+    SUBSCRIPTION:
     {
-        FIRST: 'first',
-        SECOND: 'second',
-        UNKNOWN: 'unknown'
+        endpoint: 'https://push.example.com/subscription',
+        keys: { p256dh: 'p256dh', auth: 'auth' }
     },
 
     NOTIFICATION:
