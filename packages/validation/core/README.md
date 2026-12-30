@@ -25,7 +25,7 @@ const validator = new Validator(driver);
 ## Operations
 
 ```ts
-import { ValidationSchema, ValidationResult } from '@theshelf/validation';
+import type { ValidationSchema, ValidationResult } from '@theshelf/validation';
 
 type Person = {
     name: string,
@@ -60,17 +60,23 @@ const schema: ValidationSchema<CustomType> = {
 }
 ```
 
-**Note** that a custom validation error `message` can optionally be set per field.
+The schema needs an entry for every property of the type, optional ones included. Each entry holds one type key and these optional properties:
+
+* `required?: boolean` - a field is optional unless `required` is `true`. An optional field may be left out or be `undefined`, but `null` is invalid.
+* `message?: string` - the message for an invalid field, `'Invalid field'` by default.
+
+Data with a key that is not in the schema is invalid, with the default message under that key.
 
 The following types are supported:
 
 * **STRING**
   * `minLength?: number`
   * `maxLength?: number`
-  * `pattern?: string`
+  * `pattern?: string`, a regular expression that is not anchored; add `^` and `$` to match the whole string
 * **NUMBER**
   * `minValue?: number`
   * `maxValue?: number`
+  * the value must be a number; numeric strings are invalid
 * **ARRAY**
   * `minLength?: number`
   * `maxLength?: number`
@@ -80,27 +86,35 @@ The following types are supported:
   * (no additional properties)
 * **DATE**
   * (no additional properties)
+  * the value must be a `Date` instance; use `DATE_STRING` or `DATE_TIME_STRING` for strings
 * **DATE_STRING**
   * (no additional properties)
+  * an ISO 8601 date in the `YYYY-MM-DD` format, such as `2026-01-01`
 * **DATE_TIME_STRING**
   * (no additional properties)
   * an ISO 8601 date-time with seconds and a `Z` or `±HH:MM` offset, such as `2026-01-01T10:00:00Z` or `2026-01-01T10:00:00.123+01:00`; fractional seconds are optional, a value without seconds or without an offset is invalid
 * **TIME_STRING**
   * (no additional properties)
+  * a time in the `HH:mm` or `HH:mm:ss` format with optional fractional seconds, such as `10:00` or `10:00:00.123`, without an offset
 * **UUID**
   * (no additional properties)
+  * a UUID string, such as `550e8400-e29b-41d4-a716-446655440000`
 * **EMAIL**
   * (no additional properties)
+  * an email address of at most 320 characters, exported as `MAX_EMAIL_LENGTH`
 * **URL**
   * (no additional properties)
+  * the value must be a `URL` instance; use `URL_STRING` for strings
 * **URL_STRING**
   * `protocols?: string[]`, not empty
+  * a URL string of at most 2083 characters, exported as `MAX_URL_LENGTH`
   * without `protocols`, only `http` and `https` URLs are valid, so `javascript:` and `data:` URLs are rejected; any other scheme must be listed in `protocols` explicitly
   * the caller normalises (for example trims) the data before validating it
   * rejected: control characters (tabs and newlines included) anywhere in the string, and `http`, `https`, `ws`, `wss` and `ftp` URLs without `://`
   * protocols are matched case-insensitively; `localhost` and IP addresses are accepted
 * **ENUM**
   * `values: string[]`, not empty
+  * the value must be one of `values`
 
 ## Schema errors
 
@@ -109,7 +123,7 @@ The schema is part of the program, so a mistake in it throws on every `validate`
 * `UnknownValidator` for a field without a supported type key, or an `ARRAY` without an item type.
 * `InvalidSchema` for an invalid `pattern`, an `ENUM` without `values` or with an empty list, and a `URL_STRING` with an empty `protocols` list.
 
-Both extend `ValidationError`. Data never makes `validate` throw: invalid data always gives a validation result.
+Both extend `ValidationError`, and all three errors are exported. Data never makes `validate` throw: invalid data always gives a validation result.
 
 ## Validation result
 
@@ -117,6 +131,8 @@ The validation result has two fields:
 
 * **invalid** - boolean indicating if at least one of the fields is invalid.
 * **messages** - map containing the validation error messages per field.
+
+Each invalid top-level field has one message: the field's `message`, or `'Invalid field'`. An invalid item of an `ARRAY` is reported under the array field.
 
 Data that is not an object, such as `null`, an array or a string, is invalid as a whole. Its message is reported under the `DATA_FIELD` key instead of under a field.
 
