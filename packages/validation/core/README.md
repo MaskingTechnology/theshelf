@@ -98,10 +98,11 @@ The following types are supported:
   * a time in the `HH:mm` or `HH:mm:ss` format with optional fractional seconds, such as `10:00` or `10:00:00.123`, without an offset
 * **UUID**
   * (no additional properties)
-  * a UUID string, such as `550e8400-e29b-41d4-a716-446655440000`
+  * an RFC 9562 UUID of version 1 to 8, or the nil or max UUID, such as `550e8400-e29b-41d4-a716-446655440000`; other variants, such as legacy Microsoft GUIDs, are invalid
 * **EMAIL**
   * (no additional properties)
   * an email address of at most 320 characters, exported as `MAX_EMAIL_LENGTH`
+  * ASCII only: the local part holds letters, digits and `_'+-`, separated by single dots, and the domain needs a top-level domain of at least two letters; internationalised addresses (encode the domain as punycode first), quoted local parts, IP address domains and `localhost` are invalid
 * **URL**
   * (no additional properties)
   * the value must be a `URL` instance; use `URL_STRING` for strings
