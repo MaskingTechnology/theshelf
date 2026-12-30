@@ -20,6 +20,7 @@ const WITH_HOST_SLASHES = /^(?!\s*(?:https?|wss?|ftp):(?!\/\/))/i;
 export default class Zod implements Driver
 {
     readonly #validators = new Map<string, ValidatorFunction>();
+    readonly #schemaValidators = new WeakMap<object, z.ZodObject>();
 
     constructor()
     {
@@ -42,7 +43,7 @@ export default class Zod implements Driver
 
     validate<T>(data: T, schema: ValidationSchema<T>): ValidationResult
     {
-        const validator = this.#buildValidator(schema);
+        const validator = this.#getValidator(schema);
 
         const result = validator.safeParse(data);
 
@@ -58,20 +59,32 @@ export default class Zod implements Driver
         return new ValidationResult(false);
     }
 
+    #getValidator<T>(schema: ValidationSchema<T>)
+    {
+        const cachedValidator = this.#schemaValidators.get(schema);
+
+        if (cachedValidator !== undefined) return cachedValidator;
+
+        const validator = this.#buildValidator(schema);
+
+        this.#schemaValidators.set(schema, validator);
+
+        return validator;
+    }
+
     #buildValidator<T>(schema: ValidationSchema<T>)
     {
-        return Object.entries(schema)
-            .reduce((partialSchema, [key, value]) =>
-            {
-                const validation = value as Validation;
-                const required = validation.required === true;
+        const shape = Object.fromEntries(Object.entries(schema).map(([key, value]) =>
+        {
+            const validation = value as Validation;
+            const required = validation.required === true;
 
-                const fieldValidator = this.#getFieldValidator(validation, required, key);
+            const fieldValidator = this.#getFieldValidator(validation, required, key);
 
-                return partialSchema.extend({ [key]: fieldValidator });
+            return [key, fieldValidator];
+        }));
 
-            }, z.object({})
-            ).strict();
+        return z.object(shape).strict();
     }
 
     #getFieldValidator(validation: Validation, required: boolean, field: string)

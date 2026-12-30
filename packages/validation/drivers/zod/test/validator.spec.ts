@@ -794,6 +794,23 @@ describe('Validator', () =>
         });
     });
 
+    describe('Schema reuse', () =>
+    {
+        it('should not rebuild the validator for the same schema object', () =>
+        {
+            const schema = { ...VALIDATION_SCHEMES.NUMBER };
+            const input = { number: VALUES.NUMBERS.VALID };
+            const firstResult = validator.validate(input, schema);
+
+            schema.number = VALIDATION_SCHEMES.BOOLEAN.boolean;
+
+            const secondResult = validator.validate(input, schema);
+
+            expect(firstResult.invalid).toBe(false);
+            expect(secondResult.invalid).toBe(false);
+        });
+    });
+
     describe('Mixed schema', () =>
     {
         it('should accept valid values', () =>
