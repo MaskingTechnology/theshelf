@@ -76,7 +76,6 @@ export default class Zod implements Driver
 
     #buildValidator<T>(schema: ValidationSchema<T>): SchemaValidator
     {
-        // The messages are kept with the checks, so that changing a schema after its first use has no effect on either.
         const messages = new Map<string, string>();
 
         const shape = Object.fromEntries(Object.entries(schema).map(([key, value]) =>
