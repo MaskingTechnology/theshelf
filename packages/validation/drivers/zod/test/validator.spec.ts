@@ -457,6 +457,20 @@ describe('Validator', () =>
             performInvalidResultCheck(input, VALIDATION_SCHEMES.URL_STRING_WEBSOCKET, VALUES.MESSAGES.INVALID_URL_STRING);
         });
 
+        it('should reject a file url without slashes when its protocol is configured', () =>
+        {
+            const input = { url: VALUES.URLS.FILE_WITHOUT_SLASHES };
+
+            performInvalidResultCheck(input, VALIDATION_SCHEMES.URL_STRING_FILE, VALUES.MESSAGES.INVALID_URL_STRING);
+        });
+
+        it('should accept a file url with one slash when its protocol is configured', () =>
+        {
+            const input = { url: VALUES.URLS.FILE_WITH_ONE_SLASH };
+
+            performValidResultCheck(input, VALIDATION_SCHEMES.URL_STRING_FILE);
+        });
+
         it('should accept a custom protocol url without slashes when it is configured', () =>
         {
             const input = { url: VALUES.URLS.MAILTO };

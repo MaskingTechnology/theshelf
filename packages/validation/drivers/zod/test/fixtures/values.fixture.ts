@@ -147,6 +147,8 @@ export const VALUES =
         WITH_SOFT_HYPHEN_IN_HOST: 'https://exa\u00ADmple.com',
         UPPERCASE_PROTOCOL: 'HTTPS://example.com',
         WEBSOCKET_WITHOUT_SLASHES: 'ws:example.com',
+        FILE_WITHOUT_SLASHES: 'file:etc/passwd',
+        FILE_WITH_ONE_SLASH: 'file:/etc/passwd',
         MAILTO: 'mailto:someone@example.com',
         FTP: 'ftp://example.com/folder/file.ext',
         WITHOUT_PROTOCOL: 'example.com/folder/file.ext',

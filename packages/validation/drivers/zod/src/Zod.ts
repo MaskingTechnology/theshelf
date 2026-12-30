@@ -12,6 +12,7 @@ type ValidatorFunction = (constraints: GenericConstraints, required: boolean, fi
 const DEFAULT_URL_PROTOCOL = /^https?$/;
 const WITHOUT_CONTROL_CHARACTERS = /^[^\p{Cc}\p{Cf}\p{Zl}\p{Zp}]*$/u;
 const WITH_HOST_SLASHES = /^(?!\s*(?:https?|wss?|ftp):(?!\/\/))/i;
+const WITH_ABSOLUTE_FILE_PATH = /^(?!\s*file:(?!\/))/i;
 
 // Zod is so type heavy that we've chosen for inferred types to be used.
 // This is a trade-off between readability and verbosity.
@@ -226,10 +227,12 @@ export default class Zod implements Driver
         const protocol = this.#createProtocolPattern(constraints.protocols, field);
 
         // The URL check passes a trimmed and stripped value on to later checks, and the URL parser
-        // silently repairs a missing // for these schemes, so the raw string is checked before it.
+        // silently repairs a missing // for http, https, ws, wss and ftp, and turns a relative file path into an
+        // absolute one, so the raw string is checked before it. A file URL only needs one slash (RFC 8089).
         const validation = z.string()
             .regex(WITHOUT_CONTROL_CHARACTERS)
             .regex(WITH_HOST_SLASHES)
+            .regex(WITH_ABSOLUTE_FILE_PATH)
             .check(z.url({ protocol }))
             .max(MAX_URL_LENGTH);
 

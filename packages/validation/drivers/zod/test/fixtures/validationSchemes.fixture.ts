@@ -138,6 +138,16 @@ export const VALIDATION_SCHEMES =
         }
     },
 
+    URL_STRING_FILE: {
+        url: {
+            message: VALUES.MESSAGES.INVALID_URL_STRING,
+            required: true,
+            URL_STRING: {
+                protocols: ['file']
+            }
+        }
+    },
+
     URL_STRING_MAILTO: {
         url: {
             message: VALUES.MESSAGES.INVALID_URL_STRING,

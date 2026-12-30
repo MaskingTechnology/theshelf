@@ -110,7 +110,7 @@ The following types are supported:
   * a URL string of at most 2083 characters, exported as `MAX_URL_LENGTH`
   * without `protocols`, only `http` and `https` URLs are valid, so `javascript:` and `data:` URLs are rejected; any other scheme must be listed in `protocols` explicitly
   * the caller normalises (for example trims) the data before validating it
-  * rejected: control characters (tabs and newlines included), format characters (such as soft hyphens, zero-width characters and bidi marks) and the line and paragraph separators anywhere in the string, and `http`, `https`, `ws`, `wss` and `ftp` URLs without `://`
+  * rejected: control characters (tabs and newlines included), format characters (such as soft hyphens, zero-width characters and bidi marks) and the line and paragraph separators anywhere in the string, and `http`, `https`, `ws`, `wss` and `ftp` URLs without `://`, and `file` URLs without at least `file:/`
   * protocols are matched case-insensitively; `localhost` and IP addresses are accepted
 * **ENUM**
   * `values: string[]`, not empty
