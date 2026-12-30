@@ -7,7 +7,7 @@ import type { Driver, ValidationProperties, Validation, ValidationSchema, Valida
 
 type GenericConstraints = ValidationTypes[ValidationType] & ValidationProperties;
 type Constraints<T extends ValidationType> = ValidationTypes[T] & ValidationProperties;
-type ValidatorFunction = (constraints: GenericConstraints, required: boolean, field: string) => z.ZodTypeAny;
+type ValidatorFunction = (constraints: GenericConstraints, required: boolean, field: string) => z.ZodType;
 
 const DEFAULT_URL_PROTOCOL = /^https?$/;
 const WITHOUT_CONTROL_CHARACTERS = /^[^\p{Cc}\p{Cf}\p{Zl}\p{Zp}]*$/u;
@@ -203,7 +203,7 @@ export default class Zod implements Driver
         // An array of optional values is rarely intended, so items are always required.
         const itemValidator = this.#getFieldValidator(constraints, true, field);
 
-        let validation: z.ZodArray<z.ZodTypeAny> = z.array(itemValidator);
+        let validation: z.ZodArray<z.ZodType> = z.array(itemValidator);
 
         if (constraints.minLength !== undefined)
         {
