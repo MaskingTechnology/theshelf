@@ -554,6 +554,27 @@ describe('Validator', () =>
 
             performInvalidResultCheck(input, VALIDATION_SCHEMES.URL_STRING_HTTPS_FTP, VALUES.MESSAGES.INVALID_URL_STRING);
         });
+
+        it('should reject an url with a C1 control character', () =>
+        {
+            const input = { url: VALUES.URLS.WITH_C1_CONTROL_CHARACTER };
+
+            performInvalidResultCheck(input, VALIDATION_SCHEMES.URL_STRING_NO_PROTOCOL, VALUES.MESSAGES.INVALID_URL_STRING);
+        });
+
+        it('should reject an url with a line separator', () =>
+        {
+            const input = { url: VALUES.URLS.WITH_LINE_SEPARATOR };
+
+            performInvalidResultCheck(input, VALIDATION_SCHEMES.URL_STRING_NO_PROTOCOL, VALUES.MESSAGES.INVALID_URL_STRING);
+        });
+
+        it('should reject an url with a format character in the host', () =>
+        {
+            const input = { url: VALUES.URLS.WITH_SOFT_HYPHEN_IN_HOST };
+
+            performInvalidResultCheck(input, VALIDATION_SCHEMES.URL_STRING_NO_PROTOCOL, VALUES.MESSAGES.INVALID_URL_STRING);
+        });
     });
 
     describe('Enum values', () =>

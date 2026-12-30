@@ -10,7 +10,7 @@ type Constraints<T extends ValidationType> = ValidationTypes[T] & ValidationProp
 type ValidatorFunction = (constraints: GenericConstraints, required: boolean, field: string) => z.ZodTypeAny;
 
 const DEFAULT_URL_PROTOCOL = /^https?$/;
-const WITHOUT_CONTROL_CHARACTERS = /^[ -~\u0080-\u{10FFFF}]*$/u;
+const WITHOUT_CONTROL_CHARACTERS = /^[^\p{Cc}\p{Cf}\p{Zl}\p{Zp}]*$/u;
 const WITH_HOST_SLASHES = /^(?!\s*(?:https?|wss?|ftp):(?!\/\/))/i;
 
 // Zod is so type heavy that we've chosen for inferred types to be used.
