@@ -1,5 +1,6 @@
 
-const FieldTypes = {
+export const FieldTypes =
+{
     STRING: 'STRING',
     NUMBER: 'NUMBER',
     BOOLEAN: 'BOOLEAN',
@@ -15,10 +16,8 @@ const FieldTypes = {
     ENUM: 'ENUM'
 } as const;
 
-const MAX_EMAIL_LENGTH = 320;
-const MAX_URL_LENGTH = 2083;
+export const MAX_EMAIL_LENGTH = 320;
+export const MAX_URL_LENGTH = 2083;
 
-const DATA_FIELD = '$data';
-const INVALID_DATA_MESSAGE = 'Data must be an object';
-
-export { FieldTypes, MAX_EMAIL_LENGTH, MAX_URL_LENGTH, DATA_FIELD, INVALID_DATA_MESSAGE };
+export const DATA_FIELD = '$data';
+export const INVALID_DATA_MESSAGE = 'Data must be an object';
