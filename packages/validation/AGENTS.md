@@ -19,6 +19,7 @@ Adding a field type touches: `FieldTypes`, a `*Constraints` type, `ValidationTyp
 
 - `Validator` logs the schema, never the data.
 - `URL_STRING` without `protocols` accepts only `http` and `https`, which keeps `javascript:` and `data:` URLs out. Keep that default.
+- `URL_STRING` rejects control, format and separator characters (`\p{Cc}`, `\p{Cf}`, `\p{Zl}`, `\p{Zp}`), because the URL parser silently drops some of them, such as a soft hyphen in a host (`exa\u00ADmple.com` becomes `example.com`). The accepted cost: emoji ZWJ sequences, and hosts that need ZWJ or ZWNJ and aren't encoded as punycode, are invalid. Keep the categories.
 
 ## Tests
 
