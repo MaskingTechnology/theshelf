@@ -2,7 +2,7 @@
 import type { ValidationSchema } from '../../src/index.js';
 import { InvalidSchema, ValidationResult } from '../../src/index.js';
 
-type Person = {
+export type Person = {
     name: string;
 };
 
@@ -17,9 +17,13 @@ const SCHEMA: ValidationSchema<Person> =
     }
 };
 
+const UNKNOWN_DATA: unknown = { name: 'secret-name' };
+
 export const VALUES =
 {
     DATA: { name: 'secret-name' } as Person,
+
+    UNKNOWN_DATA,
 
     SCHEMA,
 

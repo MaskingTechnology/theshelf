@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import { LogLevels } from '@theshelf/logging';
 
+import type { Person } from './fixtures/index.js';
 import { driver, failingValidator, logDriver, SEEDS, validator, VALUES } from './fixtures/index.js';
 
 beforeEach(() =>
@@ -20,6 +21,14 @@ describe('Validator', () =>
 
             expect(result).toBe(VALUES.RESULT);
             expect(driver.calls).toEqual([{ data: VALUES.DATA, schema: VALUES.SCHEMA }]);
+        });
+
+        it('should take unknown data with a typed schema', () =>
+        {
+            const result = validator.validate<Person>(VALUES.UNKNOWN_DATA, VALUES.SCHEMA);
+
+            expect(result).toBe(VALUES.RESULT);
+            expect(driver.calls).toEqual([{ data: VALUES.UNKNOWN_DATA, schema: VALUES.SCHEMA }]);
         });
 
         it('should rethrow driver errors', () =>

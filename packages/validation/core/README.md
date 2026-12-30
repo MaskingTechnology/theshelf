@@ -33,10 +33,8 @@ type Person = {
     age: number
 }
 
-const data = {
-    name: 'John Doe',
-    age: 42
-};
+// Data from outside the application, such as a request body
+const data: unknown = JSON.parse('{ "name": "John Doe", "age": 42 }');
 
 const schema: ValidationSchema<Person> = {
     name: { message: 'Invalid name', required: true, STRING: { minLength: 4, maxLength: 40 } },
@@ -47,6 +45,8 @@ const schema: ValidationSchema<Person> = {
 // Validate data
 const result: ValidationResult = validator.validate<Person>(data, schema);
 ```
+
+The data is `unknown`, so untrusted input needs no cast before validation. The type argument, or the type of the schema, decides which fields the schema must have. The result does not narrow the data: after a valid result, it is up to the caller to treat the data as a `Person`.
 
 ## Validation schema
 

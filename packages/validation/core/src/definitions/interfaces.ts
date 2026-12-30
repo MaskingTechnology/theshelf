@@ -6,5 +6,5 @@ export interface Driver
 {
     get name(): string;
 
-    validate<T>(data: T, schema: ValidationSchema<T>): ValidationResult;
+    validate<T>(data: unknown, schema: ValidationSchema<T>): ValidationResult;
 }

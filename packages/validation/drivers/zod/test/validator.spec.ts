@@ -746,7 +746,7 @@ describe('Validator', () =>
         {
             const input = { string: VALUES.STRINGS.VALID, age: VALUES.NUMBERS.VALID, length: VALUES.NUMBERS.VALID };
 
-            const result = validator.validate<unknown>(input, VALIDATION_SCHEMES.STRING);
+            const result = validator.validate(input, VALIDATION_SCHEMES.STRING);
             const messages = result.messages;
             const messageAge = messages.get('age');
             const messageLength = messages.get('length');

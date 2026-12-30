@@ -21,7 +21,7 @@ export class ResultDriverMock implements Driver
 
     get calls(): Call[] { return this.#calls; }
 
-    validate<T>(data: T, schema: ValidationSchema<T>): ValidationResult
+    validate<T>(data: unknown, schema: ValidationSchema<T>): ValidationResult
     {
         this.#calls.push({ data, schema });
 

@@ -40,7 +40,7 @@ export default class Zod implements Driver
 
     get name(): string { return Zod.name; }
 
-    validate<T>(data: T, schema: ValidationSchema<T>): ValidationResult
+    validate<T>(data: unknown, schema: ValidationSchema<T>): ValidationResult
     {
         const validator = this.#getValidator(schema);
 
