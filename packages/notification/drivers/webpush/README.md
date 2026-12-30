@@ -26,12 +26,15 @@ const notificationService = new NotificationService(driver);
 ## Configuration
 
 ```ts
-type WebPushConfiguration = { // Vapid details
-    subject: string;
+type WebPushConfiguration = {
+    subject: string; // VAPID details
     publicKey: string;
     privateKey: string;
+    timeout?: number; // Socket timeout in milliseconds, defaults to 10000
 };
 ```
+
+A send rejects when the push service stays silent for longer than `timeout`, so a stalled push service cannot keep it pending forever.
 
 ## Subscriptions
 

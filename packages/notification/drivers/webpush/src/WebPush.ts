@@ -9,7 +9,10 @@ type WebPushConfiguration = { // Vapid details
     subject: string;
     publicKey: string;
     privateKey: string;
+    timeout?: number; // Milliseconds
 };
+
+const DEFAULT_TIMEOUT = 10_000;
 
 export default class WebPush implements Driver
 {
@@ -50,6 +53,8 @@ export default class WebPush implements Driver
             throw new NotConnected();
         }
 
-        await sendNotification(subscription, JSON.stringify({ title, body }));
+        const timeout = this.#configuration.timeout ?? DEFAULT_TIMEOUT;
+
+        await sendNotification(subscription, JSON.stringify({ title, body }), { timeout });
     }
 }
