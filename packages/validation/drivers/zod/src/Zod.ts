@@ -8,11 +8,13 @@ import type { Driver, ValidationProperties, Validation, ValidationSchema, Valida
 type GenericConstraints = ValidationTypes[ValidationType] & ValidationProperties;
 type Constraints<T extends ValidationType> = ValidationTypes[T] & ValidationProperties;
 type ValidatorFunction = (constraints: GenericConstraints, required: boolean, field: string) => z.ZodType;
+type SchemaValidator = { validator: z.ZodObject; messages: Map<string, string> };
 
 const DEFAULT_URL_PROTOCOL = /^https?$/;
 const WITHOUT_CONTROL_CHARACTERS = /^[^\p{Cc}\p{Cf}\p{Zl}\p{Zp}]*$/u;
 const WITH_HOST_SLASHES = /^(?!\s*(?:https?|wss?|ftp):(?!\/\/))/i;
 const WITH_ABSOLUTE_FILE_PATH = /^(?!\s*file:(?!\/))/i;
+const DEFAULT_FIELD_MESSAGE = 'Invalid field';
 
 // Zod is so type heavy that we've chosen for inferred types to be used.
 // This is a trade-off between readability and verbosity.
@@ -20,7 +22,7 @@ const WITH_ABSOLUTE_FILE_PATH = /^(?!\s*file:(?!\/))/i;
 export default class Zod implements Driver
 {
     readonly #validators = new Map<ValidationType, ValidatorFunction>();
-    readonly #schemaValidators = new WeakMap<object, z.ZodObject>();
+    readonly #schemaValidators = new WeakMap<object, SchemaValidator>();
 
     constructor()
     {
@@ -43,7 +45,7 @@ export default class Zod implements Driver
 
     validate<T>(data: unknown, schema: ValidationSchema<T>): ValidationResult
     {
-        const validator = this.#getValidator(schema);
+        const { validator, messages: fieldMessages } = this.#getValidator(schema);
 
         const result = validator.safeParse(data);
 
@@ -51,7 +53,7 @@ export default class Zod implements Driver
         {
             const issues = result.error.issues;
 
-            const messages = this.#getMessages(issues, schema);
+            const messages = this.#getMessages(issues, fieldMessages);
 
             return new ValidationResult(true, messages);
         }
@@ -59,7 +61,7 @@ export default class Zod implements Driver
         return new ValidationResult(false);
     }
 
-    #getValidator<T>(schema: ValidationSchema<T>)
+    #getValidator<T>(schema: ValidationSchema<T>): SchemaValidator
     {
         const cachedValidator = this.#schemaValidators.get(schema);
 
@@ -72,8 +74,11 @@ export default class Zod implements Driver
         return validator;
     }
 
-    #buildValidator<T>(schema: ValidationSchema<T>)
+    #buildValidator<T>(schema: ValidationSchema<T>): SchemaValidator
     {
+        // The messages are kept with the checks, so that changing a schema after its first use has no effect on either.
+        const messages = new Map<string, string>();
+
         const shape = Object.fromEntries(Object.entries(schema).map(([key, value]) =>
         {
             const validation = value as Validation;
@@ -81,10 +86,14 @@ export default class Zod implements Driver
 
             const fieldValidator = this.#getFieldValidator(validation, required, key);
 
+            messages.set(key, validation.message ?? DEFAULT_FIELD_MESSAGE);
+
             return [key, fieldValidator];
         }));
 
-        return z.object(shape).strict();
+        const validator = z.object(shape).strict();
+
+        return { validator, messages };
     }
 
     #getFieldValidator(validation: Validation, required: boolean, field: string)
@@ -288,7 +297,7 @@ export default class Zod implements Driver
         return required ? validation : validation.optional();
     }
 
-    #getMessages<T>(issues: $ZodIssue[], schema: ValidationSchema<T>): Map<string, string>
+    #getMessages(issues: $ZodIssue[], fieldMessages: Map<string, string>): Map<string, string>
     {
         const messages = new Map<string, string>();
 
@@ -296,7 +305,7 @@ export default class Zod implements Driver
         {
             if (issue.code === 'unrecognized_keys')
             {
-                this.#mapUnrecognizedKeys(issue, schema, messages);
+                this.#mapUnrecognizedKeys(issue, fieldMessages, messages);
 
                 continue;
             }
@@ -310,7 +319,7 @@ export default class Zod implements Driver
             }
 
             const field = String(issue.path[0]);
-            const message = this.#getMessageByField(field, schema);
+            const message = this.#getMessageByField(field, fieldMessages);
 
             messages.set(field, message);
         }
@@ -318,20 +327,18 @@ export default class Zod implements Driver
         return messages;
     }
 
-    #mapUnrecognizedKeys<T>(issue: $ZodIssueUnrecognizedKeys, schema: ValidationSchema<T>, messages: Map<string, string>): void
+    #mapUnrecognizedKeys(issue: $ZodIssueUnrecognizedKeys, fieldMessages: Map<string, string>, messages: Map<string, string>): void
     {
         for (const key of issue.keys)
         {
-            const message = this.#getMessageByField(key, schema);
+            const message = this.#getMessageByField(key, fieldMessages);
 
             messages.set(key, message);
         }
     }
 
-    #getMessageByField<T>(path: string, schema: ValidationSchema<T>): string
+    #getMessageByField(field: string, fieldMessages: Map<string, string>): string
     {
-        const validation = schema[path as keyof T];
-
-        return validation?.message ?? 'Invalid field';
+        return fieldMessages.get(field) ?? DEFAULT_FIELD_MESSAGE;
     }
 }

@@ -912,6 +912,18 @@ describe('Validator', () =>
             expect(firstResult.invalid).toBe(false);
             expect(secondResult.invalid).toBe(false);
         });
+
+        it('should keep the message of the first validation for the same schema object', () =>
+        {
+            const schema = { string: { ...VALIDATION_SCHEMES.STRING.string } };
+            const input = { string: VALUES.STRINGS.TOO_SHORT };
+
+            validator.validate(input, schema);
+
+            schema.string.message = VALUES.MESSAGES.INVALID_FIELD;
+
+            performInvalidResultCheck(input, schema, VALUES.MESSAGES.INVALID_STRING);
+        });
     });
 
     describe('Mixed schema', () =>
