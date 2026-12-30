@@ -1,6 +1,6 @@
 # Validation
 
-Specifics of the validation concern. Shared conventions are in the root [AGENTS.md](../../AGENTS.md).
+Specifics of the validation concern. Shared conventions are in the root [AGENTS.md](../../AGENTS.md). Read [ARCHITECTURE.md](./ARCHITECTURE.md) before changing the structure, model or flows.
 
 Validation is synchronous and stateless: there is no connection, and invalid input gives a `ValidationResult`, not an exception.
 
