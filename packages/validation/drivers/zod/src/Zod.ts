@@ -105,7 +105,7 @@ export default class Zod implements Driver
 
             if (validator === undefined) continue;
 
-            const constraints = validation[type] as GenericConstraints | undefined;
+            const constraints = validation[type];
 
             // A schema built from configuration can hold a type key whose value is missing.
             if (constraints === undefined) continue;
