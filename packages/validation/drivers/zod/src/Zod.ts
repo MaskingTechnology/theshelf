@@ -288,7 +288,7 @@ export default class Zod implements Driver
         return required ? validation : validation.optional();
     }
 
-    #getMessages<T>(issues: $ZodIssue[], schema: ValidationSchema<T>)
+    #getMessages<T>(issues: $ZodIssue[], schema: ValidationSchema<T>): Map<string, string>
     {
         const messages = new Map<string, string>();
 
@@ -318,7 +318,7 @@ export default class Zod implements Driver
         return messages;
     }
 
-    #mapUnrecognizedKeys<T>(issue: $ZodIssueUnrecognizedKeys, schema: ValidationSchema<T>, messages: Map<string, string>)
+    #mapUnrecognizedKeys<T>(issue: $ZodIssueUnrecognizedKeys, schema: ValidationSchema<T>, messages: Map<string, string>): void
     {
         for (const key of issue.keys)
         {
@@ -328,7 +328,7 @@ export default class Zod implements Driver
         }
     }
 
-    #getMessageByField<T>(path: string, schema: ValidationSchema<T>)
+    #getMessageByField<T>(path: string, schema: ValidationSchema<T>): string
     {
         const validation = schema[path as keyof T];
 
