@@ -33,9 +33,9 @@ export default class WebPush implements Driver
             return;
         }
 
-        this.#connected = true;
-
         setVapidDetails(this.#configuration.subject, this.#configuration.publicKey, this.#configuration.privateKey);
+
+        this.#connected = true;
     }
 
     async disconnect(): Promise<void>

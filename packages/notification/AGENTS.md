@@ -16,6 +16,7 @@ Specifics of the notification concern. Shared conventions are in the root [AGENT
 
 ## Web Push driver (`drivers/webpush/src`)
 
+- `connect` validates the VAPID details through `setVapidDetails` and throws on an invalid subject or key. The driver then stays disconnected, so a retry calls `connect` again.
 - `setVapidDetails` is global to the `web-push` module. With several driver instances, the VAPID configuration of the last `connect` wins.
 - Every failure, including a `410` for an expired subscription, is rethrown as-is, so it is not a `NotificationError`. Removing an expired subscription is up to the application.
 - Use named imports from `web-push`. v4 has no default export, but the v3 types accept one, so a default import compiles and then fails on load.
