@@ -11,5 +11,7 @@ export const VALUES =
     {
         TITLE: 'Hello, world!',
         BODY: 'This is a test notification.'
-    }
+    },
+
+    OPTIONS: { TTL: 60 }
 };

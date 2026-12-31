@@ -24,10 +24,8 @@
   "types": "./dist/index.d.ts",
   "exports": "./dist/index.js",
   "dependencies": {
+    "@types/web-push": "^3.6.4",
     "web-push": "^4.0.0"
-  },
-  "devDependencies": {
-    "@types/web-push": "^3.6.4"
   },
   "peerDependencies": {
     "@theshelf/notification": "^0.6.0"

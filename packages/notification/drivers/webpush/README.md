@@ -25,17 +25,45 @@ const notificationService = new NotificationService(driver);
 
 ## Configuration
 
+The configuration holds the infrastructure that all sends share. Its fields are named after the `RequestOptions` of `web-push`.
+
 ```ts
+import type { WebPushConfiguration } from '@theshelf/notification-driver-webpush';
+
 type WebPushConfiguration = {
-    subject: string; // VAPID details
-    publicKey: string;
-    privateKey: string;
+    vapidDetails: { subject: string; publicKey: string; privateKey: string };
     timeout?: number; // Socket timeout in milliseconds, defaults to 10000
+    proxy?: string | HttpsProxyAgentOptions; // Proxy for the requests to the push service
+    agent?: https.Agent; // Ignored when proxy is set
     allowedHosts?: string[]; // Push service hosts that endpoints may point to
 };
 ```
 
+`connect` checks the VAPID details: the `subject` must be an `https:` or `mailto:` URL and the keys must be valid URL safe base64 keys. Otherwise it throws an `InvalidConfiguration` error (from the core package) with the `web-push` error as `cause`, and the driver stays disconnected. The VAPID details are passed with every send, so several driver instances in one process can each use their own keys.
+
 A send rejects when the push service stays silent for longer than `timeout`, so a stalled push service cannot keep it pending forever.
+
+## Options
+
+The options of a single send. All are optional and named after the `RequestOptions` of `web-push`.
+
+```ts
+import type { WebPushOptions } from '@theshelf/notification-driver-webpush';
+
+type WebPushOptions = {
+    TTL?: number; // Seconds the push service keeps the notification for an offline device, at least 0; defaults to four weeks
+    urgency?: 'very-low' | 'low' | 'normal' | 'high'; // Defaults to normal
+    topic?: string; // Replaces an undelivered notification with the same topic; at most 32 URL safe base64 characters
+};
+
+const options: WebPushOptions = { TTL: 3600, urgency: 'high' };
+
+await notificationService.sendNotification(pushSubscription, title, body, options);
+```
+
+The driver throws an `InvalidOptions` error (from the core package) without making a request when the options are not an object, a value is not valid, or they hold any other key. Infrastructure, VAPID and other `web-push` options are only taken from the configuration, so options that come from a tenant cannot change where or how the request is sent.
+
+Options are given per send, so an application that serves several tenants uses one driver and passes the options of the tenant on every send. All tenants share the configuration, including the VAPID details.
 
 ## Subscriptions
 
@@ -59,7 +87,7 @@ An example list of the common push services:
 
 ```ts
 const driver = new WebPushDriver({
-    subject, publicKey, privateKey,
+    vapidDetails,
     allowedHosts: [
         'fcm.googleapis.com',                // Chrome, Edge and other Chromium browsers
         'updates.push.services.mozilla.com', // Firefox

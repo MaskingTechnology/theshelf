@@ -42,14 +42,21 @@ const connected: boolean = notificationService.connected;
 // The subscription is driver specific (for example a PushSubscription from the browser)
 // A driver that checks it throws InvalidSubscription when it is not valid
 await notificationService.sendNotification(subscription, title, body);
+
+// Send a notification with driver specific options (for example a TTL), see the driver for the allowed options
+// A driver that checks them throws InvalidOptions when they are not valid
+await notificationService.sendNotification(subscription, title, body, options);
 ```
+
+The `options` are passed to the driver unchanged and are never logged. Because they are given per send, an application that serves several tenants can use different options for each of them with one driver.
 
 ## Errors
 
-All errors extend `NotificationError`. A failed send throws one of these:
+All errors extend `NotificationError`. A failed connect throws `InvalidConfiguration` when the driver rejects its configuration, with the original error as `cause`. A failed send throws one of these:
 
 - `NotConnected`: the service is not connected.
 - `InvalidSubscription`: the driver rejected the subscription before sending.
+- `InvalidOptions`: the driver rejected the options before sending.
 - `SubscriptionExpired`: the subscription is no longer valid, because it expired or the user revoked permission or unsubscribed. Delete the stored subscription and stop sending to it; the client has to subscribe again.
 - `NotificationNotSent`: any other failure, such as a rejection by the push service, a timeout or a network error. It may be temporary.
 
@@ -77,10 +84,10 @@ There is one driver included in this package. Other drivers are available in sep
 
 ### Memory
 
-This driver is a non-persistent in-memory implementation (suitable for testing purposes). Instead of sending notifications, it records them. It doesn't have any configuration options, but has additional operations.
+This driver is a non-persistent in-memory implementation (suitable for testing purposes). Instead of sending notifications, it records them, with any options as they were given. It doesn't have any configuration options, but has additional operations.
 
 ```ts
-// Get a copy of the sent notifications, as { subscription, title, body } objects
+// Get a copy of the sent notifications, as { subscription, title, body, options } objects
 const notifications = driver.notifications;
 
 // Clear the sent notifications

@@ -1,8 +1,10 @@
 
-import { WebPushError } from 'web-push';
+import { generateVAPIDKeys, WebPushError } from 'web-push';
 
 const KEYS = { p256dh: 'p256dh', auth: 'auth' };
 const ENDPOINT = 'https://push.example.com/subscription';
+const VAPID_KEYS = generateVAPIDKeys();
+const VAPID_SUBJECT = 'mailto:push@example.com';
 
 export const VALUES =
 {
@@ -46,6 +48,33 @@ export const VALUES =
         UPPERCASE: ['PUSH.Example.com'],
         WILDCARD: ['*.example.com'],
         EMPTY: []
+    },
+
+    VAPID_DETAILS:
+    {
+        VALID: { subject: VAPID_SUBJECT, publicKey: VAPID_KEYS.publicKey, privateKey: VAPID_KEYS.privateKey },
+        INVALID_SUBJECT: { subject: 'http://example.com', publicKey: VAPID_KEYS.publicKey, privateKey: VAPID_KEYS.privateKey },
+        INVALID_PUBLIC_KEY: { subject: VAPID_SUBJECT, publicKey: 'not-a-key', privateKey: VAPID_KEYS.privateKey },
+        INVALID_PRIVATE_KEY: { subject: VAPID_SUBJECT, publicKey: VAPID_KEYS.publicKey, privateKey: 'not-a-key' }
+    },
+
+    OPTIONS:
+    {
+        VALID: { TTL: 60, urgency: 'high', topic: 'new-messages_1' },
+        EMPTY: {},
+        ZERO_TTL: { TTL: 0 },
+        NEGATIVE_TTL: { TTL: -1 },
+        STRING_TTL: { TTL: '60' },
+        INFINITE_TTL: { TTL: Infinity },
+        UNKNOWN_URGENCY: { urgency: 'urgent' },
+        INVALID_TOPIC: { topic: 'new messages' },
+        EMPTY_TOPIC: { topic: '' },
+        LONG_TOPIC: { topic: 'a'.repeat(33) },
+        MAXIMUM_TOPIC: { topic: 'a'.repeat(32) },
+        TIMEOUT: { timeout: 1_000 },
+        VAPID_DETAILS: { vapidDetails: { subject: VAPID_SUBJECT, publicKey: VAPID_KEYS.publicKey, privateKey: VAPID_KEYS.privateKey } },
+        GCM_API_KEY: { gcmAPIKey: 'key' },
+        HEADERS: { headers: { Authorization: 'secret' } }
     },
 
     ERRORS:

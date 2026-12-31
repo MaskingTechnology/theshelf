@@ -1,19 +1,14 @@
 
-import { sendNotification, setVapidDetails } from 'web-push';
+import { sendNotification } from 'web-push';
 
 import { NotConnected } from '@theshelf/notification';
 import type { Driver } from '@theshelf/notification';
 
+import type { WebPushConfiguration } from './definitions/types.js';
 import translateSendError from './utils/translateSendError.js';
+import validateOptions from './utils/validateOptions.js';
 import validateSubscription from './utils/validateSubscription.js';
-
-type WebPushConfiguration = { // Vapid details
-    subject: string;
-    publicKey: string;
-    privateKey: string;
-    timeout?: number; // Milliseconds
-    allowedHosts?: string[]; // An entry '*.example.com' matches any subdomain of example.com
-};
+import validateVapidDetails from './utils/validateVapidDetails.js';
 
 const DEFAULT_TIMEOUT = 10_000;
 
@@ -39,7 +34,7 @@ export default class WebPush implements Driver
             return;
         }
 
-        setVapidDetails(this.#configuration.subject, this.#configuration.publicKey, this.#configuration.privateKey);
+        validateVapidDetails(this.#configuration.vapidDetails);
 
         this.#connected = true;
     }
@@ -49,7 +44,7 @@ export default class WebPush implements Driver
         this.#connected = false;
     }
 
-    async sendNotification(subscription: unknown, title: string, body: string): Promise<void>
+    async sendNotification(subscription: unknown, title: string, body: string, options?: unknown): Promise<void>
     {
         if (this.#connected === false)
         {
@@ -59,12 +54,16 @@ export default class WebPush implements Driver
         // The subscription comes from the browser. Checking it before sending keeps the
         // server from posting to arbitrary hosts, such as internal services.
         validateSubscription(subscription, this.#configuration.allowedHosts);
+        validateOptions(options);
 
+        // The VAPID details are passed per send, because setVapidDetails is global
+        // to the web-push module and would be shared by all driver instances.
+        const { vapidDetails, proxy, agent } = this.#configuration;
         const timeout = this.#configuration.timeout ?? DEFAULT_TIMEOUT;
 
         try
         {
-            await sendNotification(subscription, JSON.stringify({ title, body }), { timeout });
+            await sendNotification(subscription, JSON.stringify({ title, body }), { ...options, vapidDetails, timeout, proxy, agent });
         }
         catch (error)
         {

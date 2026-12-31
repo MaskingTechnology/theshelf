@@ -6,6 +6,7 @@ type Notification = {
     subscription: unknown;
     title: string;
     body: string;
+    options: unknown;
 };
 
 export default class Memory implements Driver
@@ -30,14 +31,14 @@ export default class Memory implements Driver
         this.#connected = false;
     }
 
-    async sendNotification(subscription: unknown, title: string, body: string): Promise<void>
+    async sendNotification(subscription: unknown, title: string, body: string, options?: unknown): Promise<void>
     {
         if (this.#connected === false)
         {
             throw new NotConnected();
         }
 
-        this.#notifications.push({ subscription, title, body });
+        this.#notifications.push({ subscription, title, body, options });
     }
 
     clear(): void

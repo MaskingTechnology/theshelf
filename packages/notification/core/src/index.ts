@@ -1,6 +1,8 @@
 
 export type { Driver } from './definitions/interfaces.js';
 
+export { default as InvalidConfiguration } from './errors/InvalidConfiguration.js';
+export { default as InvalidOptions } from './errors/InvalidOptions.js';
 export { default as InvalidSubscription } from './errors/InvalidSubscription.js';
 export { default as NotConnected } from './errors/NotConnected.js';
 export { default as NotificationError } from './errors/NotificationError.js';

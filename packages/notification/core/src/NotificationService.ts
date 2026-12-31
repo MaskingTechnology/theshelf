@@ -65,7 +65,7 @@ export default class NotificationService
         }
     }
 
-    async sendNotification(subscription: unknown, title: string, body: string): Promise<void>
+    async sendNotification(subscription: unknown, title: string, body: string, options?: unknown): Promise<void>
     {
         this.#logger?.debug('Sending notification');
 
@@ -73,7 +73,7 @@ export default class NotificationService
         {
             this.#validateConnection();
 
-            return await this.#driver.sendNotification(subscription, title, body);
+            return await this.#driver.sendNotification(subscription, title, body, options);
         }
         catch (error)
         {
