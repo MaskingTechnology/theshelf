@@ -73,6 +73,19 @@ The driver does not store subscriptions. Pass the `PushSubscription` that the br
 await notificationService.sendNotification(pushSubscription, title, body);
 ```
 
+## Payload
+
+The driver sends the title and body as the JSON string `{"title":"...","body":"..."}`. The service worker of the application parses it and shows the notification itself:
+
+```js
+self.addEventListener('push', (event) =>
+{
+    const { title, body } = event.data.json();
+
+    event.waitUntil(self.registration.showNotification(title, { body }));
+});
+```
+
 ## Subscription checks
 
 A subscription comes from the browser, so it is outside input. Before every send, the driver checks it and throws an `InvalidSubscription` error (from the core package) without making a request when:
