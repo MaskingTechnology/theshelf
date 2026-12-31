@@ -1,9 +1,9 @@
 
-import { beforeAll, afterAll, beforeEach, describe, expect, it } from 'vitest';
+import { beforeAll, afterAll, beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 
 import { NotConnected } from '../src/index.js';
 
-import { driver, notificationService, unconnectedNotificationService, SEEDS, VALUES } from './fixtures/index.js';
+import { driver, notificationService, unconnectedNotificationService, connectionDriver, connectionNotificationService, SEEDS, VALUES } from './fixtures/index.js';
 
 beforeAll(async () =>
 {
@@ -20,8 +20,56 @@ beforeEach(async () =>
     await SEEDS.empty();
 });
 
+afterEach(() =>
+{
+    vi.restoreAllMocks();
+});
+
 describe('NotificationService', () =>
 {
+    describe('.connect()', () =>
+    {
+        it('should connect the driver', async () =>
+        {
+            await connectionNotificationService.connect();
+
+            expect(connectionNotificationService.connected).toBe(true);
+        });
+
+        it('should do nothing when already connected', async () =>
+        {
+            await connectionNotificationService.connect();
+            const connect = vi.spyOn(connectionDriver, 'connect');
+
+            await connectionNotificationService.connect();
+
+            expect(connect).not.toHaveBeenCalled();
+            expect(connectionNotificationService.connected).toBe(true);
+        });
+    });
+
+    describe('.disconnect()', () =>
+    {
+        it('should disconnect the driver', async () =>
+        {
+            await connectionNotificationService.connect();
+
+            await connectionNotificationService.disconnect();
+
+            expect(connectionNotificationService.connected).toBe(false);
+        });
+
+        it('should do nothing when already disconnected', async () =>
+        {
+            const disconnect = vi.spyOn(connectionDriver, 'disconnect');
+
+            await connectionNotificationService.disconnect();
+
+            expect(disconnect).not.toHaveBeenCalled();
+            expect(connectionNotificationService.connected).toBe(false);
+        });
+    });
+
     describe('availability', () =>
     {
         it('should NOT send notifications without a connection', async () =>
