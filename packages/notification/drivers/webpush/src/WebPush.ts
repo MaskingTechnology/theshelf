@@ -1,15 +1,17 @@
 
-import type { PushSubscription } from 'web-push';
 import { sendNotification, setVapidDetails } from 'web-push';
 
 import { NotConnected } from '@theshelf/notification';
 import type { Driver } from '@theshelf/notification';
+
+import validateSubscription from './utils/validateSubscription.js';
 
 type WebPushConfiguration = { // Vapid details
     subject: string;
     publicKey: string;
     privateKey: string;
     timeout?: number; // Milliseconds
+    allowedHosts?: string[]; // An entry '*.example.com' matches any subdomain of example.com
 };
 
 const DEFAULT_TIMEOUT = 10_000;
@@ -46,12 +48,16 @@ export default class WebPush implements Driver
         this.#connected = false;
     }
 
-    async sendNotification(subscription: PushSubscription, title: string, body: string): Promise<void>
+    async sendNotification(subscription: unknown, title: string, body: string): Promise<void>
     {
         if (this.#connected === false)
         {
             throw new NotConnected();
         }
+
+        // The subscription comes from the browser. Checking it before sending keeps the
+        // server from posting to arbitrary hosts, such as internal services.
+        validateSubscription(subscription, this.#configuration.allowedHosts);
 
         const timeout = this.#configuration.timeout ?? DEFAULT_TIMEOUT;
 

@@ -40,6 +40,7 @@ const connected: boolean = notificationService.connected;
 
 // Send a notification to a subscription
 // The subscription is driver specific (for example a PushSubscription from the browser)
+// A driver that checks it throws InvalidSubscription when it is not valid
 await notificationService.sendNotification(subscription, title, body);
 ```
 
