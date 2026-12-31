@@ -1,17 +1,17 @@
 
 import type { Driver } from '../definitions/interfaces.js';
+import type { Notification } from '../definitions/types.js';
 import NotConnected from '../errors/NotConnected.js';
 
-type Notification = {
+type SentNotification = {
     subscription: unknown;
-    title: string;
-    body: string;
+    notification: Notification;
     options: unknown;
 };
 
 export default class Memory implements Driver
 {
-    readonly #notifications: Notification[] = [];
+    readonly #notifications: SentNotification[] = [];
 
     #connected = false;
 
@@ -19,7 +19,7 @@ export default class Memory implements Driver
 
     get connected(): boolean { return this.#connected; }
 
-    get notifications(): Notification[] { return [...this.#notifications]; }
+    get notifications(): SentNotification[] { return [...this.#notifications]; }
 
     async connect(): Promise<void>
     {
@@ -31,14 +31,14 @@ export default class Memory implements Driver
         this.#connected = false;
     }
 
-    async sendNotification(subscription: unknown, title: string, body: string, options?: unknown): Promise<void>
+    async sendNotification(subscription: unknown, notification: Notification, options?: unknown): Promise<void>
     {
         if (this.#connected === false)
         {
             throw new NotConnected();
         }
 
-        this.#notifications.push({ subscription, title, body, options });
+        this.#notifications.push({ subscription, notification, options });
     }
 
     clear(): void

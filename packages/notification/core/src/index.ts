@@ -1,5 +1,6 @@
 
 export type { Driver } from './definitions/interfaces.js';
+export type { Notification } from './definitions/types.js';
 
 export { default as InvalidConfiguration } from './errors/InvalidConfiguration.js';
 export { default as InvalidOptions } from './errors/InvalidOptions.js';

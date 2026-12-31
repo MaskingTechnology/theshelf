@@ -6,6 +6,7 @@ Specifics of the notification concern. Shared conventions are in the root [AGENT
 
 - Drivers are stateless: the application stores subscriptions and passes one to every `sendNotification`. Keeping them in the driver lost them on every restart and did not share them between instances.
 - Subscriptions are `unknown` in the `Driver` interface; each driver narrows the type itself.
+- `sendNotification` takes a `Notification` object (`{ title, body, data? }`, exported as a type from the core) instead of separate arguments, so fields can be added without changing the `Driver` interface again. `data` is `unknown`, must be JSON serializable, and is passed on unchanged and never logged.
 - `sendNotification` takes optional `options`, also `unknown`, that the facade passes on unchanged and never logs. Each driver validates them itself. They are per send, so an application with several tenants can use different options for each with one driver; the driver configuration (infrastructure) is shared.
 
 ## Driver differences
@@ -14,7 +15,8 @@ Specifics of the notification concern. Shared conventions are in the root [AGENT
 |---|---|---|
 | `subscription` argument | Any value, recorded as is | A `PushSubscription`, checked before every send (see below) |
 | `options` argument | Any value, recorded as is | Only `TTL`, `urgency` and `topic`, checked before every send (see below) |
-| `sendNotification` | Appends `{ subscription, title, body, options }` to `notifications` | Sends `{ title, body }` as JSON to the push service |
+| `notification` argument | Recorded as is, including fields other than `title`, `body` and `data` | Only `title`, `body` and `data` are sent; other fields are dropped |
+| `sendNotification` | Appends `{ subscription, notification, options }` to `notifications` | Sends `{ title, body, data }` as JSON to the push service (`data` left out when undefined) |
 
 ## Web Push driver (`drivers/webpush/src`)
 
@@ -32,10 +34,10 @@ Specifics of the notification concern. Shared conventions are in the root [AGENT
 ## Security rules
 
 - The VAPID private key is a secret. Never log the driver configuration.
-- `NotificationService` logs no identifiers when sending. Never log subscriptions (they hold the push endpoint and encryption keys), options, titles or bodies.
+- `NotificationService` logs no identifiers when sending. Never log subscriptions (they hold the push endpoint and encryption keys), options, titles, bodies or data.
 
 ## Tests
 
 The memory driver records what is sent; the tests assert on its `notifications` through the `driver` export of the fixtures.
 
-The web push driver tests only the subscription, options and VAPID checks and the error translation in `src/utils/`, without a network request or a push service. Nothing tests the actual send, or that the options and configuration reach the push service.
+The web push driver tests only the subscription, options and VAPID checks and the error translation in `src/utils/`, without a network request or a push service. Nothing tests the actual send, or that the payload, options and configuration reach the push service.

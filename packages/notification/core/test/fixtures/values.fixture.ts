@@ -7,10 +7,10 @@ export const VALUES =
         keys: { p256dh: 'p256dh', auth: 'auth' }
     },
 
-    NOTIFICATION:
+    NOTIFICATIONS:
     {
-        TITLE: 'Hello, world!',
-        BODY: 'This is a test notification.'
+        BASIC: { title: 'Hello, world!', body: 'This is a test notification.' },
+        WITH_DATA: { title: 'Hello, world!', body: 'This is a test notification.', data: { url: '/messages/1' } }
     },
 
     OPTIONS: { TTL: 60 }

@@ -2,7 +2,7 @@
 import { sendNotification } from 'web-push';
 
 import { NotConnected } from '@theshelf/notification';
-import type { Driver } from '@theshelf/notification';
+import type { Driver, Notification } from '@theshelf/notification';
 
 import type { WebPushConfiguration } from './definitions/types.js';
 import translateSendError from './utils/translateSendError.js';
@@ -44,7 +44,7 @@ export default class WebPush implements Driver
         this.#connected = false;
     }
 
-    async sendNotification(subscription: unknown, title: string, body: string, options?: unknown): Promise<void>
+    async sendNotification(subscription: unknown, notification: Notification, options?: unknown): Promise<void>
     {
         if (this.#connected === false)
         {
@@ -61,9 +61,13 @@ export default class WebPush implements Driver
         const { vapidDetails, proxy, agent } = this.#configuration;
         const timeout = this.#configuration.timeout ?? DEFAULT_TIMEOUT;
 
+        // Only the known fields are sent, so extra properties never end up in the payload.
+        const { title, body, data } = notification;
+        const payload = JSON.stringify({ title, body, data });
+
         try
         {
-            await sendNotification(subscription, JSON.stringify({ title, body }), { ...options, vapidDetails, timeout, proxy, agent });
+            await sendNotification(subscription, payload, { ...options, vapidDetails, timeout, proxy, agent });
         }
         catch (error)
         {

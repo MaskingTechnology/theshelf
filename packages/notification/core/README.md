@@ -41,12 +41,29 @@ const connected: boolean = notificationService.connected;
 // Send a notification to a subscription
 // The subscription is driver specific (for example a PushSubscription from the browser)
 // A driver that checks it throws InvalidSubscription when it is not valid
-await notificationService.sendNotification(subscription, title, body);
+await notificationService.sendNotification(subscription, { title, body });
+
+// Send a notification with data for the client, for example a URL to open on click
+await notificationService.sendNotification(subscription, { title, body, data: { url: '/messages/1' } });
 
 // Send a notification with driver specific options (for example a TTL), see the driver for the allowed options
 // A driver that checks them throws InvalidOptions when they are not valid
-await notificationService.sendNotification(subscription, title, body, options);
+await notificationService.sendNotification(subscription, notification, options);
 ```
+
+A notification is an object, so it can get more fields later without changing the signature.
+
+```ts
+import type { Notification } from '@theshelf/notification';
+
+type Notification = {
+    title: string;
+    body: string;
+    data?: unknown; // Must be JSON serializable
+};
+```
+
+The `data` is passed to the driver unchanged and is never logged, like the title and body.
 
 The `options` are passed to the driver unchanged and are never logged. Because they are given per send, an application that serves several tenants can use different options for each of them with one driver.
 
@@ -67,7 +84,7 @@ import { SubscriptionExpired } from '@theshelf/notification';
 
 try
 {
-    await notificationService.sendNotification(subscription, title, body);
+    await notificationService.sendNotification(subscription, notification);
 }
 catch (error)
 {
@@ -87,7 +104,7 @@ There is one driver included in this package. Other drivers are available in sep
 This driver is a non-persistent in-memory implementation (suitable for testing purposes). Instead of sending notifications, it records them, with any options as they were given. It doesn't have any configuration options, but has additional operations.
 
 ```ts
-// Get a copy of the sent notifications, as { subscription, title, body, options } objects
+// Get a copy of the sent notifications, as { subscription, notification, options } objects
 const notifications = driver.notifications;
 
 // Clear the sent notifications

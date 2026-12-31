@@ -74,29 +74,38 @@ describe('NotificationService', () =>
     {
         it('should NOT send notifications without a connection', async () =>
         {
-            const promise = unconnectedNotificationService.sendNotification(VALUES.SUBSCRIPTION, VALUES.NOTIFICATION.TITLE, VALUES.NOTIFICATION.BODY);
+            const promise = unconnectedNotificationService.sendNotification(VALUES.SUBSCRIPTION, VALUES.NOTIFICATIONS.BASIC);
 
             await expect(promise).rejects.toStrictEqual(new NotConnected());
         });
     });
 
-    describe('.sendNotification(subscription, title, body, options)', () =>
+    describe('.sendNotification(subscription, notification, options)', () =>
     {
         it('should send a notification to the given subscription', async () =>
         {
-            await notificationService.sendNotification(VALUES.SUBSCRIPTION, VALUES.NOTIFICATION.TITLE, VALUES.NOTIFICATION.BODY);
+            await notificationService.sendNotification(VALUES.SUBSCRIPTION, VALUES.NOTIFICATIONS.BASIC);
 
             expect(driver.notifications).toStrictEqual([
-                { subscription: VALUES.SUBSCRIPTION, title: VALUES.NOTIFICATION.TITLE, body: VALUES.NOTIFICATION.BODY, options: undefined }
+                { subscription: VALUES.SUBSCRIPTION, notification: VALUES.NOTIFICATIONS.BASIC, options: undefined }
+            ]);
+        });
+
+        it('should pass the notification data to the driver', async () =>
+        {
+            await notificationService.sendNotification(VALUES.SUBSCRIPTION, VALUES.NOTIFICATIONS.WITH_DATA);
+
+            expect(driver.notifications).toStrictEqual([
+                { subscription: VALUES.SUBSCRIPTION, notification: VALUES.NOTIFICATIONS.WITH_DATA, options: undefined }
             ]);
         });
 
         it('should pass the options to the driver', async () =>
         {
-            await notificationService.sendNotification(VALUES.SUBSCRIPTION, VALUES.NOTIFICATION.TITLE, VALUES.NOTIFICATION.BODY, VALUES.OPTIONS);
+            await notificationService.sendNotification(VALUES.SUBSCRIPTION, VALUES.NOTIFICATIONS.BASIC, VALUES.OPTIONS);
 
             expect(driver.notifications).toStrictEqual([
-                { subscription: VALUES.SUBSCRIPTION, title: VALUES.NOTIFICATION.TITLE, body: VALUES.NOTIFICATION.BODY, options: VALUES.OPTIONS }
+                { subscription: VALUES.SUBSCRIPTION, notification: VALUES.NOTIFICATIONS.BASIC, options: VALUES.OPTIONS }
             ]);
         });
     });

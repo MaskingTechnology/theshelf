@@ -2,6 +2,7 @@
 import type Logger from '@theshelf/logging';
 
 import type { Driver } from './definitions/interfaces.js';
+import type { Notification } from './definitions/types.js';
 import NotConnected from './errors/NotConnected.js';
 
 export default class NotificationService
@@ -65,7 +66,7 @@ export default class NotificationService
         }
     }
 
-    async sendNotification(subscription: unknown, title: string, body: string, options?: unknown): Promise<void>
+    async sendNotification(subscription: unknown, notification: Notification, options?: unknown): Promise<void>
     {
         this.#logger?.debug('Sending notification');
 
@@ -73,7 +74,7 @@ export default class NotificationService
         {
             this.#validateConnection();
 
-            return await this.#driver.sendNotification(subscription, title, body, options);
+            return await this.#driver.sendNotification(subscription, notification, options);
         }
         catch (error)
         {

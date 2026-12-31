@@ -58,7 +58,7 @@ type WebPushOptions = {
 
 const options: WebPushOptions = { TTL: 3600, urgency: 'high' };
 
-await notificationService.sendNotification(pushSubscription, title, body, options);
+await notificationService.sendNotification(pushSubscription, { title, body }, options);
 ```
 
 The driver throws an `InvalidOptions` error (from the core package) without making a request when the options are not an object, a value is not valid, or they hold any other key. Infrastructure, VAPID and other `web-push` options are only taken from the configuration, so options that come from a tenant cannot change where or how the request is sent.
@@ -70,21 +70,40 @@ Options are given per send, so an application that serves several tenants uses o
 The driver does not store subscriptions. Pass the `PushSubscription` that the browser sent to the application on every send:
 
 ```ts
-await notificationService.sendNotification(pushSubscription, title, body);
+await notificationService.sendNotification(pushSubscription, { title, body });
 ```
 
 ## Payload
 
-The driver sends the title and body as the JSON string `{"title":"...","body":"..."}`. The service worker of the application parses it and shows the notification itself:
+The driver sends the title, body and data of the notification as the JSON string `{"title":"...","body":"...","data":...}`. The `data` is left out when it is not given, and must be JSON serializable. Other fields of the notification object are not sent.
+
+```ts
+await notificationService.sendNotification(pushSubscription, { title, body, data: { url: '/messages/1' } });
+```
+
+The service worker of the application parses the payload and shows the notification itself. It can pass the `data` on to the notification, and use it when the user clicks the notification, for example to open a URL:
 
 ```js
 self.addEventListener('push', (event) =>
 {
-    const { title, body } = event.data.json();
+    const { title, body, data } = event.data.json();
 
-    event.waitUntil(self.registration.showNotification(title, { body }));
+    event.waitUntil(self.registration.showNotification(title, { body, data }));
+});
+
+self.addEventListener('notificationclick', (event) =>
+{
+    event.notification.close();
+
+    const url = event.notification.data?.url;
+
+    if (url === undefined) return;
+
+    event.waitUntil(self.clients.openWindow(url));
 });
 ```
+
+Push services limit the size of the payload (about 4 kB after encryption), so keep `data` small, for example an identifier or a URL instead of a whole record.
 
 ## Subscription checks
 
