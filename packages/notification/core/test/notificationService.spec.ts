@@ -1,7 +1,9 @@
 
 import { beforeAll, afterAll, beforeEach, describe, expect, it } from 'vitest';
 
-import { driver, notificationService, SEEDS, VALUES } from './fixtures/index.js';
+import { NotConnected } from '../src/index.js';
+
+import { driver, notificationService, unconnectedNotificationService, SEEDS, VALUES } from './fixtures/index.js';
 
 beforeAll(async () =>
 {
@@ -20,6 +22,16 @@ beforeEach(async () =>
 
 describe('NotificationService', () =>
 {
+    describe('availability', () =>
+    {
+        it('should NOT send notifications without a connection', async () =>
+        {
+            const promise = unconnectedNotificationService.sendNotification(VALUES.SUBSCRIPTION, VALUES.NOTIFICATION.TITLE, VALUES.NOTIFICATION.BODY);
+
+            await expect(promise).rejects.toStrictEqual(new NotConnected());
+        });
+    });
+
     describe('.sendNotification(subscription, title, body, options)', () =>
     {
         it('should send a notification to the given subscription', async () =>
