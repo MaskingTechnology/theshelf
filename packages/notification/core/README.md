@@ -44,6 +44,33 @@ const connected: boolean = notificationService.connected;
 await notificationService.sendNotification(subscription, title, body);
 ```
 
+## Errors
+
+All errors extend `NotificationError`. A failed send throws one of these:
+
+- `NotConnected`: the service is not connected.
+- `InvalidSubscription`: the driver rejected the subscription before sending.
+- `SubscriptionExpired`: the subscription is no longer valid, because it expired or the user revoked permission or unsubscribed. Delete the stored subscription and stop sending to it; the client has to subscribe again.
+- `NotificationNotSent`: any other failure, such as a rejection by the push service, a timeout or a network error. It may be temporary.
+
+`SubscriptionExpired` and `NotificationNotSent` keep the original error of the driver as `cause`.
+
+```ts
+import { SubscriptionExpired } from '@theshelf/notification';
+
+try
+{
+    await notificationService.sendNotification(subscription, title, body);
+}
+catch (error)
+{
+    if (error instanceof SubscriptionExpired)
+    {
+        // Delete the stored subscription
+    }
+}
+```
+
 ## Drivers
 
 There is one driver included in this package. Other drivers are available in separate packages.

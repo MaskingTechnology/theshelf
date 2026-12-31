@@ -1,5 +1,8 @@
 
+import { WebPushError } from 'web-push';
+
 const KEYS = { p256dh: 'p256dh', auth: 'auth' };
+const ENDPOINT = 'https://push.example.com/subscription';
 
 export const VALUES =
 {
@@ -43,5 +46,13 @@ export const VALUES =
         UPPERCASE: ['PUSH.Example.com'],
         WILDCARD: ['*.example.com'],
         EMPTY: []
+    },
+
+    ERRORS:
+    {
+        NOT_FOUND: new WebPushError('Received unexpected response code', 404, {}, '', ENDPOINT),
+        GONE: new WebPushError('Received unexpected response code', 410, {}, '', ENDPOINT),
+        SERVER_ERROR: new WebPushError('Received unexpected response code', 500, {}, '', ENDPOINT),
+        TIMEOUT: new Error('Socket timeout')
     }
 };

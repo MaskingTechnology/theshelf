@@ -4,6 +4,7 @@ import { sendNotification, setVapidDetails } from 'web-push';
 import { NotConnected } from '@theshelf/notification';
 import type { Driver } from '@theshelf/notification';
 
+import translateSendError from './utils/translateSendError.js';
 import validateSubscription from './utils/validateSubscription.js';
 
 type WebPushConfiguration = { // Vapid details
@@ -61,6 +62,13 @@ export default class WebPush implements Driver
 
         const timeout = this.#configuration.timeout ?? DEFAULT_TIMEOUT;
 
-        await sendNotification(subscription, JSON.stringify({ title, body }), { timeout });
+        try
+        {
+            await sendNotification(subscription, JSON.stringify({ title, body }), { timeout });
+        }
+        catch (error)
+        {
+            throw translateSendError(error);
+        }
     }
 }

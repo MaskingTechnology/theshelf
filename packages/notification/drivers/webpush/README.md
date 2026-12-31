@@ -70,3 +70,10 @@ const driver = new WebPushDriver({
 ```
 
 Check this list against the endpoints that the browsers of your users actually send, as push services can change their hosts.
+
+## Errors
+
+A send that fails after the checks throws an error from the core package, with the `web-push` error as `cause`:
+
+- `SubscriptionExpired` when the push service answers `404 Not Found` or `410 Gone`. Delete the stored subscription.
+- `NotificationNotSent` for any other failure, such as another status code, a timeout or a network error.
