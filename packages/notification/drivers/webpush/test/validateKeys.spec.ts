@@ -20,7 +20,7 @@ describe('validateKeys', () =>
     {
         const validate = (): void => validateKeys(undefined);
 
-        expect(validate).toThrow(new InvalidSubscription('keys are missing'));
+        expect(validate).toThrow(new InvalidSubscription('keys'));
     });
 
     it('should reject keys without p256dh or auth', () =>
@@ -28,8 +28,8 @@ describe('validateKeys', () =>
         const withoutP256dh = (): void => validateKeys(VALUES.KEYS.WITHOUT_P256DH);
         const withoutAuth = (): void => validateKeys(VALUES.KEYS.WITHOUT_AUTH);
 
-        expect(withoutP256dh).toThrow(new InvalidSubscription('keys are missing'));
-        expect(withoutAuth).toThrow(new InvalidSubscription('keys are missing'));
+        expect(withoutP256dh).toThrow(new InvalidSubscription('keys'));
+        expect(withoutAuth).toThrow(new InvalidSubscription('keys'));
     });
 
     it('should reject an empty p256dh or auth', () =>
@@ -37,7 +37,7 @@ describe('validateKeys', () =>
         const emptyP256dh = (): void => validateKeys(VALUES.KEYS.EMPTY_P256DH);
         const emptyAuth = (): void => validateKeys(VALUES.KEYS.EMPTY_AUTH);
 
-        expect(emptyP256dh).toThrow(new InvalidSubscription('keys are missing'));
-        expect(emptyAuth).toThrow(new InvalidSubscription('keys are missing'));
+        expect(emptyP256dh).toThrow(new InvalidSubscription('keys'));
+        expect(emptyAuth).toThrow(new InvalidSubscription('keys'));
     });
 });

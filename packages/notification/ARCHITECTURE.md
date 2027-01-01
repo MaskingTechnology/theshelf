@@ -185,7 +185,7 @@ sequenceDiagram
 
 - **Facade**: throws `NotConnected` before delegating; logs and rethrows every error of the driver unchanged.
 - **`connect`**: `InvalidConfiguration`, with the `web-push` error as `cause`.
-- **Before a send**: `InvalidSubscription` and `InvalidOptions`, with a reason in the message but no endpoint, and `InvalidNotification` with the serialization error as `cause`.
+- **Before a send**: `InvalidSubscription` and `InvalidOptions`, with the failing field or option key in the message but never a value such as the endpoint, and `InvalidNotification` with the serialization error as `cause`.
 - **During a send**: `translateSendError` maps a `WebPushError` with status `404` or `410` to `SubscriptionExpired`, and every other failure to `NotificationNotSent`, both with the original error as `cause`.
 
 ## Testing approach

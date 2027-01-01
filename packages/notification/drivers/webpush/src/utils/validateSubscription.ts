@@ -10,7 +10,7 @@ export default function validateSubscription(subscription: unknown, allowedHosts
 {
     if (typeof subscription !== 'object' || subscription === null)
     {
-        throw new InvalidSubscription('not an object');
+        throw new InvalidSubscription();
     }
 
     const { endpoint, keys } = subscription as Partial<Record<keyof PushSubscription, unknown>>;

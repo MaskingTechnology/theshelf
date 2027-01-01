@@ -11,11 +11,11 @@ export default function validateEndpoint(endpoint: unknown, allowedHosts?: strin
 
     if (url === undefined || url.protocol !== REQUIRED_PROTOCOL)
     {
-        throw new InvalidSubscription('endpoint is not an https URL');
+        throw new InvalidSubscription('endpoint');
     }
 
     if (isAllowedHost(url.hostname, allowedHosts) === false)
     {
-        throw new InvalidSubscription('endpoint host is not allowed');
+        throw new InvalidSubscription('endpoint');
     }
 }

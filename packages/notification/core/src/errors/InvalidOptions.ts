@@ -3,8 +3,8 @@ import NotificationError from './NotificationError.js';
 
 export default class InvalidOptions extends NotificationError
 {
-    constructor(reason?: string)
+    constructor(key?: string)
     {
-        super(reason !== undefined ? `Invalid options: ${reason}` : 'Invalid options');
+        super(key !== undefined ? `Invalid option: ${key}` : 'Invalid options');
     }
 }

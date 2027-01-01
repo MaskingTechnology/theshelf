@@ -3,8 +3,8 @@ import NotificationError from './NotificationError.js';
 
 export default class InvalidSubscription extends NotificationError
 {
-    constructor(reason?: string)
+    constructor(field?: string)
     {
-        super(reason !== undefined ? `Invalid subscription: ${reason}` : 'Invalid subscription');
+        super(field !== undefined ? `Invalid subscription: ${field}` : 'Invalid subscription');
     }
 }

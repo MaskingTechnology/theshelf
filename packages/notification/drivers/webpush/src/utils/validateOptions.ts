@@ -13,7 +13,7 @@ export default function validateOptions(options: unknown): asserts options is We
 
     if (typeof options !== 'object' || options === null)
     {
-        throw new InvalidOptions('not an object');
+        throw new InvalidOptions();
     }
 
     // Infrastructure and VAPID options come from the configuration only, so a
@@ -22,7 +22,7 @@ export default function validateOptions(options: unknown): asserts options is We
     {
         if (ALLOWED_KEYS.includes(key) === false)
         {
-            throw new InvalidOptions(`${key} is not allowed`);
+            throw new InvalidOptions(key);
         }
     }
 
@@ -30,16 +30,16 @@ export default function validateOptions(options: unknown): asserts options is We
 
     if (TTL !== undefined && (typeof TTL !== 'number' || Number.isFinite(TTL) === false || TTL < 0))
     {
-        throw new InvalidOptions('TTL must be a number of at least 0');
+        throw new InvalidOptions('TTL');
     }
 
     if (urgency !== undefined && (typeof urgency !== 'string' || URGENCIES.includes(urgency) === false))
     {
-        throw new InvalidOptions('urgency must be very-low, low, normal or high');
+        throw new InvalidOptions('urgency');
     }
 
     if (topic !== undefined && (typeof topic !== 'string' || TOPIC_PATTERN.test(topic) === false))
     {
-        throw new InvalidOptions('topic must be base64url of at most 32 characters');
+        throw new InvalidOptions('topic');
     }
 }

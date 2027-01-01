@@ -20,21 +20,21 @@ describe('validateEndpoint', () =>
     {
         const validate = (): void => validateEndpoint(undefined);
 
-        expect(validate).toThrow(new InvalidSubscription('endpoint is not an https URL'));
+        expect(validate).toThrow(new InvalidSubscription('endpoint'));
     });
 
     it('should reject an http URL', () =>
     {
         const validate = (): void => validateEndpoint(VALUES.ENDPOINTS.HTTP);
 
-        expect(validate).toThrow(new InvalidSubscription('endpoint is not an https URL'));
+        expect(validate).toThrow(new InvalidSubscription('endpoint'));
     });
 
     it('should reject an unparsable URL', () =>
     {
         const validate = (): void => validateEndpoint(VALUES.ENDPOINTS.UNPARSABLE);
 
-        expect(validate).toThrow(new InvalidSubscription('endpoint is not an https URL'));
+        expect(validate).toThrow(new InvalidSubscription('endpoint'));
     });
 
     it('should accept a host in the allow list', () =>
@@ -48,6 +48,6 @@ describe('validateEndpoint', () =>
     {
         const validate = (): void => validateEndpoint(VALUES.ENDPOINTS.INTERNAL, VALUES.ALLOWED_HOSTS.WILDCARD);
 
-        expect(validate).toThrow(new InvalidSubscription('endpoint host is not allowed'));
+        expect(validate).toThrow(new InvalidSubscription('endpoint'));
     });
 });

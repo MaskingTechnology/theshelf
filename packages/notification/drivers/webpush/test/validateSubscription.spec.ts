@@ -22,29 +22,29 @@ describe('validateSubscription', () =>
         const nothing = (): void => validateSubscription(null);
         const text = (): void => validateSubscription(VALUES.ENDPOINTS.VALID);
 
-        expect(missing).toThrow(new InvalidSubscription('not an object'));
-        expect(nothing).toThrow(new InvalidSubscription('not an object'));
-        expect(text).toThrow(new InvalidSubscription('not an object'));
+        expect(missing).toThrow(new InvalidSubscription());
+        expect(nothing).toThrow(new InvalidSubscription());
+        expect(text).toThrow(new InvalidSubscription());
     });
 
     it('should reject a subscription without an endpoint', () =>
     {
         const validate = (): void => validateSubscription(VALUES.SUBSCRIPTIONS.WITHOUT_ENDPOINT);
 
-        expect(validate).toThrow(new InvalidSubscription('endpoint is not an https URL'));
+        expect(validate).toThrow(new InvalidSubscription('endpoint'));
     });
 
     it('should reject a subscription without keys', () =>
     {
         const validate = (): void => validateSubscription(VALUES.SUBSCRIPTIONS.WITHOUT_KEYS);
 
-        expect(validate).toThrow(new InvalidSubscription('keys are missing'));
+        expect(validate).toThrow(new InvalidSubscription('keys'));
     });
 
     it('should pass the allow list on to the endpoint check', () =>
     {
         const validate = (): void => validateSubscription(VALUES.SUBSCRIPTIONS.VALID, VALUES.ALLOWED_HOSTS.EMPTY);
 
-        expect(validate).toThrow(new InvalidSubscription('endpoint host is not allowed'));
+        expect(validate).toThrow(new InvalidSubscription('endpoint'));
     });
 });
