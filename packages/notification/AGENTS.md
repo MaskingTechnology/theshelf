@@ -5,6 +5,7 @@ Specifics of the notification concern. Shared conventions are in the root [AGENT
 ## Core (`core/src`)
 
 - Drivers are **stateless**: the application stores subscriptions and passes one to every `sendNotification`. Do not add storage or a subscription registry to a driver.
+- A `Notification` field must mean the same on every platform, since every driver maps it to its own format. Web push has no fields of its own, so a field there is only a convention with the application's service worker.
 - `subscription` and `options` are `unknown` in the `Driver` interface. Each driver narrows and checks them itself; keep format-specific checks, such as those for a `PushSubscription`, out of the core.
 
 ## Driver differences
@@ -12,7 +13,7 @@ Specifics of the notification concern. Shared conventions are in the root [AGENT
 | | Memory | Web Push |
 |---|---|---|
 | `subscription` | Any value, recorded as is | Must be a `PushSubscription` with an `https:` endpoint and keys |
-| `notification` | Recorded as is, including extra fields | Sends only `title`, `body` and `data`, as JSON |
+| `notification` | Recorded as is, including extra fields | Sends only `title`, `body`, `targetUrl` and `data`, as JSON |
 | `options` | Any value, recorded as is | Only `TTL`, `urgency` and `topic` |
 | `connect` | Always succeeds | Checks `vapidDetails` first |
 

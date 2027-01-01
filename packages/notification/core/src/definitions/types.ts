@@ -1,6 +1,7 @@
 
-export type Notification = {
-    title: string;
-    body: string;
-    data?: unknown;
+export type Notification<TData = Record<string, unknown>> = {
+    readonly title: string;
+    readonly body: string;
+    readonly targetUrl?: string;
+    readonly data?: TData;
 };

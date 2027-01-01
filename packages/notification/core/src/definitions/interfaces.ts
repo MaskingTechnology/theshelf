@@ -8,5 +8,5 @@ export interface Driver
 
     connect(): Promise<void>;
     disconnect(): Promise<void>;
-    sendNotification(subscription: unknown, notification: Notification, options?: unknown): Promise<void>;
+    sendNotification(subscription: unknown, notification: Notification<unknown>, options?: unknown): Promise<void>;
 }

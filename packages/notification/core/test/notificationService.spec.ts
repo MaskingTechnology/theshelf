@@ -91,6 +91,15 @@ describe('NotificationService', () =>
             ]);
         });
 
+        it('should pass the target url to the driver', async () =>
+        {
+            await notificationService.sendNotification(VALUES.SUBSCRIPTION, VALUES.NOTIFICATIONS.WITH_TARGET_URL);
+
+            expect(driver.notifications).toStrictEqual([
+                { subscription: VALUES.SUBSCRIPTION, notification: VALUES.NOTIFICATIONS.WITH_TARGET_URL, options: undefined }
+            ]);
+        });
+
         it('should pass the notification data to the driver', async () =>
         {
             await notificationService.sendNotification(VALUES.SUBSCRIPTION, VALUES.NOTIFICATIONS.WITH_DATA);

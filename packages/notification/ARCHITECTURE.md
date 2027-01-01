@@ -4,7 +4,7 @@ How the notification concern is built and why. Behaviour, driver differences and
 
 ## Purpose
 
-- Sends a notification (a title, a body and optional data) to one subscription of a client, such as a browser.
+- Sends a notification (a title, a body, an optional target URL and optional data) to one subscription of a client, such as a browser.
 - Translates every failure of a send into an error of the core, so the application can tell an expired subscription from a failed send.
 - Leaves storing subscriptions to the application: the facade and the drivers keep no state besides the connection.
 - Leaves the shape of a subscription and of the send options to the driver; the core passes both on as `unknown`.
@@ -77,7 +77,7 @@ flowchart TB
 | --- | --- | --- |
 | `NotificationService` | `core/src/NotificationService.ts` | Facade: checks the connection, delegates the send and logs without identifiers |
 | `Driver` | `core/src/definitions/interfaces.ts` | Contract: `connect`, `disconnect` and `sendNotification(subscription, notification, options?)` |
-| `Notification` | `core/src/definitions/types.ts` | What is sent: `title`, `body` and optional `data` |
+| `Notification` | `core/src/definitions/types.ts` | What is sent: `title`, `body`, and optional `targetUrl` and `data` |
 | `MemoryDriver` | `core/src/drivers/Memory.ts` | Records every send in `notifications`, for tests |
 | `WebPushDriver` | `drivers/webpush/src/WebPush.ts` | Checks the input, builds the payload and sends it with `web-push` |
 | Checks | `drivers/webpush/src/utils/validate*.ts`, `isAllowedHost.ts` | Check the VAPID details, the subscription and the options |
@@ -93,10 +93,11 @@ flowchart TB
 
 ```mermaid
 classDiagram
-    class Notification {
+    class Notification~TData~ {
         title: string
         body: string
-        data?: unknown
+        targetUrl?: string
+        data?: TData
     }
 
     class WebPushConfiguration {
@@ -130,7 +131,8 @@ classDiagram
 - **Configuration versus options**: the configuration is infrastructure, given once to the driver and shared by all sends. The options belong to a single send and may differ per tenant.
 - **Names from `web-push`**: `WebPushConfiguration`, `VapidDetails` and `WebPushOptions` are picked from its `RequestOptions`, so users of `web-push` recognize them.
 - **`PushSubscription`**: the W3C Push API object that the browser creates; the application stores it as it is. Its `endpoint` is a URL of the push service, and its `keys` (`p256dh`, `auth`) encrypt the payload.
-- **`data`**: must be JSON serializable; the web push driver sends `{ title, body, data }` as the payload and drops other fields of the notification.
+- **`Notification`**: read-only. `TData` (default `Record<string, unknown>`) types `data` for the caller; the `Driver` interface takes `Notification<unknown>`.
+- **`targetUrl` and `data`**: `data` must be JSON serializable. The web push driver sends `{ title, body, targetUrl, data }` as the payload and drops other fields; the service worker of the application gives them meaning.
 
 ## Flows
 
@@ -201,4 +203,5 @@ sequenceDiagram
 - **Subscription checks before every send**: the endpoint comes from a client, and without the checks the server could be made to post to internal hosts.
 - **`404` and `410` both mean expired**: push services differ in which of the two they return, and `web-push` documents both as an invalid subscription.
 - **A notification object instead of separate arguments**: fields can be added later without changing the `Driver` interface.
+- **Only fields that mean the same on every platform**: `targetUrl` maps to web push, FCM and APNs alike. A collapse key overlaps with the `topic` option of web push, "silent" means no sound in browsers but no notification at all on APNs, and actions need categories registered in advance on APNs, so those are left out until a driver needs them.
 - **`@types/web-push` as a regular dependency**: `web-push` v4 ships no types, and the exported types of the driver are built from its `RequestOptions`.

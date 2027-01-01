@@ -66,7 +66,7 @@ export default class NotificationService
         }
     }
 
-    async sendNotification(subscription: unknown, notification: Notification, options?: unknown): Promise<void>
+    async sendNotification<TData = Record<string, unknown>>(subscription: unknown, notification: Notification<TData>, options?: unknown): Promise<void>
     {
         this.#logger?.debug('Sending notification');
 

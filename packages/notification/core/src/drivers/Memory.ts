@@ -5,7 +5,7 @@ import NotConnected from '../errors/NotConnected.js';
 
 type SentNotification = {
     subscription: unknown;
-    notification: Notification;
+    notification: Notification<unknown>;
     options: unknown;
 };
 
@@ -31,7 +31,7 @@ export default class Memory implements Driver
         this.#connected = false;
     }
 
-    async sendNotification(subscription: unknown, notification: Notification, options?: unknown): Promise<void>
+    async sendNotification(subscription: unknown, notification: Notification<unknown>, options?: unknown): Promise<void>
     {
         if (this.#connected === false)
         {

@@ -43,8 +43,11 @@ const connected: boolean = notificationService.connected;
 // A driver that checks it throws InvalidSubscription when it is not valid
 await notificationService.sendNotification(subscription, { title, body });
 
-// Send a notification with data for the client, for example a URL to open on click
-await notificationService.sendNotification(subscription, { title, body, data: { url: '/messages/1' } });
+// Send a notification with a URL to open when the user clicks it
+await notificationService.sendNotification(subscription, { title, body, targetUrl: '/messages/1' });
+
+// Send a notification with data for the client
+await notificationService.sendNotification(subscription, { title, body, data: { messageId: 1 } });
 
 // Send a notification with driver specific options (for example a TTL), see the driver for the allowed options
 // A driver that checks them throws InvalidOptions when they are not valid
@@ -56,14 +59,15 @@ A notification is an object, so it can get more fields later without changing th
 ```ts
 import type { Notification } from '@theshelf/notification';
 
-type Notification = {
-    title: string;
-    body: string;
-    data?: unknown; // Must be JSON serializable
+type Notification<TData = Record<string, unknown>> = {
+    readonly title: string;
+    readonly body: string;
+    readonly targetUrl?: string; // URL to open when the user clicks the notification
+    readonly data?: TData; // Must be JSON serializable
 };
 ```
 
-The `data` is passed to the driver unchanged and is never logged, like the title and body.
+`TData` types the `data` for the caller, for example `Notification<{ messageId: number }>`; the drivers receive it as `unknown`. The notification is passed to the driver unchanged and is never logged.
 
 The `options` are passed to the driver unchanged and are never logged. Because they are given per send, an application that serves several tenants can use different options for each of them with one driver.
 

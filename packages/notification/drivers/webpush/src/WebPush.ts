@@ -44,7 +44,7 @@ export default class WebPush implements Driver
         this.#connected = false;
     }
 
-    async sendNotification(subscription: unknown, notification: Notification, options?: unknown): Promise<void>
+    async sendNotification(subscription: unknown, notification: Notification<unknown>, options?: unknown): Promise<void>
     {
         if (this.#connected === false)
         {
@@ -62,8 +62,8 @@ export default class WebPush implements Driver
         const timeout = this.#configuration.timeout ?? DEFAULT_TIMEOUT;
 
         // Only the known fields are sent, so extra properties never end up in the payload.
-        const { title, body, data } = notification;
-        const payload = JSON.stringify({ title, body, data });
+        const { title, body, targetUrl, data } = notification;
+        const payload = JSON.stringify({ title, body, targetUrl, data });
 
         try
         {

@@ -10,7 +10,8 @@ export const VALUES =
     NOTIFICATIONS:
     {
         BASIC: { title: 'Hello, world!', body: 'This is a test notification.' },
-        WITH_DATA: { title: 'Hello, world!', body: 'This is a test notification.', data: { url: '/messages/1' } }
+        WITH_TARGET_URL: { title: 'Hello, world!', body: 'This is a test notification.', targetUrl: '/messages/1' },
+        WITH_DATA: { title: 'Hello, world!', body: 'This is a test notification.', data: { messageId: 1 } }
     },
 
     OPTIONS: { TTL: 60 }
