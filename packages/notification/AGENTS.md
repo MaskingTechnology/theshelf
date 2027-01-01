@@ -5,7 +5,7 @@ Specifics of the notification concern. Shared conventions are in the root [AGENT
 ## Core (`core/src`)
 
 - Drivers are stateless: the application stores subscriptions and passes one to every `sendNotification`. Keeping them in the driver lost them on every restart and did not share them between instances.
-- Subscriptions are `unknown` in the `Driver` interface; each driver narrows the type itself.
+- Subscriptions are `unknown` in the `Driver` interface; each driver narrows and checks the type itself. The `PushSubscription` checks live in the web push driver, not the core, because a driver for native apps (FCM or APNs device tokens) takes a different kind of subscription.
 - `sendNotification` takes a `Notification` object (`{ title, body, data? }`, exported as a type from the core) instead of separate arguments, so fields can be added without changing the `Driver` interface again. `data` is `unknown`, must be JSON serializable, and is passed on unchanged and never logged.
 - `sendNotification` takes optional `options`, also `unknown`, that the facade passes on unchanged and never logs. Each driver validates them itself. They are per send, so an application with several tenants can use different options for each with one driver; the driver configuration (infrastructure) is shared.
 
@@ -21,6 +21,7 @@ Specifics of the notification concern. Shared conventions are in the root [AGENT
 ## Web Push driver (`drivers/webpush/src`)
 
 - The configuration uses the names of `web-push`'s `RequestOptions`: `vapidDetails`, `timeout`, `proxy` and `agent` (plus the driver's own `allowedHosts`). These are infrastructure, shared by all sends.
+- `vapidDetails` belongs to the configuration, not the per-send options, although `web-push` accepts it per request: this keeps the private key out of options that may come from a tenant, and out of the validation and logging of options. All tenants of one driver share the same VAPID keys; an application that needs keys per tenant creates a driver per tenant.
 - `connect` validates `vapidDetails` with `web-push`'s `getVapidHeaders` and throws the core's `InvalidConfiguration` on an invalid subject or key, with the `web-push` error as `cause` (its message can hold the subject). The driver then stays disconnected, so a retry calls `connect` again.
 - Never call `setVapidDetails`: it is global to the `web-push` module, so with several driver instances the last one would win. Every send passes `vapidDetails` from the configuration instead.
 - Every send validates `options` in `src/utils/validateOptions.ts` (tested directly): only `TTL` (a finite number of at least 0), `urgency` (`very-low`, `low`, `normal`, `high`) and `topic` (1 to 32 base64url characters) are allowed. Any other key, including the infrastructure, VAPID and legacy `web-push` options such as `headers` and `gcmAPIKey`, throws the core's `InvalidOptions` without a request, so options from a tenant cannot change where or how a request is sent. The valid options are merged with the configuration for the send.
