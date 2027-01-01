@@ -5,6 +5,7 @@ import { NotConnected } from '@theshelf/notification';
 import type { Driver, Notification } from '@theshelf/notification';
 
 import type { WebPushConfiguration } from './definitions/types.js';
+import createPayload from './utils/createPayload.js';
 import translateSendError from './utils/translateSendError.js';
 import validateOptions from './utils/validateOptions.js';
 import validateSubscription from './utils/validateSubscription.js';
@@ -56,14 +57,12 @@ export default class WebPush implements Driver
         validateSubscription(subscription, this.#configuration.allowedHosts);
         validateOptions(options);
 
+        const payload = createPayload(notification);
+
         // The VAPID details are passed per send, because setVapidDetails is global
         // to the web-push module and would be shared by all driver instances.
         const { vapidDetails, proxy, agent } = this.#configuration;
         const timeout = this.#configuration.timeout ?? DEFAULT_TIMEOUT;
-
-        // Only the known fields are sent, so extra properties never end up in the payload.
-        const { title, body, targetUrl, data } = notification;
-        const payload = JSON.stringify({ title, body, targetUrl, data });
 
         try
         {

@@ -78,6 +78,7 @@ All errors extend `NotificationError`. A failed connect throws `InvalidConfigura
 - `NotConnected`: the service is not connected.
 - `InvalidSubscription`: the driver rejected the subscription before sending.
 - `InvalidOptions`: the driver rejected the options before sending.
+- `InvalidNotification`: the driver could not turn the notification into its own format, for example because the `data` cannot be serialized. It keeps the original error as `cause`.
 - `SubscriptionExpired`: the subscription is no longer valid, because it expired or the user revoked permission or unsubscribed. Delete the stored subscription and stop sending to it; the client has to subscribe again.
 - `NotificationNotSent`: any other failure, such as a rejection by the push service, a timeout or a network error. It may be temporary.
 

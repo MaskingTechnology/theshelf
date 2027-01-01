@@ -77,6 +77,20 @@ export const VALUES =
         HEADERS: { headers: { Authorization: 'secret' } }
     },
 
+    NOTIFICATIONS:
+    {
+        BASIC: { title: 'Hello', body: 'World' },
+        COMPLETE: { title: 'Hello', body: 'World', targetUrl: '/messages/1', data: { messageId: 1 } },
+        WITH_EXTRA_FIELD: { title: 'Hello', body: 'World', icon: '/icon.png' },
+        WITH_BIGINT_DATA: { title: 'Hello', body: 'World', data: { messageId: 1n } }
+    },
+
+    PAYLOADS:
+    {
+        BASIC: '{"title":"Hello","body":"World"}',
+        COMPLETE: '{"title":"Hello","body":"World","targetUrl":"/messages/1","data":{"messageId":1}}'
+    },
+
     ERRORS:
     {
         NOT_FOUND: new WebPushError('Received unexpected response code', 404, {}, '', ENDPOINT),

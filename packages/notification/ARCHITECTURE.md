@@ -60,7 +60,7 @@ flowchart TB
     subgraph webpush["drivers/webpush"]
         WPD[WebPushDriver]
         T[["WebPushConfiguration<br/>WebPushOptions"]]
-        U["utils<br/>validate*, isAllowedHost,<br/>translateSendError"]
+        U["utils<br/>validate*, isAllowedHost,<br/>createPayload, translateSendError"]
     end
 
     NS --> D
@@ -81,8 +81,9 @@ flowchart TB
 | `MemoryDriver` | `core/src/drivers/Memory.ts` | Records every send in `notifications`, for tests |
 | `WebPushDriver` | `drivers/webpush/src/WebPush.ts` | Checks the input, builds the payload and sends it with `web-push` |
 | Checks | `drivers/webpush/src/utils/validate*.ts`, `isAllowedHost.ts` | Check the VAPID details, the subscription and the options |
+| `createPayload` | `drivers/webpush/src/utils/createPayload.ts` | Turns the known fields of a notification into the JSON payload |
 | `translateSendError` | `drivers/webpush/src/utils/translateSendError.ts` | Turns a failure of `web-push` into a core error |
-| Errors | `core/src/errors/` | `NotificationError` as base; `NotConnected`, `InvalidConfiguration`, `InvalidSubscription`, `InvalidOptions`, `SubscriptionExpired`, `NotificationNotSent` |
+| Errors | `core/src/errors/` | `NotificationError` as base; `NotConnected`, `InvalidConfiguration`, `InvalidSubscription`, `InvalidOptions`, `InvalidNotification`, `SubscriptionExpired`, `NotificationNotSent` |
 
 - **The facade** only checks the connection. It does not look inside the subscription, notification or options.
 - **A driver** narrows and checks the subscription and the options itself, and throws the core's errors.
@@ -149,7 +150,7 @@ sequenceDiagram
     APP->>NS: sendNotification(subscription, notification, options)
     NS->>NS: check connection
     NS->>WPD: sendNotification(...)
-    WPD->>WPD: validateSubscription, validateOptions
+    WPD->>WPD: validateSubscription, validateOptions, createPayload
     WPD->>WP: sendNotification(subscription, payload, options + configuration)
     WP->>PS: POST endpoint (encrypted, VAPID signed)
     PS-->>WP: 2xx, or an error status
@@ -158,7 +159,7 @@ sequenceDiagram
     NS-->>APP: resolves, or logs and rethrows
 ```
 
-- **Checks before the request**: an invalid subscription or option throws `InvalidSubscription` or `InvalidOptions` without any network traffic.
+- **Checks before the request**: an invalid subscription, option or `data` throws `InvalidSubscription`, `InvalidOptions` or `InvalidNotification` without any network traffic.
 - **Merge order**: the options go first and the configuration last, but the checks already reject every key besides `TTL`, `urgency` and `topic`.
 - **Timeout**: every send passes `timeout` (default 10 seconds), a socket idle timeout.
 - **Memory driver**: appends `{ subscription, notification, options }` to `notifications` and never fails once connected.
@@ -177,21 +178,20 @@ sequenceDiagram
 
 ### Checks as internal utilities (`drivers/webpush/src/utils`)
 
-- Every check is a small function that throws a core error, and is tested directly, without a network request.
+- Every check, and `createPayload`, is a small function that throws a core error, and is tested directly, without a network request.
 - `validateSubscription` combines `validateEndpoint` (an `https:` URL, optionally limited by `allowedHosts` through `isAllowedHost`) and `validateKeys`.
 
 ### Error handling
 
 - **Facade**: throws `NotConnected` before delegating; logs and rethrows every error of the driver unchanged.
 - **`connect`**: `InvalidConfiguration`, with the `web-push` error as `cause`.
-- **Before a send**: `InvalidSubscription` and `InvalidOptions`, with a reason in the message but no endpoint.
+- **Before a send**: `InvalidSubscription` and `InvalidOptions`, with a reason in the message but no endpoint, and `InvalidNotification` with the serialization error as `cause`.
 - **During a send**: `translateSendError` maps a `WebPushError` with status `404` or `410` to `SubscriptionExpired`, and every other failure to `NotificationNotSent`, both with the original error as `cause`.
-- **Passes through**: an error of `JSON.stringify` on `data` that cannot be serialized, since the payload is built outside the `try`.
 
 ## Testing approach
 
 - **Core**: the facade is tested against `MemoryDriver`, with separate service instances for the connection tests and for a service that is never connected.
-- **Web push driver**: has its own tests, but only for the functions in `src/utils/`. They prove the checks and the error translation.
+- **Web push driver**: has its own tests, but only for the functions in `src/utils/`. They prove the checks, the payload and the error translation.
 - **Not proven**: that the payload, options and configuration reach a push service, and that a real push service answers as expected. Nothing sends a request.
 
 ## Design decisions

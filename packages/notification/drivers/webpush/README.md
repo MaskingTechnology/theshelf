@@ -75,7 +75,7 @@ await notificationService.sendNotification(pushSubscription, { title, body });
 
 ## Payload
 
-The driver sends the title, body, target URL and data of the notification as the JSON string `{"title":"...","body":"...","targetUrl":"...","data":...}`. The `targetUrl` and `data` are left out when they are not given, and `data` must be JSON serializable. Other fields of the notification object are not sent.
+The driver sends the title, body, target URL and data of the notification as the JSON string `{"title":"...","body":"...","targetUrl":"...","data":...}`. The `targetUrl` and `data` are left out when they are not given. When `data` cannot be serialized (a `BigInt` or a circular structure), the driver throws an `InvalidNotification` error (from the core package) without making a request. Other fields of the notification object are not sent.
 
 ```ts
 await notificationService.sendNotification(pushSubscription, { title, body, targetUrl: '/messages/1', data: { messageId: 1 } });
