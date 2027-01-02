@@ -9,6 +9,6 @@ export default function validateHeaders(headers?: Record<string, string>): void
     }
     catch (error)
     {
-        throw new RequestFailed(undefined, { cause: error });
+        throw new RequestFailed(undefined, error);
     }
 }

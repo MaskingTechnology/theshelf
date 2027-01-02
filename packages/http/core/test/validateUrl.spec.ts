@@ -15,7 +15,7 @@ describe('validateUrl', () =>
 
     it.each(VALUES.URLS_WITH_OTHER_PROTOCOL)('should refuse the protocol of %s', (url) =>
     {
-        expect(() => { validateUrl(url); }).toThrow(new RequestFailed(undefined, { cause: VALUES.PROTOCOL_ERROR }));
+        expect(() => { validateUrl(url); }).toThrow(new RequestFailed(undefined, VALUES.PROTOCOL_ERROR));
     });
 
     it.each([
@@ -23,6 +23,6 @@ describe('validateUrl', () =>
         ['password', VALUES.URL_WITH_PASSWORD]
     ])('should refuse a %s', (_, url) =>
     {
-        expect(() => { validateUrl(url); }).toThrow(new RequestFailed(undefined, { cause: VALUES.CREDENTIALS_ERROR }));
+        expect(() => { validateUrl(url); }).toThrow(new RequestFailed(undefined, VALUES.CREDENTIALS_ERROR));
     });
 });

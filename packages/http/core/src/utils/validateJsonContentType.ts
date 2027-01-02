@@ -10,6 +10,6 @@ export default function validateJsonContentType(contentType: string): void
 
     if (JSON_CONTENT_TYPE_PATTERN.test(type.trim()) === false)
     {
-        throw new RequestFailed(undefined, { cause: new Error(`Content type not allowed for a JSON body: ${contentType}`) });
+        throw new RequestFailed(undefined, new Error(`Content type not allowed for a JSON body: ${contentType}`));
     }
 }

@@ -22,6 +22,6 @@ describe('validateJsonContentType', () =>
     {
         const execute = () => { validateJsonContentType(VALUES.CONTENT_TYPES.XML); };
 
-        expect(execute).toThrow(new RequestFailed(undefined, { cause: VALUES.XML_CONTENT_TYPE_ERROR }));
+        expect(execute).toThrow(new RequestFailed(undefined, VALUES.XML_CONTENT_TYPE_ERROR));
     });
 });

@@ -101,7 +101,7 @@ describe('Fetch', () =>
 
             const promise = fetchDriver.get(VALUES.URL, {});
 
-            await expect(promise).rejects.toStrictEqual(new RequestFailed(code, { cause }));
+            await expect(promise).rejects.toStrictEqual(new RequestFailed(code, cause));
             await expect(promise).rejects.toBeInstanceOf(HttpError);
             await expect(promise).rejects.toMatchObject({ code, message });
             await expect(promise).rejects.toHaveProperty('cause', cause);

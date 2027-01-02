@@ -17,6 +17,6 @@ describe('validateRedirect', () =>
     {
         const execute = () => { validateRedirect(VALUES.INVALID_REDIRECT); };
 
-        expect(execute).toThrow(new RequestFailed(undefined, { cause: VALUES.REDIRECT_ERROR }));
+        expect(execute).toThrow(new RequestFailed(undefined, VALUES.REDIRECT_ERROR));
     });
 });

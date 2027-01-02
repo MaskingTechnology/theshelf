@@ -3,7 +3,7 @@ export default class HttpError extends Error
 {
     constructor(message?: string, cause?: unknown)
     {
-        super(message, options);
+        super(message, { cause } );
 
         this.name = this.constructor.name;
 

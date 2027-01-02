@@ -172,7 +172,7 @@ export default class Http
         }
         catch (error)
         {
-            throw new RequestFailed(undefined, { cause: error });
+            throw new RequestFailed(undefined, error);
         }
     }
 
@@ -187,7 +187,7 @@ export default class Http
         {
             if (signal?.aborted === true)
             {
-                throw new RequestFailed(TIMEOUT_CODE, { cause: error });
+                throw new RequestFailed(TIMEOUT_CODE, error);
             }
 
             throw error;

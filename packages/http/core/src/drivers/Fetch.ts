@@ -68,7 +68,7 @@ export default class Fetch implements Driver
         {
             const code = this.#getErrorCode(error);
 
-            throw new RequestFailed(code, { cause: error });
+            throw new RequestFailed(code, error);
         }
     }
 

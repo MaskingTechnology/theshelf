@@ -11,6 +11,6 @@ export default function validateRedirect(redirect?: RedirectMode): void
 
     if (REDIRECT_MODES.includes(redirect) === false)
     {
-        throw new RequestFailed(undefined, { cause: new Error(`Redirect mode not supported: ${redirect}`) });
+        throw new RequestFailed(undefined, new Error(`Redirect mode not supported: ${redirect}`));
     }
 }
