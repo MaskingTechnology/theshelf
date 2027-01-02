@@ -1,7 +1,7 @@
 
 export default class HttpError extends Error
 {
-    constructor(message?: string, options?: ErrorOptions)
+    constructor(message?: string, cause?: unknown)
     {
         super(message, options);
 
