@@ -42,7 +42,7 @@ const cacheStore = new CacheStore(driver, logger); // the logger is optional
 
 ## Facades
 
-- Every operation has the same shape: log at debug level, delegate inside a `try`, log the error, rethrow it. `CODING_STANDARDS.md` has an example.
+- Every operation has the same shape: log at debug level, delegate inside a `try`, log the error, rethrow it. `CODING_STANDARDS.md` has an example. The exception is `Logger`, which never rethrows a driver failure.
 - The optional logger is scoped with `logger?.for(<facade name>).for(driver.name)`.
 - Log identifiers (key, path, topic, record type), never payloads, credentials or other user data.
 - All facades except `Http`, `Logger` and `Validator` are connectable. Their `connect`/`disconnect` do nothing when already in the target state, and their operations throw the core's `NotConnected` without a connection.
@@ -62,7 +62,7 @@ Run from the root for all packages, or add `-w <path>` (for example `-w packages
 |---|---|
 | `npm run build` | Compile `src/` to `dist/` |
 | `npm run review` | Build and lint, plus the tests in most packages that have them. This is what CI runs |
-| `npm run test` | Tests. Needed next to `review`, which skips them for the `caching` and `logging` cores |
+| `npm run test` | Tests. Needed next to `review`, which skips them for the `caching` core |
 | `npm run test-coverage -w <path>` | Coverage, for one package that has tests |
 
 Packages resolve each other through `dist/`, so rebuild a package before building or testing what depends on it. A root build does this in the right order.
