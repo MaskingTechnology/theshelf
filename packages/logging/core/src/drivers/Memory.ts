@@ -6,7 +6,7 @@ export default class Memory implements Driver
 {
     readonly #logs: Log[] = [];
 
-    get logs(): Log[] { return this.#logs; }
+    get logs() { return [...this.#logs]; }
 
     async log(log: Log): Promise<void>
     {

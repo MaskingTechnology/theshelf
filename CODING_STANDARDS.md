@@ -67,12 +67,16 @@ Give magic numbers and strings a named constant at the top of the file.
 - Use `unknown` for values of an unknown type. Use `any` only where the types of a library leave no choice.
 - Use `undefined` for a missing value. `null` appears only where a library or the language returns it, and is converted at that point.
 - Declare the return type of functions and methods. Leave it to inference only where spelling it out hurts readability, as with the Zod types.
+- Leave out the return type of getters: `get name() { return Fetch.name; }`. An interface still needs it.
+- Do not add `| undefined` to an optional parameter: `headers?: Record<string, string>`.
 
 ## Classes
 
 - Private members use `#name`, not the `private` keyword. Expose state through getters, not public fields.
 - Fields are `readonly` unless they are reassigned. `readonly` fields come first.
 - Members are ordered: fields, constructor, getters and setters, public methods, private methods.
+- Put a getter directly before the setter of the same name.
+- Write a getter that only returns a value on one line: `get logLevel() { return this.#logLevel; }`.
 - Refer to the name of a class with `CacheStore.name`, not `this.constructor.name`. The base error classes are the exception, because there the name must be that of the subclass.
 
 ## Control flow
@@ -129,6 +133,7 @@ async readFile(path: string): Promise<Buffer>
 - The base error of a package ends in `Error` (`CachingError`). The others are named after what went wrong, without that suffix: `NotConnected`, `FileNotFound`, `InvalidTTL`.
 - The base error sets `name` and the stack trace; copy its constructor from another core. A subclass only sets the message.
 - A subclass takes the relevant value, not a finished message: `new FileNotFound(path)`.
+- An error that wraps another one takes it as its last parameter, `cause: unknown`, instead of `ErrorOptions`: `new LogFailed(log, error)`. The base error passes the cause on with `super(message, { cause })`.
 - Messages are short, without a full stop: `Cache store not connected`, `File not found: hello.txt`.
 
 ## Comments
