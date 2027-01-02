@@ -1,28 +1,28 @@
 
 type Identity = {
-    subject: string;
-    name: string | undefined;
-    nickname: string | undefined;
-    picture: string | undefined;
-    email: string | undefined;
-    email_verified: boolean;
+    readonly subject: string;
+    readonly name: string | undefined;
+    readonly nickname: string | undefined;
+    readonly picture: string | undefined;
+    readonly email: string | undefined;
+    readonly email_verified: boolean;
 };
 
 type Token = string;
 
 type LoginRequest = {
-    url: string;
-    loginKey: string;
+    readonly url: string;
+    readonly loginKey: string;
 };
 
 type Session = {
-    id: string;
-    key?: string;
-    requester?: unknown;
-    identity: Identity;
-    accessToken: Token;
-    refreshToken?: Token;
-    expires: Date;
+    readonly id: string;
+    readonly key?: string;
+    readonly requester?: unknown;
+    readonly identity: Identity;
+    readonly accessToken: Token;
+    readonly refreshToken?: Token;
+    readonly expires: Date;
 };
 
 export type { Identity, LoginRequest, Session, Token };
