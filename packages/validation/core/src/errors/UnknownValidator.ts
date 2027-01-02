@@ -3,8 +3,8 @@ import ValidationError from './ValidationError.js';
 
 export default class UnknownValidator extends ValidationError
 {
-    constructor(name: string) 
+    constructor(field: string)
     {
-        super(`Unknown validator: ${name}`);
+        super(`Unknown validator for field: ${field}`);
     }
 }

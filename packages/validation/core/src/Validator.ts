@@ -19,7 +19,7 @@ export default class Validator
                               .for(this.#driver.name);
     }
 
-    validate<T>(data: T, schema: ValidationSchema<T>): ValidationResult
+    validate<T>(data: unknown, schema: ValidationSchema<T>): ValidationResult
     {
         this.#logger?.debug('Validating schema', schema);
 
@@ -29,7 +29,7 @@ export default class Validator
         }
         catch (error)
         {
-            this.#logger?.error('Validating schema', schema, 'failed with error', error);
+            this.#logger?.error('Validate schema', schema, 'failed with error', error);
 
             throw error;
         }

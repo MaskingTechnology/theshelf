@@ -2,24 +2,31 @@
 import { z } from 'zod';
 import type { $ZodIssue, $ZodIssueUnrecognizedKeys } from 'zod/v4/core';
 
-import { ValidationResult, FieldTypes, MAX_EMAIL_LENGTH, MAX_URL_LENGTH } from '@theshelf/validation';
-import type { Driver, ValidationProperties, Validation, ValidationSchema, ValidationTypes } from '@theshelf/validation';
+import { ValidationResult, FieldTypes, InvalidSchema, UnknownValidator, MAX_EMAIL_LENGTH, MAX_URL_LENGTH, DATA_FIELD, INVALID_DATA_MESSAGE } from '@theshelf/validation';
+import type { Driver, ValidationProperties, Validation, ValidationSchema, ValidationType, ValidationTypes } from '@theshelf/validation';
 
-type ValidationType = keyof ValidationTypes;
 type GenericConstraints = ValidationTypes[ValidationType] & ValidationProperties;
 type Constraints<T extends ValidationType> = ValidationTypes[T] & ValidationProperties;
-type ValidatorFunction = (constraints: GenericConstraints, required: boolean) => z.ZodTypeAny;
+type ValidatorFunction = (constraints: GenericConstraints, required: boolean, field: string) => z.ZodType;
+type SchemaValidator = { validator: z.ZodObject; messages: Map<string, string> };
+
+const DEFAULT_URL_PROTOCOL = /^https?$/;
+const WITHOUT_CONTROL_CHARACTERS = /^[^\p{Cc}\p{Cf}\p{Zl}\p{Zp}]*$/u;
+const WITH_HOST_SLASHES = /^(?!\s*(?:https?|wss?|ftp):(?!\/\/))/i;
+const WITH_ABSOLUTE_FILE_PATH = /^(?!\s*file:(?!\/))/i;
+const DEFAULT_FIELD_MESSAGE = 'Invalid field';
 
 // Zod is so type heavy that we've chosen for inferred types to be used.
 // This is a trade-off between readability and verbosity.
 
 export default class Zod implements Driver
 {
-    readonly #validators = new Map<string, ValidatorFunction>();
+    readonly #validators = new Map<ValidationType, ValidatorFunction>();
+    readonly #schemaValidators = new WeakMap<object, SchemaValidator>();
 
     constructor()
     {
-        this.#validators.set(FieldTypes.STRING, (constraints: Constraints<'STRING'>, required: boolean) => this.#validateString(constraints, required));
+        this.#validators.set(FieldTypes.STRING, (constraints: Constraints<'STRING'>, required: boolean, field: string) => this.#validateString(constraints, required, field));
         this.#validators.set(FieldTypes.NUMBER, (constraints: Constraints<'NUMBER'>, required: boolean) => this.#validateNumber(constraints, required));
         this.#validators.set(FieldTypes.BOOLEAN, (constraints: Constraints<'BOOLEAN'>, required: boolean) => this.#validateBoolean(constraints, required));
         this.#validators.set(FieldTypes.DATE, (constraints: Constraints<'DATE'>, required: boolean) => this.#validateDate(constraints, required));
@@ -28,17 +35,17 @@ export default class Zod implements Driver
         this.#validators.set(FieldTypes.TIME_STRING, (constraints: Constraints<'TIME_STRING'>, required: boolean) => this.#validateTimeString(constraints, required));
         this.#validators.set(FieldTypes.UUID, (constraints: Constraints<'UUID'>, required: boolean) => this.#validateUuid(constraints, required));
         this.#validators.set(FieldTypes.EMAIL, (constraints: Constraints<'EMAIL'>, required: boolean) => this.#validateEmail(constraints, required));
-        this.#validators.set(FieldTypes.ARRAY, (constraints: Constraints<'ARRAY'>, required: boolean) => this.#validateArray(constraints, required));
+        this.#validators.set(FieldTypes.ARRAY, (constraints: Constraints<'ARRAY'>, required: boolean, field: string) => this.#validateArray(constraints, required, field));
         this.#validators.set(FieldTypes.URL, (constraints: Constraints<'URL'>, required: boolean) => this.#validateUrl(constraints, required));
-        this.#validators.set(FieldTypes.URL_STRING, (constraints: Constraints<'URL_STRING'>, required: boolean) => this.#validateUrlString(constraints, required));
-        this.#validators.set(FieldTypes.ENUM, (constraints: Constraints<'ENUM'>, required: boolean) => this.#validateEnum(constraints, required));
+        this.#validators.set(FieldTypes.URL_STRING, (constraints: Constraints<'URL_STRING'>, required: boolean, field: string) => this.#validateUrlString(constraints, required, field));
+        this.#validators.set(FieldTypes.ENUM, (constraints: Partial<Constraints<'ENUM'>>, required: boolean, field: string) => this.#validateEnum(constraints, required, field));
     }
 
     get name(): string { return Zod.name; }
 
-    validate<T>(data: T, schema: ValidationSchema<T>): ValidationResult
+    validate<T>(data: unknown, schema: ValidationSchema<T>): ValidationResult
     {
-        const validator = this.#buildValidator(schema);
+        const { validator, messages: fieldMessages } = this.#getValidator(schema);
 
         const result = validator.safeParse(data);
 
@@ -46,7 +53,7 @@ export default class Zod implements Driver
         {
             const issues = result.error.issues;
 
-            const messages = this.#getMessages(issues, schema);
+            const messages = this.#getMessages(issues, fieldMessages);
 
             return new ValidationResult(true, messages);
         }
@@ -54,40 +61,62 @@ export default class Zod implements Driver
         return new ValidationResult(false);
     }
 
-    #buildValidator<T>(schema: ValidationSchema<T>)
+    #getValidator<T>(schema: ValidationSchema<T>): SchemaValidator
     {
-        return Object.entries(schema)
-            .reduce((partialSchema, [key, value]) => 
-            {
-                const fieldValidator = this.#getFieldValidator(value as Validation);
+        const cachedValidator = this.#schemaValidators.get(schema);
 
-                return partialSchema.extend({ [key]: fieldValidator });
+        if (cachedValidator !== undefined) return cachedValidator;
 
-            }, z.object({})
-            ).strict();
+        const validator = this.#buildValidator(schema);
+
+        this.#schemaValidators.set(schema, validator);
+
+        return validator;
     }
 
-    #getFieldValidator(validation: Validation)
+    #buildValidator<T>(schema: ValidationSchema<T>): SchemaValidator
     {
-        const required = validation.required === true;
+        const messages = new Map<string, string>();
 
+        const shape = Object.fromEntries(Object.entries(schema).map(([key, value]) =>
+        {
+            const validation = value as Validation;
+            const required = validation.required === true;
+
+            const fieldValidator = this.#getFieldValidator(validation, required, key);
+
+            messages.set(key, validation.message ?? DEFAULT_FIELD_MESSAGE);
+
+            return [key, fieldValidator];
+        }));
+
+        const validator = z.object(shape).strict();
+
+        return { validator, messages };
+    }
+
+    #getFieldValidator(validation: Validation, required: boolean, field: string)
+    {
         for (const key of Object.keys(validation))
         {
-            const type = key.toLowerCase();
+            const type = key as ValidationType;
 
             const validator = this.#validators.get(type);
 
             if (validator === undefined) continue;
 
-            const constraints = validation[key as ValidationType] as GenericConstraints;
+            const constraints = validation[type];
 
-            return validator(constraints, required);
+            // A schema built from configuration can hold a type key whose value is missing.
+            if (constraints === undefined) continue;
+
+            return validator(constraints, required, field);
         }
 
-        return z.never();
+        throw new UnknownValidator(field);
     }
 
-    #validateString(constraints: Constraints<'STRING'>, required: boolean)
+    #validateString(constraints: Constraints<'STRING'>, required: boolean, field: string)
     {
         let validation = z.string();
 
@@ -103,7 +132,9 @@ export default class Zod implements Driver
 
         if (constraints.pattern !== undefined)
         {
-            validation = validation.regex(new RegExp(constraints.pattern));
+            const pattern = this.#createPattern(constraints.pattern, field);
+
+            validation = validation.regex(pattern);
         }
 
         return this.#checkRequired(validation, required);
@@ -149,7 +180,7 @@ export default class Zod implements Driver
 
     #validateDateTimeString(constraints: Constraints<'DATE_TIME_STRING'>, required: boolean)
     {
-        const validation = z.iso.datetime();
+        const validation = z.iso.datetime({ offset: true });
 
         return this.#checkRequired(validation, required);
     }
@@ -163,7 +194,7 @@ export default class Zod implements Driver
 
     #validateUuid(constraints: Constraints<'UUID'>, required: boolean)
     {
-        const validation = z.uuid(); // String or UUID object?
+        const validation = z.uuid();
 
         return this.#checkRequired(validation, required);
     }
@@ -175,11 +206,12 @@ export default class Zod implements Driver
         return this.#checkRequired(validation, required);
     }
 
-    #validateArray(constraints: Constraints<'ARRAY'>, required: boolean)
+    #validateArray(constraints: Constraints<'ARRAY'>, required: boolean, field: string)
     {
-        const itemValidator = this.#getFieldValidator(constraints);
+        // An array of optional values is rarely intended, so items are always required.
+        const itemValidator = this.#getFieldValidator(constraints, true, field);
 
-        let validation: z.ZodArray<z.ZodTypeAny> = z.array(itemValidator);
+        let validation: z.ZodArray<z.ZodType> = z.array(itemValidator);
 
         if (constraints.minLength !== undefined)
         {
@@ -201,28 +233,62 @@ export default class Zod implements Driver
         return this.#checkRequired(validation, required);
     }
 
-    #validateUrlString(constraints: Constraints<'URL_STRING'>, required: boolean)
+    #validateUrlString(constraints: Constraints<'URL_STRING'>, required: boolean, field: string)
     {
-        let validation = z.url().max(MAX_URL_LENGTH);
+        const protocol = this.#createProtocolPattern(constraints.protocols, field);
 
-        if (constraints.protocols !== undefined)
-        {
-            const escapedProtocols = constraints.protocols.map((p: string) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-            const expression = escapedProtocols.join('|');
-
-            validation = validation.regex(new RegExp(`^(${expression}):.*`));
-        }
+        // The URL check passes a trimmed and stripped value on to later checks, and the URL parser
+        // silently repairs a missing // for http, https, ws, wss and ftp, and turns a relative file path into an
+        // absolute one, so the raw string, including its length, is checked before it. A file URL only needs one slash (RFC 8089).
+        const validation = z.string()
+            .max(MAX_URL_LENGTH)
+            .regex(WITHOUT_CONTROL_CHARACTERS)
+            .regex(WITH_HOST_SLASHES)
+            .regex(WITH_ABSOLUTE_FILE_PATH)
+            .check(z.url({ protocol }));
 
         return this.#checkRequired(validation, required);
     }
 
-    #validateEnum(constraints: Constraints<'ENUM'>, required: boolean)
+    #validateEnum(constraints: Partial<Constraints<'ENUM'>>, required: boolean, field: string)
     {
-        const validation = constraints.values === undefined
-            ? z.enum([])
-            : z.enum(constraints.values);
+        if (constraints.values === undefined || constraints.values.length === 0)
+        {
+            throw new InvalidSchema(field, 'values');
+        }
+
+        const validation = z.enum(constraints.values);
 
         return this.#checkRequired(validation, required);
+    }
+
+    #createProtocolPattern(protocols: string[] | undefined, field: string): RegExp
+    {
+        // Accepting every scheme by default would let javascript: and data: URLs through.
+        if (protocols === undefined) return DEFAULT_URL_PROTOCOL;
+
+        if (protocols.length === 0)
+        {
+            throw new InvalidSchema(field, 'protocols');
+        }
+
+        const escapedProtocols = protocols.map((protocol: string) => protocol.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+        const expression = escapedProtocols.join('|');
+
+        // The URL parser lowercases the scheme, so configured protocols are matched case-insensitively.
+        return new RegExp(`^(${expression})$`, 'i');
+    }
+
+    #createPattern(pattern: string, field: string): RegExp
+    {
+        try
+        {
+            return new RegExp(pattern);
+        }
+        catch
+        {
+            throw new InvalidSchema(field, 'pattern');
+        }
     }
 
     #checkRequired<T>(validation: z.ZodType<T>, required: boolean)
@@ -230,7 +296,7 @@ export default class Zod implements Driver
         return required ? validation : validation.optional();
     }
 
-    #getMessages<T>(issues: $ZodIssue[], schema: ValidationSchema<T>)
+    #getMessages(issues: $ZodIssue[], fieldMessages: Map<string, string>): Map<string, string>
     {
         const messages = new Map<string, string>();
 
@@ -238,15 +304,21 @@ export default class Zod implements Driver
         {
             if (issue.code === 'unrecognized_keys')
             {
-                this.#mapUnrecognizedKeys(issue, schema, messages);
+                this.#mapUnrecognizedKeys(issue, fieldMessages, messages);
 
                 continue;
             }
 
-            if (issue.path.length === 0) continue;
+            if (issue.path.length === 0)
+            {
+                // The object check is on the root object, and thus has no path.
+                messages.set(DATA_FIELD, INVALID_DATA_MESSAGE);
+
+                continue;
+            }
 
             const field = String(issue.path[0]);
-            const message = this.#getMessageByField(field, schema);
+            const message = this.#getMessageByField(field, fieldMessages);
 
             messages.set(field, message);
         }
@@ -254,20 +326,18 @@ export default class Zod implements Driver
         return messages;
     }
 
-    #mapUnrecognizedKeys<T>(issue: $ZodIssueUnrecognizedKeys, schema: ValidationSchema<T>, messages: Map<string, string>)
+    #mapUnrecognizedKeys(issue: $ZodIssueUnrecognizedKeys, fieldMessages: Map<string, string>, messages: Map<string, string>): void
     {
         for (const key of issue.keys)
         {
-            const message = this.#getMessageByField(key, schema);
+            const message = this.#getMessageByField(key, fieldMessages);
 
             messages.set(key, message);
         }
     }
 
-    #getMessageByField<T>(path: string, schema: ValidationSchema<T>)
+    #getMessageByField(field: string, fieldMessages: Map<string, string>): string
     {
-        const validation = schema[path as keyof T];
-
-        return validation?.message ?? 'Invalid field';
+        return fieldMessages.get(field) ?? DEFAULT_FIELD_MESSAGE;
     }
 }
