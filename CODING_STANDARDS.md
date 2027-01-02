@@ -67,6 +67,8 @@ Give magic numbers and strings a named constant at the top of the file.
 - Use `unknown` for values of an unknown type. Use `any` only where the types of a library leave no choice.
 - Use `undefined` for a missing value. `null` appears only where a library or the language returns it, and is converted at that point.
 - Declare the return type of functions and methods. Leave it to inference only where spelling it out hurts readability, as with the Zod types.
+- Leave out the return type of getters: `get name() { return Fetch.name; }`. An interface still needs it.
+- Do not add `| undefined` to an optional parameter: `headers?: Record<string, string>`.
 
 ## Classes
 

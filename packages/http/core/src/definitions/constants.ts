@@ -10,3 +10,11 @@ export const HttpMethods =
 } as const;
 
 export type HttpMethod = typeof HttpMethods[keyof typeof HttpMethods];
+
+export const RedirectModes =
+{
+    FOLLOW: 'follow',
+    MANUAL: 'manual'
+} as const;
+
+export type RedirectMode = typeof RedirectModes[keyof typeof RedirectModes];
