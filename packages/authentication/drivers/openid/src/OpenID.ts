@@ -1,39 +1,43 @@
 
 import crypto from 'node:crypto';
 
-import type { Configuration, DiscoveryRequestOptions, IDToken, TokenEndpointResponse, TokenEndpointResponseHelpers } from 'openid-client';
-import { allowInsecureRequests, authorizationCodeGrant, buildAuthorizationUrlWithPAR, calculatePKCECodeChallenge, discovery, fetchUserInfo, randomNonce, randomPKCECodeVerifier, refreshTokenGrant, tokenRevocation } from 'openid-client';
+import type { Configuration, DiscoveryRequestOptions, IDToken, TokenEndpointResponse, TokenEndpointResponseHelpers, UserInfoResponse } from 'openid-client';
+import { AuthorizationResponseError, ResponseBodyError, allowInsecureRequests, authorizationCodeGrant, buildAuthorizationUrl, buildAuthorizationUrlWithPAR, calculatePKCECodeChallenge, discovery, fetchUserInfo, randomNonce, randomPKCECodeVerifier, refreshTokenGrant, tokenRevocation } from 'openid-client';
 
-import type { Driver, Identity, Session } from '@theshelf/authentication';
+import type { Driver, Identity, LoginRequest, Session } from '@theshelf/authentication';
 import { LoginExpired, LoginFailed, NotConnected, RefreshFailed, SecretManager, generateId } from '@theshelf/authentication';
 
-type ResponseType = 'code';
-type ResponseMode = 'query' | 'form_post';
+import type { OpenIDConfiguration, ResponseMode } from './definitions/types.js';
+import InvalidRedirectPath from './errors/InvalidRedirectPath.js';
+import InvalidScope from './errors/InvalidScope.js';
+import InvalidSigningSecret from './errors/InvalidSigningSecret.js';
 
-type OpenIDConfiguration = {
-    issuer: string;
-    clientId: string;
-    clientSecret: string;
-    redirectPath: string;
-    signingSecret: string;
-    responseType?: ResponseType;
-    responseMode?: ResponseMode;
-    allowInsecureRequests: boolean;
-    ttl?: number;
-};
+type Tokens = TokenEndpointResponse & TokenEndpointResponseHelpers;
 
 type Secret = {
     codeVerifier: string;
     nonce: string;
+    loginKey: string;
 };
 
-const CODE_CHALLENGE_METHOD = 'S256';
+const REQUIRED_SCOPE = 'openid';
+const SCOPE_SEPARATOR = ' ';
+const DEFAULT_SCOPE = 'openid profile email';
+
 const DEFAULT_RESPONSE_TYPE = 'code';
 const DEFAULT_RESPONSE_MODE: ResponseMode = 'form_post';
+
+const CODE_CHALLENGE_METHOD = 'S256';
 const HMAC_ALGORITHM = 'sha512';
+const PAYLOAD_ENCODING = 'base64';
 const URL_ENCODING = 'base64url';
+
 const STATE_PAYLOAD_SIZE = 64;
+const LOGIN_KEY_SIZE = 32;
 const MILLISECONDS_PER_SECOND = 1_000;
+
+const REDIRECT_PATH_EXCLUSIONS = /[?#]/;
+const SAFE_ERROR_CODE = /^[\w.-]{1,64}$/;
 
 export default class OpenID implements Driver
 {
@@ -44,6 +48,10 @@ export default class OpenID implements Driver
 
     constructor(configuration: OpenIDConfiguration)
     {
+        this.#validateRedirectPath(configuration.redirectPath);
+        this.#validateScope(configuration.scope ?? DEFAULT_SCOPE);
+        this.#validateSigningSecret(configuration.signingSecret);
+
         this.#configuration = configuration;
 
         this.#secretManager = new SecretManager(configuration.ttl);
@@ -75,10 +83,10 @@ export default class OpenID implements Driver
         this.#clientConfiguration = undefined;
     }
 
-    async getLoginUrl(origin: string): Promise<string>
+    async getLoginUrl(origin: string): Promise<LoginRequest>
     {
         const redirect_uri = new URL(this.#configuration.redirectPath, origin).href;
-        const scope = 'openid profile email';
+        const scope = this.#configuration.scope ?? DEFAULT_SCOPE;
 
         const nonce = randomNonce();
         const codeVerifier = randomPKCECodeVerifier();
@@ -102,15 +110,20 @@ export default class OpenID implements Driver
         };
 
         const clientConfiguration = this.#getClientConfiguration();
-        const redirectTo = await buildAuthorizationUrlWithPAR(clientConfiguration, parameters);
-        const secret: Secret = { codeVerifier, nonce };
+        const redirectTo = await this.#requestLoginUrl(clientConfiguration, parameters);
+
+        // The driver can be disconnected while waiting for the IDP
+        this.#validateConnection();
+
+        const loginKey = this.#createLoginKey();
+        const secret: Secret = { codeVerifier, nonce, loginKey };
         
         this.#secretManager.set(state, secret);
 
-        return redirectTo.href;
+        return { url: redirectTo.href, loginKey };
     }
 
-    async login(origin: string, data: Record<string, unknown>): Promise<Session>
+    async login(origin: string, data: Record<string, unknown>, loginKey: string | undefined): Promise<Session>
     {
         const clientConfiguration = this.#getClientConfiguration();
         const url = new URL(this.#configuration.redirectPath, origin);
@@ -128,27 +141,30 @@ export default class OpenID implements Driver
             throw new LoginExpired();
         }
 
-        const tokens = await authorizationCodeGrant(clientConfiguration, url, {
-            pkceCodeVerifier: secret.codeVerifier,
-            expectedNonce: secret.nonce,
-            expectedState: state,
-            idTokenExpected: true
-        });
+        this.#validateLoginKey(loginKey, secret.loginKey);
+
+        const tokens = await this.#requestTokens(clientConfiguration, url, state, secret);
 
         const access_token = tokens.access_token;
         const claims = this.#getClaims(tokens);
 
         const sub = claims.sub;
-        const expires = claims.exp * MILLISECONDS_PER_SECOND;
+        const expires = this.#getExpiration(tokens);
 
-        const userInfo = await fetchUserInfo(clientConfiguration, access_token, sub);
+        if (expires === undefined)
+        {
+            throw new LoginFailed('missing expiration');
+        }
+
+        const userInfo = await this.#requestUserInfo(clientConfiguration, access_token, sub);
 
         const identity: Identity = {
-            name: userInfo.name as string,
+            subject: sub,
+            name: userInfo.name,
             nickname: userInfo.nickname,
             picture: userInfo.picture,
-            email: userInfo.email as string,
-            email_verified: userInfo.email_verified as boolean
+            email: userInfo.email,
+            email_verified: this.#isVerified(userInfo.email_verified)
         };
 
         return {
@@ -156,7 +172,7 @@ export default class OpenID implements Driver
             identity: identity,
             accessToken: tokens.access_token,
             refreshToken: tokens.refresh_token,
-            expires: new Date(expires)
+            expires
         };
     }
 
@@ -164,13 +180,22 @@ export default class OpenID implements Driver
     {
         if (session.refreshToken === undefined)
         {
-            throw new RefreshFailed('Missing refresh token');
+            throw new RefreshFailed('missing refresh token');
         }
 
-        const config = this.#getClientConfiguration();
-        const tokens = await refreshTokenGrant(config, session.refreshToken);
+        const subject = this.#getSubject(session);
 
-        const expires = this.#getRefreshedExpiration(tokens);
+        const config = this.#getClientConfiguration();
+        const tokens = await this.#requestRefresh(config, session.refreshToken);
+
+        this.#validateSubject(tokens, subject);
+
+        const expires = this.#getExpiration(tokens);
+
+        if (expires === undefined)
+        {
+            throw new RefreshFailed('missing expiration');
+        }
 
         return {
             id: session.id,
@@ -196,14 +221,46 @@ export default class OpenID implements Driver
         await Promise.allSettled(revocations);
     }
 
+    #validateRedirectPath(path: string): void
+    {
+        if (REDIRECT_PATH_EXCLUSIONS.test(path))
+        {
+            throw new InvalidRedirectPath(path);
+        }
+    }
+
+    #validateScope(scope: string): void
+    {
+        if (scope.split(SCOPE_SEPARATOR).includes(REQUIRED_SCOPE) === false)
+        {
+            throw new InvalidScope(scope);
+        }
+    }
+
+    #validateSigningSecret(secret: string): void
+    {
+        if (secret === '')
+        {
+            throw new InvalidSigningSecret();
+        }
+    }
+
     #getClientConfiguration(): Configuration
     {
         if (this.#clientConfiguration === undefined)
         {
-            throw new NotConnected('OpenID client not connected');
+            throw new NotConnected();
         }
 
         return this.#clientConfiguration;
+    }
+
+    #validateConnection(): void
+    {
+        if (this.connected === false)
+        {
+            throw new NotConnected();
+        }
     }
 
     #getRequestOptions(): DiscoveryRequestOptions
@@ -218,42 +275,152 @@ export default class OpenID implements Driver
         return options;
     }
 
-    #getClaims(tokens: TokenEndpointResponse & TokenEndpointResponseHelpers): IDToken
+    async #requestLoginUrl(clientConfiguration: Configuration, parameters: Record<string, string>): Promise<URL>
+    {
+        const { pushed_authorization_request_endpoint } = clientConfiguration.serverMetadata();
+
+        try
+        {
+            if (pushed_authorization_request_endpoint === undefined)
+            {
+                return buildAuthorizationUrl(clientConfiguration, parameters);
+            }
+
+            return await buildAuthorizationUrlWithPAR(clientConfiguration, parameters);
+        }
+        catch (error)
+        {
+            throw new LoginFailed(this.#getErrorCode(error), error);
+        }
+    }
+
+    async #requestTokens(clientConfiguration: Configuration, url: URL, state: string, secret: Secret): Promise<Tokens>
+    {
+        try
+        {
+            return await authorizationCodeGrant(clientConfiguration, url, {
+                pkceCodeVerifier: secret.codeVerifier,
+                expectedNonce: secret.nonce,
+                expectedState: state,
+                idTokenExpected: true
+            });
+        }
+        catch (error)
+        {
+            throw new LoginFailed(this.#getErrorCode(error), error);
+        }
+    }
+
+    async #requestUserInfo(clientConfiguration: Configuration, accessToken: string, subject: string): Promise<UserInfoResponse>
+    {
+        try
+        {
+            return await fetchUserInfo(clientConfiguration, accessToken, subject);
+        }
+        catch (error)
+        {
+            throw new LoginFailed(this.#getErrorCode(error), error);
+        }
+    }
+
+    async #requestRefresh(clientConfiguration: Configuration, refreshToken: string): Promise<Tokens>
+    {
+        try
+        {
+            return await refreshTokenGrant(clientConfiguration, refreshToken);
+        }
+        catch (error)
+        {
+            throw new RefreshFailed(this.#getErrorCode(error), error);
+        }
+    }
+
+    #getErrorCode(error: unknown): string
+    {
+        // The code ends up in logs and can come from the request, so only accept safe values
+
+        if ((error instanceof AuthorizationResponseError || error instanceof ResponseBodyError) && SAFE_ERROR_CODE.test(error.error))
+        {
+            return error.error;
+        }
+
+        if (error instanceof Error === false)
+        {
+            return 'unknown';
+        }
+
+        return 'code' in error && typeof error.code === 'string' ? error.code : error.name;
+    }
+
+    #getClaims(tokens: Tokens): IDToken
     {
         const claims = tokens.claims();
 
         if (claims === undefined)
         {
-            throw new LoginFailed('No claims in ID token');
+            throw new LoginFailed('no claims in ID token');
         }
 
         return claims;
     }
 
-    #getRefreshedExpiration(tokens: TokenEndpointResponse & TokenEndpointResponseHelpers): Date
+    #getSubject(session: Session): string
     {
-        // An IDP may leave out the ID token when refreshing
+        // Applications can have stored sessions from before the subject existed
+
+        const subject = session.identity.subject as string | undefined;
+
+        if (subject === undefined)
+        {
+            throw new RefreshFailed('missing subject');
+        }
+
+        return subject;
+    }
+
+    #validateSubject(tokens: Tokens, expected: string): void
+    {
+        // An IDP may leave out the ID token when refreshing, and then there is nothing to compare
 
         const claims = tokens.claims();
 
-        if (claims !== undefined)
+        if (claims !== undefined && claims.sub !== expected)
         {
-            return new Date(claims.exp * MILLISECONDS_PER_SECOND);
+            throw new RefreshFailed('invalid subject');
         }
+    }
+
+    #isVerified(claim: unknown): boolean
+    {
+        // An IDP may send the claim as a string, and 'false' is truthy
+
+        return claim === true || claim === 'true';
+    }
+
+    #getExpiration(tokens: Tokens): Date | undefined
+    {
+        // The session is only useful while its access token works, so the ID token is just a fallback
 
         const expiresIn = tokens.expiresIn();
 
-        if (expiresIn === undefined)
+        if (expiresIn !== undefined)
         {
-            throw new RefreshFailed('Missing expiration');
+            return new Date(Date.now() + expiresIn * MILLISECONDS_PER_SECOND);
         }
 
-        return new Date(Date.now() + expiresIn * MILLISECONDS_PER_SECOND);
+        const claims = tokens.claims();
+
+        return claims === undefined ? undefined : new Date(claims.exp * MILLISECONDS_PER_SECOND);
     }
 
     #createPayload(): string
     {
-        return crypto.randomBytes(STATE_PAYLOAD_SIZE).toString('base64');
+        return crypto.randomBytes(STATE_PAYLOAD_SIZE).toString(PAYLOAD_ENCODING);
+    }
+
+    #createLoginKey(): string
+    {
+        return crypto.randomBytes(LOGIN_KEY_SIZE).toString(URL_ENCODING);
     }
 
     #calculateState(data: string): string
@@ -264,20 +431,38 @@ export default class OpenID implements Driver
         return `${value}.${signature}`;
     }
 
+    #validateLoginKey(actual: string | undefined, expected: string): void
+    {
+        // Without this check, an attacker can log a victim in to the attacker's account
+
+        if (actual === undefined)
+        {
+            throw new LoginFailed('invalid login key');
+        }
+
+        const actualKey = Buffer.from(actual);
+        const expectedKey = Buffer.from(expected);
+
+        if (actualKey.length !== expectedKey.length || crypto.timingSafeEqual(actualKey, expectedKey) === false)
+        {
+            throw new LoginFailed('invalid login key');
+        }
+    }
+
     #getState(data: Record<string, unknown>): string
     {
         const state = data.state;
 
         if (typeof state !== 'string')
         {
-            throw new LoginFailed('Invalid state');
+            throw new LoginFailed('invalid state');
         }
 
         const parts = state.split('.');
       
         if (parts.length !== 2)
         {
-            throw new LoginFailed('Invalid state');
+            throw new LoginFailed('invalid state');
         }
 
         const [value, signature] = parts;
@@ -289,7 +474,7 @@ export default class OpenID implements Driver
 
         if (check.length !== decodedSignature.length || crypto.timingSafeEqual(check, decodedSignature) === false)
         {
-            throw new LoginFailed('Invalid state');
+            throw new LoginFailed('invalid state');
         }
 
         return state;

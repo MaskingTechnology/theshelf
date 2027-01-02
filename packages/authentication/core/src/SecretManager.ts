@@ -1,22 +1,31 @@
 
+import InvalidTTL from './errors/InvalidTTL.js';
+
 type Entry<T> = {
     secret: T;
     expiresAt: number;
 };
 
-const DEFAULT_TTL = 3_600_000;
+const DEFAULT_TTL = 600_000;
 const CLEANUP_INTERVAL = 60_000;
 
 export default class SecretManager<T>
 {
     readonly #cache = new Map<string, Entry<T>>();
-    readonly #TTL: number;
+    readonly #ttl: number;
 
     #cleanupInterval?: NodeJS.Timeout;
 
     constructor(ttl = DEFAULT_TTL)
     {
-        this.#TTL = ttl;
+        this.#validateTTL(ttl);
+
+        this.#ttl = ttl;
+    }
+
+    get size(): number
+    {
+        return this.#cache.size;
     }
 
     set(key: string, secret: T): void
@@ -24,7 +33,7 @@ export default class SecretManager<T>
         const entry: Entry<T> =
         {
             secret,
-            expiresAt: Date.now() + this.#TTL
+            expiresAt: Date.now() + this.#ttl
         };
 
         this.#cache.set(key, entry);
@@ -56,12 +65,18 @@ export default class SecretManager<T>
 
     stop(): void
     {
-        if (this.#cleanupInterval === undefined) return;
-
         clearInterval(this.#cleanupInterval);
 
         this.#cache.clear();
         this.#cleanupInterval = undefined;
+    }
+
+    #validateTTL(ttl: number): void
+    {
+        if (Number.isFinite(ttl) === false || ttl <= 0)
+        {
+            throw new InvalidTTL();
+        }
     }
 
     #cleanup(): void

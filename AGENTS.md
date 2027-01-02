@@ -37,7 +37,7 @@ const cacheStore = new CacheStore(driver, logger); // the logger is optional
 
 - Changing a `Driver` interface is a breaking change. Update every driver of the concern in the same change.
 - A driver class is named after its technology and exported with a `Driver` suffix (`Redis` as `RedisDriver`).
-- Each core has one base error that its other errors extend. Drivers throw the core's errors rather than defining their own.
+- Each core has one base error that its other errors extend. Drivers throw the core's errors for the operations of the `Driver` interface. They only define their own for configuration specific to the driver, extending the core's base error.
 - Packages depend on each other through peer dependencies only: cores on `@theshelf/logging`, drivers on their core. A driver's client library is a regular dependency.
 
 ## Facades

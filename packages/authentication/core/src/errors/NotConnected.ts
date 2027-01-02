@@ -3,8 +3,8 @@ import AuthenticationError from './AuthenticationError.js';
 
 export default class NotConnected extends AuthenticationError
 {
-    constructor(message?: string)
+    constructor()
     {
-        super(message ?? 'Identity provider not connected');
+        super('Identity provider not connected');
     }
 }
