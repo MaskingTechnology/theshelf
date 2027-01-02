@@ -1,21 +1,23 @@
 
-const FieldTypes = {
-    STRING: 'string',
-    NUMBER: 'number',
-    BOOLEAN: 'boolean',
-    DATE: 'date',
-    DATE_STRING: 'date_string',
-    DATE_TIME_STRING: 'date_time_string',
-    TIME_STRING: 'time_string',
-    UUID: 'uuid',
-    EMAIL: 'email',
-    ARRAY: 'array',
-    URL: 'url',
-    URL_STRING: 'url_string',
-    ENUM: 'enum'
+export const FieldTypes =
+{
+    STRING: 'STRING',
+    NUMBER: 'NUMBER',
+    BOOLEAN: 'BOOLEAN',
+    DATE: 'DATE',
+    DATE_STRING: 'DATE_STRING',
+    DATE_TIME_STRING: 'DATE_TIME_STRING',
+    TIME_STRING: 'TIME_STRING',
+    UUID: 'UUID',
+    EMAIL: 'EMAIL',
+    ARRAY: 'ARRAY',
+    URL: 'URL',
+    URL_STRING: 'URL_STRING',
+    ENUM: 'ENUM'
 } as const;
 
-const MAX_EMAIL_LENGTH = 320;
-const MAX_URL_LENGTH = 2083;
+export const MAX_EMAIL_LENGTH = 320;
+export const MAX_URL_LENGTH = 2083;
 
-export { FieldTypes, MAX_EMAIL_LENGTH, MAX_URL_LENGTH };
+export const DATA_FIELD = '$data';
+export const INVALID_DATA_MESSAGE = 'Data must be an object';

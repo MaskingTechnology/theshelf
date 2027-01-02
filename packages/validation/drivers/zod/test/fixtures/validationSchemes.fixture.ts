@@ -3,7 +3,9 @@ import type { ValidationSchema } from '@theshelf/validation';
 
 import { VALUES } from './values.fixture.js';
 
-export const VALIDATION_SCHEMES: Record<string, ValidationSchema<unknown>> =
+type TestSchemes = Record<string, ValidationSchema<Record<string, unknown>>>;
+
+export const VALIDATION_SCHEMES =
 {
     STRING: {
         string: {
@@ -13,6 +15,16 @@ export const VALIDATION_SCHEMES: Record<string, ValidationSchema<unknown>> =
                 minLength: 4,
                 maxLength: 7,
                 pattern: '^[a-zA-Z]+$'
+            }
+        }
+    },
+
+    STRING_UNANCHORED_PATTERN: {
+        string: {
+            message: VALUES.MESSAGES.INVALID_STRING,
+            required: true,
+            STRING: {
+                pattern: '[0-9]'
             }
         }
     },
@@ -126,6 +138,72 @@ export const VALIDATION_SCHEMES: Record<string, ValidationSchema<unknown>> =
         }
     },
 
+    URL_STRING_WEBSOCKET: {
+        url: {
+            message: VALUES.MESSAGES.INVALID_URL_STRING,
+            required: true,
+            URL_STRING: {
+                protocols: ['ws']
+            }
+        }
+    },
+
+    URL_STRING_FILE: {
+        url: {
+            message: VALUES.MESSAGES.INVALID_URL_STRING,
+            required: true,
+            URL_STRING: {
+                protocols: ['file']
+            }
+        }
+    },
+
+    URL_STRING_MAILTO: {
+        url: {
+            message: VALUES.MESSAGES.INVALID_URL_STRING,
+            required: true,
+            URL_STRING: {
+                protocols: ['mailto']
+            }
+        }
+    },
+
+    URL_STRING_UPPERCASE_PROTOCOL: {
+        url: {
+            message: VALUES.MESSAGES.INVALID_URL_STRING,
+            required: true,
+            URL_STRING: {
+                protocols: ['HTTPS']
+            }
+        }
+    },
+
+    URL_STRING_CUSTOM_PROTOCOL: {
+        url: {
+            message: VALUES.MESSAGES.INVALID_URL_STRING,
+            required: true,
+            URL_STRING: {
+                protocols: ['someprotocol']
+            }
+        }
+    },
+
+    NESTED_ARRAY: {
+        matrix: {
+            message: VALUES.MESSAGES.INVALID_MATRIX,
+            required: true,
+            ARRAY: {
+                minLength: 1,
+                ARRAY: {
+                    maxLength: 2,
+                    NUMBER: {
+                        minValue: 0
+                    }
+                }
+            }
+        }
+    },
+
     ENUM: {
         enum: {
             message: VALUES.MESSAGES.INVALID_ENUM,
@@ -148,6 +226,64 @@ export const VALIDATION_SCHEMES: Record<string, ValidationSchema<unknown>> =
             NUMBER: {
                 minValue: 18
             }
+        }
+    },
+
+    OPTIONAL_OTHER_TYPES: {
+        boolean: {
+            required: false,
+            BOOLEAN: { }
+        },
+        date: {
+            required: false,
+            DATE: { }
+        },
+        dateString: {
+            required: false,
+            DATE_STRING: { }
+        },
+        dateTimeString: {
+            required: false,
+            DATE_TIME_STRING: { }
+        },
+        timeString: {
+            required: false,
+            TIME_STRING: { }
+        },
+        id: {
+            required: false,
+            UUID: { }
+        },
+        email: {
+            required: false,
+            EMAIL: { }
+        },
+        list: {
+            required: false,
+            ARRAY: {
+                STRING: { }
+            }
+        },
+        url: {
+            required: false,
+            URL: { }
+        },
+        urlString: {
+            required: false,
+            URL_STRING: { }
+        },
+        enum: {
+            required: false,
+            ENUM: {
+                values: ['A', 'B', 'C']
+            }
+        }
+    },
+
+    DEFAULT_MESSAGE: {
+        string: {
+            required: true,
+            STRING: { }
         }
     },
 
@@ -198,6 +334,95 @@ export const VALIDATION_SCHEMES: Record<string, ValidationSchema<unknown>> =
                     minLength: 3,
                     maxLength: 5
                 }
+            }
+        }
+    }
+} satisfies TestSchemes;
+
+export const INVALID_VALIDATION_SCHEMES: Record<string, ValidationSchema<unknown>> =
+{
+    NO_TYPE: {
+        string: {
+            required: false
+        }
+    },
+
+    MISSPELLED_TYPE: {
+        string: {
+            required: false,
+            STRNG: { }
+        }
+    },
+
+    LOWERCASE_TYPE: {
+        string: {
+            required: false,
+            string: { }
+        }
+    },
+
+    ARRAY_WITHOUT_ITEM_TYPE: {
+        list: {
+            required: false,
+            ARRAY: {
+                minLength: 1
+            }
+        }
+    },
+
+    UNDEFINED_TYPE: {
+        string: {
+            required: false,
+            STRING: undefined
+        }
+    },
+
+    ARRAY_WITH_UNDEFINED_ITEM_TYPE: {
+        list: {
+            required: false,
+            ARRAY: {
+                STRING: undefined
+            }
+        }
+    },
+
+    STRING_INVALID_PATTERN: {
+        string: {
+            required: false,
+            STRING: {
+                pattern: '['
+            }
+        }
+    },
+
+    ENUM_WITHOUT_VALUES: {
+        enum: {
+            required: false,
+            ENUM: { }
+        }
+    },
+
+    ENUM_EMPTY_VALUES: {
+        enum: {
+            required: false,
+            ENUM: {
+                values: []
+            }
+        }
+    },
+
+    ENUM_UNDEFINED: {
+        enum: {
+            required: false,
+            ENUM: undefined
+        }
+    },
+
+    URL_STRING_EMPTY_PROTOCOLS: {
+        url: {
+            required: false,
+            URL_STRING: {
+                protocols: []
             }
         }
     }

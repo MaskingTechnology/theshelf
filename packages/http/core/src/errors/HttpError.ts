@@ -1,9 +1,10 @@
 
 export default class HttpError extends Error
 {
-    constructor(message?: string)
+    constructor(message?: string, cause?: unknown)
     {
-        super(message);
+        super(message, { cause } );
+
         this.name = this.constructor.name;
 
         if (Error.captureStackTrace)

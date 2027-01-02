@@ -1,36 +1,30 @@
 # Validation
 
-Specifics of the validation concern. Shared conventions are in the root [AGENTS.md](../../AGENTS.md).
-
-Validation is synchronous and stateless: there is no connection, and invalid input gives a `ValidationResult`, not an exception. The tests live in `drivers/zod/test`.
+Specifics of the validation concern. Shared conventions are in the root [AGENTS.md](../../AGENTS.md). Read [ARCHITECTURE.md](./ARCHITECTURE.md) before changing the structure, model or flows.
 
 ## Core (`core/src`)
 
-- Each `FieldTypes` value **must be its key in lowercase** (`DATE_TIME_STRING` -> `'date_time_string'`), because the Zod driver looks validators up with `key.toLowerCase()`.
-- `ValidationSchema<T>` needs an entry for every property of `T`, optional ones included.
-- A `Validation` holds at most one type key. Fields are optional unless `required: true`.
-- `ArrayConstraints` has the item type key directly on the same object (`ARRAY: { minLength: 1, STRING: { maxLength: 5 } }`), without a per-item `message` or `required`.
-- `Validator` logs the schema, never the data.
-- `ValidationError` and `UnknownValidator` are exported but never thrown.
+- Validation is synchronous and not connectable. A schema mistake throws a core error; data **never** throws, whatever its structure. Do not add a catch-all in the facade.
+- Each `FieldTypes` value **must be its key** (`DATE_TIME_STRING: 'DATE_TIME_STRING'`), because the Zod driver registers validators under the values and looks them up by the keys in the schema.
 
 Adding a field type touches: `FieldTypes`, a `*Constraints` type, `ValidationTypes`, the `index.ts` exports, a validator registered in the Zod driver's constructor, a test, and `core/README.md`.
 
 ## Zod driver (`drivers/zod/src/Zod.ts`)
 
-- Every `validate` call builds a new Zod schema; nothing is cached.
-- The object is strict: a key that is not in the schema makes the result invalid.
-- The first recognised type key of a field wins. Without one, the field always fails (`z.never()`).
-- Optional fields accept `undefined`, but **not `null`**. Array items are always optional, so `[undefined]` passes the item check.
-- There is one message per top-level field: its `message`, or `'Invalid field'`. Issues inside an array item are reported under the array field, and Zod's own messages are discarded.
+- The built Zod object and the field messages are cached per schema object in a `WeakMap`, so changing a schema object after its first `validate` has no effect. A schema that throws while building is not cached.
+- The first key of a field with a registered validator decides its type, and keys are matched as written: a lowercase `string` is not a type. A type key whose value is `undefined` (`STRING: rules.name` with a missing value) is skipped as if it were absent.
+- `URL_STRING` runs its `.max()` and `.regex()` checks on the raw string, **before** `.check(z.url({ protocol }))`: the URL check passes a trimmed value on, and the URL parser silently adds a missing `//`.
 
-Type specifics:
+## Security rules
 
-- `STRING`: `pattern` is unanchored; add `^`/`$` yourself. An invalid pattern throws.
-- `NUMBER`: no coercion, so numeric strings are rejected.
-- `DATE` and `URL`: require a `Date` or `URL` instance. The `*_STRING` types take strings.
-- `URL_STRING`: `protocols` are matched case-sensitively.
-- `ENUM`: without `values`, every value is rejected.
+- `Validator` logs the schema, never the data.
+- `URL_STRING` without `protocols` accepts only `http` and `https`, which keeps `javascript:` and `data:` URLs out. Keep that default.
+- `URL_STRING` rejects control, format and separator characters (`\p{Cc}`, `\p{Cf}`, `\p{Zl}`, `\p{Zp}`), because the URL parser silently drops some of them, such as a soft hyphen in a host (`exa\u00ADmple.com` becomes `example.com`). The accepted cost: emoji ZWJ sequences, and hosts that need ZWJ or ZWNJ and aren't encoded as punycode, are invalid. Keep the categories.
 
 ## Tests
 
-`performInvalidResultCheck` expects exactly one message, keyed by the schema's first field. Use single-field schemas with it.
+- `core/test` covers only the facade's logging and the passing on of results and errors, not validation itself.
+- `performInvalidResultCheck` in `drivers/zod/test` expects exactly one message, keyed by the schema's first field. Use single-field schemas with it.
+- Test inputs stay inline as small objects keyed by field name (`{ url: VALUES.URLS.HTTPS }`); every field value comes from a named group in `VALUES` in `values.fixture.ts`.
+- `VALIDATION_SCHEMES` uses `satisfies`, so a typo in a test schema fails to compile. `INVALID_VALIDATION_SCHEMES` is typed loosely on purpose, to hold the schema mistakes the tests expect to throw.
+- No command type-checks the test files, so `npm run review` does not catch type errors in them.

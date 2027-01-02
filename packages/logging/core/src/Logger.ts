@@ -2,97 +2,134 @@
 import { LogLevels } from './definitions/constants.js';
 import type { LogLevel } from './definitions/constants.js';
 import type { Driver } from './definitions/interfaces.js';
-import type { Log } from './definitions/types.js';
+import type { ErrorHandler, Log } from './definitions/types.js';
+
+import InvalidLogLevel from './errors/InvalidLogLevel.js';
+import LogFailed from './errors/LogFailed.js';
+
+import ConsoleDriver from './drivers/Console.js';
+
+import interpretValue from './utils/interpretValue.js';
+
+const FALLBACK_DRIVER = new ConsoleDriver();
 
 export default class Logger
 {
     readonly #driver: Driver;
     readonly #source: string;
+    readonly #handleError?: ErrorHandler;
 
     #logLevel: LogLevel = LogLevels.DEBUG;
 
-    constructor(driver: Driver, source = 'Unknown')
+    constructor(driver: Driver, source = 'Unknown', handleError?: ErrorHandler)
     {
         this.#driver = driver;
         this.#source = source;
+        this.#handleError = handleError;
     }
+
+    get logLevel() { return this.#logLevel; }
 
     set logLevel(level: LogLevel)
     {
-        this.#logLevel = level;
-    }
+        this.#validateLogLevel(level);
 
-    get logLevel(): LogLevel
-    {
-        return this.#logLevel;
+        this.#logLevel = level;
     }
 
     for(source: string): Logger
     {
         const tracedSource = `${this.#source}.${source}`;
 
-        const logger = new Logger(this.#driver, tracedSource);
+        const logger = new Logger(this.#driver, tracedSource, this.#handleError);
         logger.logLevel = this.#logLevel;
 
         return logger;
     }
 
-    log(log: Log): Promise<void>
+    async log(log: Log): Promise<void>
     {
-        return this.#driver.log(log);
+        // Logging must never break the application, while callers do not await or catch it.
+        try
+        {
+            await this.#driver.log(log);
+        }
+        catch (error)
+        {
+            await this.#reportFailure(error, log);
+        }
     }
 
     debug(...message: unknown[]): Promise<void>
     {
-        if (this.#logLevel > LogLevels.DEBUG)
-        {
-            return Promise.resolve();
-        }
-
-        const log = this.#createLog(LogLevels.DEBUG, message);
-
-        return this.log(log);
+        return this.#logMessage(LogLevels.DEBUG, message);
     }
 
     info(...message: unknown[]): Promise<void>
     {
-        if (this.#logLevel > LogLevels.INFO)
-        {
-            return Promise.resolve();
-        }
-
-        const log = this.#createLog(LogLevels.INFO, message);
-
-        return this.log(log);
+        return this.#logMessage(LogLevels.INFO, message);
     }
 
     warn(...message: unknown[]): Promise<void>
     {
-        if (this.#logLevel > LogLevels.WARN)
-        {
-            return Promise.resolve();
-        }
-
-        const log = this.#createLog(LogLevels.WARN, message);
-
-        return this.log(log);
+        return this.#logMessage(LogLevels.WARN, message);
     }
 
     error(...message: unknown[]): Promise<void>
     {
-        if (this.#logLevel > LogLevels.ERROR)
-        {
-            return Promise.resolve();
-        }
-
-        const log = this.#createLog(LogLevels.ERROR, message);
-
-        return this.log(log);
+        return this.#logMessage(LogLevels.ERROR, message);
     }
 
     fatal(...message: unknown[]): Promise<void>
     {
-        const log = this.#createLog(LogLevels.FATAL, message);
+        return this.#logMessage(LogLevels.FATAL, message);
+    }
+
+    #validateLogLevel(level: LogLevel): void
+    {
+        if (Object.values(LogLevels).includes(level) === false)
+        {
+            throw new InvalidLogLevel();
+        }
+    }
+
+    async #reportFailure(error: unknown, log: Log): Promise<void>
+    {
+        if (this.#handleError === undefined)
+        {
+            return this.#writeFailure(error);
+        }
+
+        try
+        {
+            await this.#handleError(new LogFailed(log, error));
+        }
+        catch
+        {
+            await this.#writeFailure(error);
+        }
+    }
+
+    async #writeFailure(error: unknown): Promise<void>
+    {
+        // The lost entry is left out, because it may contain data that does not belong on the console.
+        const failure = this.#createLog(LogLevels.ERROR, ['Logging driver failed with error', error]);
+
+        try
+        {
+            await FALLBACK_DRIVER.log(failure);
+        }
+        catch
+        {
+            // There is nothing left to report the failure to.
+        }
+    }
+
+    async #logMessage(level: LogLevel, message: unknown[]): Promise<void>
+    {
+        if (this.#logLevel > level) return;
+
+        const log = this.#createLog(level, message);
 
         return this.log(log);
     }
@@ -108,38 +145,6 @@ export default class Logger
 
     #createMessage(messages: unknown[]): string
     {
-        return messages.map(message => this.#interpretValue(message)).join(' ');
-    }
-
-    #interpretValue(value: unknown): string
-    {
-        switch (typeof value)
-        {
-            case 'string': return value;
-            case 'object': return this.#interpretObject(value);
-            case 'undefined': return 'undefined';
-            case 'function': return 'function';
-            default: return String(value);
-        }
-    }
-
-    #interpretObject(object: unknown): string
-    {
-        if (object === null)
-        {
-            return 'null';
-        }
-
-        if (Array.isArray(object))
-        {
-            return object.map(value => this.#interpretValue(value)).join(' ');
-        }
-
-        if (object instanceof Error)
-        {
-            return object.stack ?? object.message;
-        }
-
-        return JSON.stringify(object);
+        return messages.map(message => interpretValue(message)).join(' ');
     }
 }
